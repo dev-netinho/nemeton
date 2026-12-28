@@ -1,11 +1,9 @@
 # DECISOES — Nemeton
 
-## 2026-12-28 — Bootstrap na Workstation e Auditoria de Upgrade 1.21.11 → 26.x
+## 2026-12-28 — Stack `26.3` STABLE + Java `26.4.1`/Horizon + Bedrock `26.40–26.71` + `/login` seguro
 
-- **Contexto:** Após a faxina da `koss-vps` (Bloco V, `2026-12-28`), o Nemeton será atualizado para a geração atual Java + Bedrock (`26.x`) e remontado de forma limpa na VPS, convivendo com `42` containers ativos e o tenant isolado `yan` (`3.5 GiB` max / `2 vCPU`).
-- **Auditoria realizada:**
-  - Paper `26.3` (`build 278`, `2026-12-23`) é a última linha **STABLE** oficial; Paper `26.4.1` (`build 93`, `2026-12-27`) segue em `BETA`.
-  - `squaremap` (`1.4.4`) e `CoreProtect` (`25.0`) só têm release para `26.3` (sem build para `26.4.1`), e `WorldEdit` para `26.4.1` ainda está em `7.4.7-beta-01` (enquanto `7.4.6` é release estável para `26.3`).
-  - `GeyserMC 2.13.0` (`b1358`, `2026-12-26`) suporta Bedrock `26.40`–`26.71` falando Java `26.4.1`; combinado com `ViaVersion 5.13.3-SNAPSHOT` (que adiciona `26.4.1`) sobre Paper `26.3`, permite clientes Java `26.3`/`26.4.1` e Bedrock até `26.71` com toda a stack de plugins estável.
-  - `paper-api` `26.3+` e `worldguard-bukkit` `7.0.22` compilam com bytecode `major=69` (**Java 25**), exigindo migrar o build do `NemetonCore` (`pom.xml` e CI) de Java 21 para Java 25.
-- **Status:** Aguardando aprovação do usuário sobre versão alvo, ajustes de `NemetonCore`/resourcepacks, política de `ONLINE_MODE` e dimensionamento na `koss-vps`.
+- **Decisão:** Adotar **Paper `26.3` (`build 278`, última linha `STABLE`)** + `ViaVersion 5.13.3-SNAPSHOT` + `Geyser 2.13.0-b1358` + `Floodgate 2.2.5-b143` + `Citizens 2.0.45-b4287` + `WorldEdit 7.4.6` + `WorldGuard 7.0.22` + `squaremap 1.4.4` + `DiscordSRV 1.30.6` + `CoreProtect 25.0` + `LuckPerms 5.5.95` + `Chunky 1.5.123`.
+- **Alternativa descartada:** Subir direto para `Paper 26.4.1` (`channel=BETA`), descartado porque `squaremap` (`1.4.4`) e `CoreProtect` (`25.0`) ainda não têm release para `26.4.1` e `WorldEdit` ainda está em beta (`7.4.7-beta-01`).
+- **Build Java 25:** `paper-api:26.3.build.278-stable` e `worldguard-bukkit:7.0.22` usam bytecode `major=69` (**Java 25**), exigindo `maven.compiler.release=25`, `maven-shade-plugin:3.6.2` (ASM 9.9.1) e CI em JDK 25.
+- **Autenticação (`ONLINE_MODE=false`) + Horizon (Rust Edition):** Adotado `AuthMe 6.1.0-Paper` (pt-BR, `preJoin`/`postJoin` dialogs desativados para compatibilidade universal com Horizon e launchers alternativos) + `FloodPass 1.0.7` (auto-login sem senha para jogadores Bedrock via Floodgate, mantendo `[a-zA-Z0-9_]*` para impedir spoofing de contas `.Bedrock` via Java pirata) + `SkinsRestorer 15.12.7` + `resource-pack.force-java: false`.
+- **Infra & Roteamento `koss-vps`:** Removido `site-tunnel` duplicado e Quick Tunnel `trycloudflare.com`; `https://nemeton.olua.me` (`nginx-unprivileged`, `read_only`, `cap_drop: ALL`, `64M`) e `https://mapa-nemeton.olua.me` (`squaremap:8080`) passam pelo `olua-traefik` + túnel central `vps-olua-central`. Limites ajustados para conviver com os demais `42` containers e o tenant `yan` (`3.5 GiB` max): Minecraft `3G` heap / `4G` limit / `2.0` CPU, MariaDB `512M` (`innodb-buffer-pool-size=128M`), `playit v2.1.1` como `systemd` (`nemeton-playit.service`) e backup a cada 6h na crontab.
