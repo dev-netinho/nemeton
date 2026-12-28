@@ -4,13 +4,15 @@ Checklist sequencial de execução em tarefas atômicas. Conclua, valide e marqu
 
 ## Em Andamento
 
-- [ ] **T-09**: Definir e construir o novo conceito de lobby na planície `sunflower_plains` em **`1340.5, 72.0, 1460.5`** (rodar `/nemetonadmin construir` ou reformular para hub compacto Vanilla+, mantendo os 5 Pig Spawners em `-503, 58, -567` privados e intocados a ~2.740 blocos).
+- [ ] **T-11**: Repaginar o site público (`https://nemeton.olua.me`) com fluxo Impeccable **Comp-First** + experiência 3D animada (WebGL/Three.js estático no Nginx) e dados 100% atualizados (`X 1340 · Z 1460`, Java `26.3`/`26.4.1`, Bedrock `26.40–26.71`, Horizon, mapa ao vivo `https://mapa-nemeton.olua.me`, `12` vagas).
 
 ## Próximas Tarefas
 
 - [ ] **T-10**: Se clientes Bedrock `26.60–26.71` precisarem de sinalização NetherNet direta no Playit, migrar o túnel Bedrock no painel do `playit.gg` para o tipo `Minecraft Bedrock (NetherNet)` apontando para `127.0.0.1:19132`.
 
 ## Concluídas
+
+- [x] **T-09**: Reimaginar e reconstruir completamente o Santuário/Lobby no novo `LobbyBlueprint.java` + `LobbyService.java` (`87.488` blocos fiéis à concept art `nemeton-welcome.png`: Árvore Ancestral com raízes Bézier, Coração Cristalino, 5 casinhas medievais com NPCs em `Y=72.0` exatos, gazebo/poço NW, muralha octogonal e 4 portões com torres gêmeas), validado em grade plana (`9/9` testes + 4 renders 3D) e construído ao vivo em `1340, 71, 1460` (`raio 46`).
 
 - [x] **T-08**: Visualização/validação in-game pelo usuário (`oLuaLascado`, Lunar `26.4.1`) do cluster quíntuplo de **5 Pig Spawners naturais** em `-503, 58, -567` e relocação do spawn/hub para planície `sunflower_plains` 100% seca e plana em `1340.5, 72.0, 1460.5` (~2.740 blocos dos spawners), com limpeza total dos NPCs e hologramas antigos em `0, 0` / `22, -5`.
 
