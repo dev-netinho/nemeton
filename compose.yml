@@ -37,6 +37,7 @@ services:
       EULA: "TRUE"
       TYPE: PAPER
       VERSION: ${MC_VERSION:-26.3}
+      SEED: "${MC_SEED:--9159128323430172662}"
       MEMORY: ${MC_MEMORY:-3G}
       INIT_MEMORY: ${MC_INIT_MEMORY:-1G}
       USE_AIKAR_FLAGS: "true"
@@ -63,7 +64,6 @@ services:
     volumes:
       - ./data/minecraft:/data
       - ./runtime/plugins:/extras/plugins:ro
-      - ./runtime/datapacks/Vanilla+_structures.zip:/data/world/datapacks/Vanilla+_structures.zip:ro
     networks:
       - default
       - traefik-public

@@ -29,6 +29,7 @@ fi
 ./scripts/fetch-content.sh
 
 mkdir -p data/minecraft/world/datapacks data/minecraft/plugins/Geyser-Spigot/packs data/minecraft/plugins/Geyser-Spigot/custom_mappings
+cp runtime/datapacks/Vanilla+_structures.zip data/minecraft/world/datapacks/Vanilla+_structures.zip
 cp resourcepacks/dist/Nemeton-Bedrock.mcpack data/minecraft/plugins/Geyser-Spigot/packs/Nemeton-Bedrock.mcpack
 cp resourcepacks/geyser/nemeton-items.json data/minecraft/plugins/Geyser-Spigot/custom_mappings/nemeton-items.json
 
