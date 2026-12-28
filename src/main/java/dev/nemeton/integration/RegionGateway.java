@@ -44,6 +44,8 @@ public final class RegionGateway {
         region.setPriority(100);
         region.setFlag(Flags.BUILD, StateFlag.State.DENY);
         region.setFlag(Flags.BUILD.getRegionGroupFlag(), RegionGroup.NON_MEMBERS);
+        region.setFlag(Flags.USE, StateFlag.State.ALLOW);
+        region.setFlag(Flags.CHEST_ACCESS, StateFlag.State.DENY);
         region.setFlag(Flags.PVP, StateFlag.State.DENY);
         region.setFlag(Flags.TNT, StateFlag.State.DENY);
         region.setFlag(Flags.CREEPER_EXPLOSION, StateFlag.State.DENY);

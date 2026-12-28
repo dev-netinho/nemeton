@@ -625,12 +625,12 @@ public final class LobbyBlueprint {
                 int wz = spec.cz() + rz * l + fz * d;
 
                 if (!edge) {
-                    // Warm backlit interior glow so windows radiate cozy amber light at dusk/night
+                    // Cozy ceiling beam & warm hanging chandelier (floor space stays 100% walkable for themed interiors!)
                     if (l == 0 && d == 0) {
-                        set(wx, 4, wz, "minecraft:lantern[hanging=true]");
                         set(wx, 5, wz, "minecraft:spruce_planks");
-                    } else if (Math.abs(l) == 1 && d == 0) {
-                        set(wx, 2, wz, "minecraft:shroomlight");
+                        set(wx, 4, wz, "minecraft:lantern[hanging=true]");
+                    } else if (Math.abs(l) == 2 && d == 0) {
+                        set(wx, 4, wz, "minecraft:lantern[hanging=true]");
                     }
                     continue;
                 }
@@ -779,6 +779,95 @@ public final class LobbyBlueprint {
             set(ax, 2, az, "minecraft:budding_amethyst");
             set(ax, 3, az, "minecraft:amethyst_cluster[facing=up]");
         }
+
+        // Handcrafted themed interior inside each cottage (100% walkable through the front doorway)
+        buildCottageInterior(spec);
+    }
+
+    private void buildCottageInterior(CottageSpec spec) {
+        Facing f = spec.front();
+        int fx = f.fx, fz = f.fz;
+        int rx = f.rx(), rz = f.rz();
+
+        // Helper coordinates: place(l, y, d, block)
+        String carpet = switch (spec.id()) {
+            case "guide" -> "minecraft:lime_carpet";
+            case "trade" -> "minecraft:yellow_carpet";
+            case "clans" -> "minecraft:red_carpet";
+            case "wilds" -> "minecraft:light_blue_carpet";
+            case "mods" -> "minecraft:purple_carpet";
+            default -> "minecraft:white_carpet";
+        };
+        // Woven central rug (l = -1..+1, d = 0..+1, y = 1)
+        for (int l = -1; l <= 1; l++) {
+            for (int d = 0; d <= 1; d++) {
+                int wx = spec.cx() + rx * l + fx * d;
+                int wz = spec.cz() + rz * l + fz * d;
+                set(wx, 1, wz, (l == 0 && d == 0) ? "minecraft:white_carpet" : carpet);
+            }
+        }
+
+        switch (spec.id()) {
+            case "guide" -> {
+                // Eira: Cartographer's library & cozy reading study
+                for (int l = -2; l <= 2; l++) {
+                    int wx = spec.cx() + rx * l - fx;
+                    int wz = spec.cz() + rz * l - fz;
+                    set(wx, 1, wz, "minecraft:bookshelf");
+                    if (Math.abs(l) == 2) set(wx, 2, wz, "minecraft:bookshelf");
+                }
+                set(spec.cx() - fx, 2, spec.cz() - fz, "minecraft:lantern[hanging=false]");
+                set(spec.cx() + rx * (-2) + fx, 1, spec.cz() + rz * (-2) + fz, "minecraft:cartography_table");
+                set(spec.cx() + rx * 2 + fx, 1, spec.cz() + rz * 2 + fz, "minecraft:lectern[facing=" + f.name + "]");
+                set(spec.cx() + rx * (-2), 1, spec.cz() + rz * (-2), "minecraft:spruce_stairs[facing=" + f.left + ",half=bottom]");
+            }
+            case "trade" -> {
+                // Mara: Warm timber emporium with barrels, display shelf & counter
+                for (int l = -2; l <= 2; l++) {
+                    int wx = spec.cx() + rx * l - fx;
+                    int wz = spec.cz() + rz * l - fz;
+                    set(wx, 1, wz, Math.abs(l) == 1 ? "minecraft:chest[facing=" + f.name + "]" : "minecraft:barrel");
+                }
+                set(spec.cx() + rx * (-2) - fx, 2, spec.cz() + rz * (-2) - fz, "minecraft:lantern[hanging=false]");
+                set(spec.cx() + rx * 2 - fx, 2, spec.cz() + rz * 2 - fz, "minecraft:emerald_block");
+                set(spec.cx() + rx * (-2) + fx, 1, spec.cz() + rz * (-2) + fz, "minecraft:crafting_table");
+                set(spec.cx() + rx * 2 + fx, 1, spec.cz() + rz * 2 + fz, "minecraft:barrel");
+            }
+            case "clans" -> {
+                // Borin: Blacksmith war hall with glowing forge hearth, anvil & armor corner
+                set(spec.cx() + rx * (-2) - fx, 1, spec.cz() + rz * (-2) - fz, "minecraft:blast_furnace[facing=" + f.name + ",lit=true]");
+                set(spec.cx() + rx * (-1) - fx, 1, spec.cz() + rz * (-1) - fz, "minecraft:furnace[facing=" + f.name + ",lit=true]");
+                set(spec.cx() - fx, 1, spec.cz() - fz, "minecraft:cauldron");
+                set(spec.cx() + rx * 1 - fx, 1, spec.cz() + rz * 1 - fz, "minecraft:smithing_table");
+                set(spec.cx() + rx * 2 - fx, 1, spec.cz() + rz * 2 - fz, "minecraft:anvil[facing=" + f.name + "]");
+                set(spec.cx() + rx * (-2) + fx, 1, spec.cz() + rz * (-2) + fz, "minecraft:grindstone[face=floor,facing=" + f.name + "]");
+                set(spec.cx() + rx * 2 + fx, 1, spec.cz() + rz * 2 + fz, "minecraft:barrel");
+            }
+            case "wilds" -> {
+                // Tarin: Scout & expedition lodge with supply crates, smoker & map desk
+                set(spec.cx() + rx * (-2) - fx, 1, spec.cz() + rz * (-2) - fz, "minecraft:smoker[facing=" + f.name + ",lit=true]");
+                set(spec.cx() + rx * (-1) - fx, 1, spec.cz() + rz * (-1) - fz, "minecraft:barrel");
+                set(spec.cx() - fx, 1, spec.cz() - fz, "minecraft:crafting_table");
+                set(spec.cx() + rx * 1 - fx, 1, spec.cz() + rz * 1 - fz, "minecraft:chest[facing=" + f.name + "]");
+                set(spec.cx() + rx * 2 - fx, 1, spec.cz() + rz * 2 - fz, "minecraft:barrel");
+                set(spec.cx() + rx * (-2) + fx, 1, spec.cz() + rz * (-2) + fz, "minecraft:fletching_table");
+                set(spec.cx() + rx * 2 + fx, 1, spec.cz() + rz * 2 + fz, "minecraft:cartography_table");
+            }
+            case "mods" -> {
+                // Nara: Arcane alchemy & enchanting sanctum with bookshelves, enchanting table & crystals
+                for (int l = -2; l <= 2; l++) {
+                    int wx = spec.cx() + rx * l - fx;
+                    int wz = spec.cz() + rz * l - fz;
+                    set(wx, 1, wz, "minecraft:bookshelf");
+                    set(wx, 2, wz, (l == 0) ? "minecraft:amethyst_cluster[facing=up]" : "minecraft:bookshelf");
+                }
+                set(spec.cx(), 1, spec.cz(), "minecraft:enchanting_table");
+                set(spec.cx() + rx * (-2) + fx, 1, spec.cz() + rz * (-2) + fz, "minecraft:brewing_stand");
+                set(spec.cx() + rx * 2 + fx, 1, spec.cz() + rz * 2 + fz, "minecraft:budding_amethyst");
+                set(spec.cx() + rx * 2 + fx, 2, spec.cz() + rz * 2 + fz, "minecraft:amethyst_cluster[facing=up]");
+            }
+            default -> { }
+        }
     }
 
     /** Cozy medieval wishing well & campfire gazebo mirroring Nara in the NW quadrant. */
@@ -811,6 +900,11 @@ public final class LobbyBlueprint {
                 set(cx + sx, 4, cz + sz, "minecraft:dark_oak_log[axis=y]");
             }
         }
+        // Public community utilities neatly arranged around the Wishing Well Gazebo
+        set(cx + 3, 1, cz, "minecraft:ender_chest[facing=east]");
+        set(cx, 1, cz + 3, "minecraft:crafting_table");
+        set(cx - 3, 1, cz, "minecraft:grindstone[face=floor,facing=west]");
+        set(cx, 1, cz - 3, "minecraft:anvil[facing=north]");
         for (int dx = -3; dx <= 3; dx++) {
             for (int dz = -3; dz <= 3; dz++) {
                 int ring = Math.max(Math.abs(dx), Math.abs(dz));
@@ -1179,6 +1273,29 @@ public final class LobbyBlueprint {
             set(b[0], 2, b[1], "minecraft:lantern[hanging=false]");
         }
 
+        // Public community Ender Chest & Crafting Table right beside the South Arrival Plaza
+        set(-5, 1, 17, "minecraft:ender_chest[facing=east]");
+        set(5, 1, 17, "minecraft:crafting_table");
+
+        // 4 Cozy Wooden Viewing Benches flanking the South & North approaches facing the Crystal Heart
+        placeBench(-7, 16, "south", "west", "east");
+        placeBench(6, 16, "south", "west", "east");
+        placeBench(-7, -16, "north", "west", "east");
+        placeBench(6, -16, "north", "west", "east");
+
+        // 2 Illuminated Mossy Sanctuary Ponds in the open NW & NE lawn corners
+        buildSanctuaryPond(-27, -11);
+        buildSanctuaryPond(27, -11);
+
+        // 6 Handcrafted Natural Framing Trees outside the diagonal walls to blend seamlessly into the plains
+        int[][] exteriorTrees = {
+                {-34, 34, 11}, {34, 34, 12}, {-34, -34, 11}, {34, -34, 10},
+                {-44, -13, 10}, {44, -13, 11}
+        };
+        for (int[] t : exteriorTrees) {
+            buildFramingTree(t[0], t[1], t[2]);
+        }
+
         // Curated sculpted garden hedges & subtle flower accents in open meadow pockets
         int[][] gardenShrubs = {
                 {-28, 22}, {28, 22}, {-30, -14}, {30, -14},
@@ -1222,6 +1339,71 @@ public final class LobbyBlueprint {
         set(x, 2, z, "minecraft:spruce_fence");
         set(x, 3, z, "minecraft:spruce_fence");
         set(x, 4, z, "minecraft:lantern[hanging=false]");
+    }
+
+    private void placeBench(int cx, int cz, String stairFacing, String leftArm, String rightArm) {
+        if (!get(cx, 1, cz).equals("minecraft:air")) return;
+        set(cx, 1, cz, "minecraft:spruce_stairs[facing=" + stairFacing + ",half=bottom]");
+        set(cx + 1, 1, cz, "minecraft:spruce_stairs[facing=" + stairFacing + ",half=bottom]");
+        set(cx - 1, 1, cz, "minecraft:spruce_trapdoor[facing=" + leftArm + ",half=bottom,open=true]");
+        set(cx + 2, 1, cz, "minecraft:spruce_trapdoor[facing=" + rightArm + ",half=bottom,open=true]");
+    }
+
+    private void buildSanctuaryPond(int cx, int cz) {
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                double d = Math.hypot(dx / 3.6, dz / 2.7);
+                int x = cx + dx, z = cz + dz;
+                if (d <= 0.85) {
+                    set(x, -2, z, "minecraft:clay");
+                    set(x, -1, z, (dx == 0 && dz == 0) ? "minecraft:sea_lantern" : "minecraft:moss_block");
+                    set(x, 0, z, "minecraft:water");
+                    set(x, 1, z, (Math.abs(dx) == 1 && dz == 0) ? "minecraft:lily_pad" : "minecraft:air");
+                } else if (d <= 1.18) {
+                    set(x, 0, z, mod(x, 0, z, 2) == 0 ? "minecraft:moss_block" : "minecraft:mossy_cobblestone");
+                    if (mod(x, 1, z, 5) == 0) {
+                        set(x, 1, z, mod(x, 2, z, 2) == 0 ? "minecraft:azalea" : "minecraft:moss_carpet");
+                    }
+                }
+            }
+        }
+        // Mossy rock lantern perched by the water's edge
+        set(cx + 3, 1, cz - 2, "minecraft:mossy_cobblestone_wall");
+        set(cx + 3, 2, cz - 2, "minecraft:lantern[hanging=false]");
+    }
+
+    private void buildFramingTree(int cx, int cz, int height) {
+        // Organic sculpted oak/spruce accent tree outside the walls (deeply grounded so it never floats on sloped meadow)
+        for (int y = -4; y <= 0; y++) {
+            set(cx, y, cz, y == 0 ? "minecraft:moss_block" : "minecraft:dirt");
+        }
+        for (int y = 1; y <= height - 3; y++) {
+            set(cx, y, cz, y % 3 == 0 ? "minecraft:spruce_wood[axis=y]" : "minecraft:dark_oak_wood[axis=y]");
+        }
+        // Subtle 4-way root flare deeply anchored into ground
+        for (int[] r : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            set(cx + r[0], 1, cz + r[1], "minecraft:dark_oak_wood[axis=y]");
+            for (int y = -3; y <= 0; y++) {
+                set(cx + r[0], y, cz + r[1], y == 0 ? "minecraft:moss_block" : "minecraft:dirt");
+            }
+        }
+        // Layered irregular canopy
+        int top = height;
+        for (int dy = -3; dy <= 2; dy++) {
+            int rad = (dy == 2) ? 1 : (dy == 1 || dy == -3) ? 2 : 3;
+            for (int dx = -rad; dx <= rad; dx++) {
+                for (int dz = -rad; dz <= rad; dz++) {
+                    if (Math.hypot(dx, dz) > rad + 0.35) continue;
+                    if (dx == 0 && dz == 0 && dy < 0) continue;
+                    int x = cx + dx, y = top - 2 + dy, z = cz + dz;
+                    int h = mod(x, y, z, 5);
+                    String leaf = h == 0 ? "minecraft:azalea_leaves[persistent=true]"
+                            : h <= 2 ? "minecraft:oak_leaves[persistent=true]"
+                            : "minecraft:dark_oak_leaves[persistent=true]";
+                    setIfEmpty(x, y, z, leaf);
+                }
+            }
+        }
     }
 
     // -------------------------------------------------------------------------
