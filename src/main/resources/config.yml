@@ -8,13 +8,13 @@ database:
 
 nemeton:
   world: world
-  x: 16064.5
-  y: 78.0
-  z: -32046.5
+  x: 22.5
+  y: 64.0
+  z: -5.5
   yaw: 180.0
   pitch: 0.0
-  center-x: 16064.5
-  center-z: -32064.5
+  center-x: 22.5
+  center-z: -5.5
   radius: 42
   teleport-warmup-seconds: 3
   teleport-cooldown-minutes: 5
