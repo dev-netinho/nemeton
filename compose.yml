@@ -31,6 +31,7 @@ services:
     ports:
       - "25565:25565/tcp"
       - "19132:19132/udp"
+      - "19132:19132/tcp"
       - "127.0.0.1:8100:8080/tcp"
     environment:
       EULA: "TRUE"
