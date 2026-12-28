@@ -8,14 +8,44 @@ ORIGINAL_SHA256='48e0138970348e566f2ccea581d07afc956b7c3a2c2e1e0518402d2a4e72ded
 METADATA="$ROOT/ops/datapacks/vanilla-plus/pack.mcmeta"
 
 mkdir -p "$(dirname "$DESTINATION")"
-if [[ ! -f "$DESTINATION" ]] || ! unzip -p "$DESTINATION" pack.mcmeta | cmp --silent - "$METADATA"; then
-  curl --fail --location --silent --show-error "$URL" --output "$DESTINATION.tmp"
-  echo "$ORIGINAL_SHA256  $DESTINATION.tmp" | sha256sum --check --status
-  zip -d "$DESTINATION.tmp" pack.mcmeta >/dev/null
-  (cd "$(dirname "$METADATA")" && zip -j "$DESTINATION.tmp" pack.mcmeta >/dev/null)
-  unzip -p "$DESTINATION.tmp" pack.mcmeta | cmp --silent - "$METADATA"
-  mv "$DESTINATION.tmp" "$DESTINATION"
-fi
+python3 - "$DESTINATION" "$URL" "$ORIGINAL_SHA256" "$METADATA" <<'PY'
+import hashlib, os, sys, urllib.request, zipfile
+from pathlib import Path
+
+dest = Path(sys.argv[1])
+url = sys.argv[2]
+expected_sha = sys.argv[3]
+meta_path = Path(sys.argv[4])
+meta_bytes = meta_path.read_bytes()
+
+needs_build = True
+if dest.is_file():
+    try:
+        with zipfile.ZipFile(dest) as zf:
+            if zf.read("pack.mcmeta") == meta_bytes:
+                needs_build = False
+    except Exception:
+        pass
+
+if needs_build:
+    tmp_orig = dest.with_suffix(".orig.tmp")
+    tmp_out = dest.with_suffix(".tmp")
+    req = urllib.request.Request(url, headers={"User-Agent": "nemeton-fetch/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = r.read()
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != expected_sha:
+        raise SystemExit(f"SHA256 mismatch for Vanilla+ Structures: {digest} != {expected_sha}")
+    tmp_orig.write_bytes(data)
+    with zipfile.ZipFile(tmp_orig, "r") as zin, zipfile.ZipFile(tmp_out, "w", compression=zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            if item.filename == "pack.mcmeta":
+                continue
+            zout.writestr(item, zin.read(item.filename))
+        zout.writestr("pack.mcmeta", meta_bytes)
+    tmp_orig.unlink(missing_ok=True)
+    os.replace(tmp_out, dest)
+PY
 
 PLUGINS_DIR="$ROOT/runtime/plugins"
 mkdir -p "$PLUGINS_DIR"
