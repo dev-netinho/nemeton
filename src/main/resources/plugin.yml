@@ -1,11 +1,11 @@
 name: NemetonCore
 version: '0.1.0-SNAPSHOT'
 main: dev.nemeton.NemetonPlugin
-api-version: '1.21.11'
+api-version: '26.3'
 authors: [Nemeton]
 description: Clans, sanctuaries, claims and reversible raids for a community SMP.
 depend: [WorldGuard, Citizens]
-softdepend: [CoreProtect, DiscordSRV, floodgate, squaremap]
+softdepend: [CoreProtect, DiscordSRV, floodgate, squaremap, AuthMe]
 commands:
   clan:
     description: Gerencia clãs, claims, alianças e o cofre.

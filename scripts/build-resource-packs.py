@@ -23,8 +23,8 @@ CACHE = ROOT / ".cache" / "resourcepacks"
 JAVA_STAGING = CACHE / "java-full"
 BEDROCK_STAGING = CACHE / "bedrock-full"
 
-FAITHFUL_JAVA_SHA = "e3e7c8d99a30bc1a97f529a973f32d7b08833243"
-FAITHFUL_BEDROCK_SHA = "0c02eb2c20930677f19f51d87294f30147db8bb0"
+FAITHFUL_JAVA_SHA = "5261b76c56c978414c004d3cc59ebea843d26dd1"
+FAITHFUL_BEDROCK_SHA = "24aff7c64c42e3c19cbe363a5e88df12f0447535"
 FAITHFUL_JAVA_URL = f"https://github.com/Faithful-Resource-Pack/Faithful-32x-Java/archive/{FAITHFUL_JAVA_SHA}.zip"
 FAITHFUL_BEDROCK_URL = f"https://github.com/Faithful-Resource-Pack/Faithful-32x-Bedrock/archive/{FAITHFUL_BEDROCK_SHA}.zip"
 
@@ -151,7 +151,13 @@ def save_icon(image: Image.Image, destination: Path) -> None:
 
 def build_java(base_root: Path) -> None:
     ensure_clean(JAVA)
-    write_json(JAVA / "pack.mcmeta", {"pack": {"pack_format": 88, "description": "Nemeton + Faithful 32x — Vanilla+ crossplay"}})
+    write_json(JAVA / "pack.mcmeta", {
+        "pack": {
+            "min_format": 84,
+            "max_format": 104,
+            "description": "Nemeton + Faithful 32x — Vanilla+ crossplay"
+        }
+    })
     save_icon(styled_icon("root_essence", base_root), JAVA / "pack.png")
     for name, data in ITEMS.items():
         save_icon(styled_icon(name, base_root), JAVA / "assets" / "nemeton" / "textures" / "item" / f"{name}.png")
@@ -186,13 +192,13 @@ def build_bedrock() -> None:
             "name": "Nemeton + Faithful 32x",
             "description": "Texturas completas Vanilla+ e itens Nemeton para Bedrock via Geyser.",
             "uuid": "8953d48d-9bd4-4c62-bf43-1b186aa73f76",
-            "version": [1, 1, 1],
+            "version": [1, 2, 0],
             "min_engine_version": [1, 21, 130]
         },
         "modules": [{
             "type": "resources",
             "uuid": "cde0d758-04f3-44ac-9a55-8aed325c930c",
-            "version": [1, 1, 1]
+            "version": [1, 2, 0]
         }],
         "metadata": {
             "authors": ["Nemeton contributors", "Vattic", "Faithful Team"],

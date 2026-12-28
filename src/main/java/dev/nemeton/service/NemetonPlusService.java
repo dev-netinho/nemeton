@@ -211,9 +211,30 @@ public final class NemetonPlusService implements Listener, TabExecutor {
         player.sendMessage("§fForja: §7espada usa essências; machado e peitoral usam corações de boss.");
         player.sendMessage("§fJava/Lunar: §7ative o minimap no Lunar: Right Shift → Mods → Minimap.");
         player.sendMessage("§fBedrock: §7use §f/mapa§7 e o mapa web. Addons Bedrock não rodam como Forge em servidor Java.");
-        player.sendMessage(Component.text("§bAbrir mapa ao vivo")
-                .clickEvent(ClickEvent.openUrl("https://expected-collaborative-tide-naval.trycloudflare.com/?world=minecraft_overworld&x=16064&z=-32064&zoom=3")));
+        String mapUrl = liveMapUrl();
+        if (!mapUrl.isBlank()) {
+            player.sendMessage(Component.text("§bAbrir mapa ao vivo")
+                    .clickEvent(ClickEvent.openUrl(mapUrl)));
+        }
         player.sendMessage("§7Use §f/mods itens§7 para receitas. Se item antigo virar ametista visualmente, use §f/mods restaurar§7.");
+    }
+
+    private String liveMapUrl() {
+        java.io.File file = new java.io.File(plugin.getDataFolder(), "map-url.txt");
+        String base = "";
+        if (file.isFile()) {
+            try { base = java.nio.file.Files.readString(file.toPath()).trim(); }
+            catch (java.io.IOException ignored) { }
+        }
+        if (base.isBlank()) {
+            base = plugin.getConfig().getString("map.public-url", "").trim();
+        }
+        if (base.isBlank()) return "";
+        if (base.contains("world=") || base.contains("uuid=")) return base;
+        String sep = base.contains("?") ? "&" : "?";
+        long cx = Math.round(plugin.getConfig().getDouble("nemeton.center-x", 16064.5));
+        long cz = Math.round(plugin.getConfig().getDouble("nemeton.center-z", -32064.5));
+        return base + sep + "world=minecraft_overworld&zoom=3&x=" + cx + "&z=" + cz;
     }
 
     private void sendItems(Player player) {

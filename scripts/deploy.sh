@@ -16,14 +16,22 @@ for key in MARIADB_ROOT_PASSWORD DB_PASSWORD RCON_PASSWORD; do
   fi
 done
 
-./mvnw clean package
+if [[ ! -f runtime/plugins/NemetonCore.jar ]]; then
+  ./mvnw clean package
+  mkdir -p runtime/plugins
+  cp target/nemeton-core-*-SNAPSHOT.jar runtime/plugins/NemetonCore.jar
+elif [[ "${SKIP_BUILD:-0}" != "1" ]]; then
+  ./mvnw clean package
+  mkdir -p runtime/plugins
+  cp target/nemeton-core-*-SNAPSHOT.jar runtime/plugins/NemetonCore.jar
+fi
+
 ./scripts/fetch-content.sh
-mkdir -p runtime/plugins
-cp target/nemeton-core-*-SNAPSHOT.jar runtime/plugins/NemetonCore.jar
+
+mkdir -p data/minecraft/plugins/Geyser-Spigot/packs data/minecraft/plugins/Geyser-Spigot/custom_mappings
+cp resourcepacks/dist/Nemeton-Bedrock.mcpack data/minecraft/plugins/Geyser-Spigot/packs/Nemeton-Bedrock.mcpack
+cp resourcepacks/geyser/nemeton-items.json data/minecraft/plugins/Geyser-Spigot/custom_mappings/nemeton-items.json
+
 docker compose -f compose.yml config --quiet
 docker compose -f compose.yml up -d
 docker compose -f compose.yml ps
-
-if command -v cloudflared >/dev/null 2>&1; then
-  ./scripts/start-map-tunnel.sh
-fi

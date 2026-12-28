@@ -60,10 +60,10 @@ discord:
   intrusion-cooldown-minutes: 10
 
 map:
-  # Preenchido quando houver um endereço público permanente para o squaremap.
-  public-url: ''
+  # Endereço público permanente do squaremap via Traefik + Cloudflare Tunnel central.
+  public-url: 'https://mapa-nemeton.olua.me'
 
 resource-pack:
-  java-url: 'https://raw.githubusercontent.com/dev-netinho/nemeton/main/resourcepacks/dist/Nemeton-Java.zip?sha1=55c542426ba2d90ed49742df2f1f4716ce31ad7a'
-  java-sha1: '55c542426ba2d90ed49742df2f1f4716ce31ad7a'
-  force-java: true
+  java-url: 'https://raw.githubusercontent.com/dev-netinho/nemeton/main/resourcepacks/dist/Nemeton-Java.zip?sha1=74279c028ca24520111580377ce154407a23ae61'
+  java-sha1: '74279c028ca24520111580377ce154407a23ae61'
+  force-java: false

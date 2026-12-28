@@ -8,7 +8,7 @@ services:
       MARIADB_USER: ${DB_USER:-nemeton}
       MARIADB_PASSWORD: ${DB_PASSWORD}
       TZ: ${TZ:-America/Belem}
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-flush-log-at-trx-commit=1
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --innodb-flush-log-at-trx-commit=1 --innodb-buffer-pool-size=128M
     volumes:
       - ./data/database:/var/lib/mysql
     healthcheck:
@@ -19,12 +19,10 @@ services:
     deploy:
       resources:
         limits:
-          memory: ${DB_MEMORY_LIMIT:-768M}
+          memory: ${DB_MEMORY_LIMIT:-512M}
 
   minecraft:
     image: ${MC_IMAGE:-itzg/minecraft-server:java25}
-    # Keep the server process aligned with the mounted data owner. This prevents
-    # freshly generated worlds/session.lock from becoming root-owned on the VPS.
     user: "1000:1000"
     restart: unless-stopped
     depends_on:
@@ -37,15 +35,15 @@ services:
     environment:
       EULA: "TRUE"
       TYPE: PAPER
-      VERSION: ${MC_VERSION:-1.21.11}
-      MEMORY: ${MC_MEMORY:-4G}
+      VERSION: ${MC_VERSION:-26.3}
+      MEMORY: ${MC_MEMORY:-3G}
       INIT_MEMORY: ${MC_INIT_MEMORY:-1G}
       USE_AIKAR_FLAGS: "true"
-      ONLINE_MODE: "true"
-      ENFORCE_SECURE_PROFILE: "true"
-      VIEW_DISTANCE: ${MC_VIEW_DISTANCE:-7}
+      ONLINE_MODE: "${MC_ONLINE_MODE:-false}"
+      ENFORCE_SECURE_PROFILE: "false"
+      VIEW_DISTANCE: ${MC_VIEW_DISTANCE:-6}
       SIMULATION_DISTANCE: ${MC_SIMULATION_DISTANCE:-5}
-      MAX_PLAYERS: ${MC_MAX_PLAYERS:-15}
+      MAX_PLAYERS: ${MC_MAX_PLAYERS:-12}
       ALLOW_FLIGHT: "true"
       ENABLE_RCON: "true"
       RCON_PASSWORD: ${RCON_PASSWORD}
@@ -59,26 +57,49 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       PLUGINS: /extras/plugins
-      # Geyser/Floodgate and spark are installed manually because their Modrinth resolution is not reliable for 1.21.11 today.
-      MODRINTH_PROJECTS: "viaversion,discordsrv,luckperms,worldedit,worldguard,coreprotect,chunky,squaremap"
+      # Citizens, Geyser, Floodgate, ViaVersion (26.4.1 bridge), AuthMe, FloodPass e SkinsRestorer sao fixados por SHA-256 em runtime/plugins.
+      MODRINTH_PROJECTS: "discordsrv,luckperms,worldedit,worldguard,coreprotect,chunky,squaremap"
     volumes:
       - ./data/minecraft:/data
       - ./runtime/plugins:/extras/plugins:ro
       - ./runtime/datapacks/Vanilla+_structures.zip:/data/world/datapacks/Vanilla+_structures.zip:ro
+    networks:
+      - default
+      - traefik-public
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik-public
+      traefik.http.routers.nemeton-map.entrypoints: web
+      traefik.http.routers.nemeton-map.rule: Host(`mapa-nemeton.olua.me`)
+      traefik.http.routers.nemeton-map-secure.entrypoints: websecure
+      traefik.http.routers.nemeton-map-secure.rule: Host(`mapa-nemeton.olua.me`)
+      traefik.http.routers.nemeton-map-secure.tls: "true"
+      traefik.http.routers.nemeton-map-secure.tls.certresolver: let-enc
+      traefik.http.services.nemeton-map.loadbalancer.server.port: "8080"
     healthcheck:
       test: ["CMD", "mc-health"]
-      start_period: 2m
+      start_period: 3m
       interval: 30s
       timeout: 10s
       retries: 5
     deploy:
       resources:
         limits:
-          memory: ${MC_MEMORY_LIMIT:-5G}
+          cpus: "${MC_CPU_LIMIT:-2.0}"
+          memory: ${MC_MEMORY_LIMIT:-4G}
 
   site:
-    image: nginx:1.27-alpine
+    image: nginxinc/nginx-unprivileged:1.27-alpine
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777,noexec,nosuid
+      - /var/cache/nginx:size=16m,mode=1777,noexec,nosuid
+      - /var/run:size=4m,mode=1777,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./site:/usr/share/nginx/html:ro
     networks:
@@ -93,27 +114,11 @@ services:
       traefik.http.routers.nemeton-site-secure.rule: Host(`nemeton.olua.me`)
       traefik.http.routers.nemeton-site-secure.tls: "true"
       traefik.http.routers.nemeton-site-secure.tls.certresolver: let-enc
-      traefik.http.services.nemeton-site.loadbalancer.server.port: "80"
+      traefik.http.services.nemeton-site.loadbalancer.server.port: "8080"
     deploy:
       resources:
         limits:
           memory: 64M
-
-  site-tunnel:
-    image: cloudflare/cloudflared:2026.6.1
-    restart: unless-stopped
-    user: "0:0"
-    command: tunnel --config /etc/cloudflared/config.yml run
-    depends_on:
-      - site
-    volumes:
-      - ./runtime/cloudflared-nemeton:/etc/cloudflared:ro
-    networks:
-      - default
-    deploy:
-      resources:
-        limits:
-          memory: 128M
 
 networks:
   traefik-public:

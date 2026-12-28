@@ -1,0 +1,21 @@
+# ARCHITECTURE — Nemeton
+
+## Visão Geral
+
+Servidor SMP comunitário crossplay **Minecraft Java + Bedrock** hospedado em instância única **PaperMC** na `koss-vps`, com o plugin autoral `NemetonCore` (`dev.nemeton`), persistência em **MariaDB 11.7**, site estático em `site/` e packs visuais determinísticos em `resourcepacks/`.
+
+## Componentes Principais
+
+- **`NemetonCore` (`src/main/java/dev/nemeton/`)**:
+  - `domain/` + `state/ServerState.java`: modelo puro (clãs, alianças, claims, santuários, máquina de estados de raid `DECLARED → SCHEDULED → ACTIVE → RESTORING → COMPLETED`) com índices em memória para zero consulta JDBC no hot path.
+  - `persistence/` (`Database.java`, `NemetonRepository.java`, Flyway `V1`–`V2`): HikariCP + MariaDB.
+  - `integration/`: `RegionGateway` (WorldGuard prioridades 100/50/20/10), `BedrockForms` (reflexão para Floodgate/Cumulus), `DiscordBridge` e `DiscordCommands` (reflexão na sessão JDA do DiscordSRV).
+  - `service/`: `LobbyService` (clareira/árvore + NPCs Citizens), `NemetonPlusService` (drops/forja), `BackpackService`, `TradeService`, `GraveService`, `MapService`, `ResourcePackService`, `RaidService`, `ClanService`, `ClaimService`, `AllianceService`, `TeleportService`, `ExperienceService`.
+- **Runtime Docker (`compose.yml`)**:
+  - `database` (`mariadb:11.7`)
+  - `minecraft` (`itzg/minecraft-server:java25`, `TYPE=PAPER`, `MODRINTH_PROJECTS` + plugins montados de `./runtime/plugins`)
+  - `site` (`nginx` servindo `./site` para `nemeton.olua.me`)
+  - Conectividade pública de jogo: Playit (TCP Java via SRV `_minecraft._tcp.nemeton.olua.me` e UDP Bedrock via CNAME `b.nemeton.olua.me`), mapa web (`squaremap` em `127.0.0.1:8100`).
+- **Conteúdo e Packs (`scripts/`, `resourcepacks/`, `ops/`)**:
+  - `scripts/fetch-content.sh`: baixa e valida por SHA-256 o datapack `Vanilla+ Structures` e `Citizens.jar`.
+  - `scripts/build-resource-packs.py`: mescla Faithful 32x Java/Bedrock com o overlay autoral do Nemeton e gera `resourcepacks/dist/Nemeton-Java.zip`, `.sha1`, `Nemeton-Bedrock.mcpack` e `resourcepacks/geyser/nemeton-items.json`.

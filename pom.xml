@@ -9,10 +9,10 @@
   <description>Community survival, clans, claims and reversible raids for Paper.</description>
 
   <properties>
-    <maven.compiler.release>21</maven.compiler.release>
+    <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <paper.version>1.21.11-R0.1-SNAPSHOT</paper.version>
-    <worldguard.version>7.0.17</worldguard.version>
+    <paper.version>26.3.build.278-stable</paper.version>
+    <worldguard.version>7.0.22</worldguard.version>
     <junit.version>5.12.2</junit.version>
   </properties>
 
@@ -30,7 +30,7 @@
       <groupId>com.sk89q.worldguard</groupId><artifactId>worldguard-bukkit</artifactId><version>${worldguard.version}</version><scope>provided</scope>
     </dependency>
     <dependency>
-      <groupId>net.citizensnpcs</groupId><artifactId>citizens-main</artifactId><version>2.0.43-SNAPSHOT</version><type>jar</type><scope>provided</scope>
+      <groupId>net.citizensnpcs</groupId><artifactId>citizens-main</artifactId><version>2.0.44-SNAPSHOT</version><type>jar</type><scope>provided</scope>
       <exclusions><exclusion><groupId>*</groupId><artifactId>*</artifactId></exclusion></exclusions>
     </dependency>
     <dependency>
@@ -69,14 +69,14 @@
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.0</version>
-        <configuration><release>21</release><parameters>true</parameters></configuration>
+        <configuration><release>${maven.compiler.release}</release><parameters>true</parameters></configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.5.3</version>
         <configuration><useModulePath>false</useModulePath></configuration>
       </plugin>
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-shade-plugin</artifactId><version>3.6.0</version>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-shade-plugin</artifactId><version>3.6.2</version>
         <executions><execution><phase>package</phase><goals><goal>shade</goal></goals><configuration>
           <createDependencyReducedPom>false</createDependencyReducedPom>
           <relocations>
