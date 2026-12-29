@@ -2,9 +2,10 @@
 
 ## Banco de Dados (MariaDB — Flyway)
 
-- Migrations em `src/main/resources/db/migration/`:
+- Migrations em `src/main/resources/db/migration/` (executadas via `Flyway.configure(Database.class.getClassLoader())` com baseline automático em bancos legados):
   - `V1__initial_schema.sql`: tabelas base de clãs, membros, claims, santuários, alianças, raids e journal de blocos (`raid_block_changes`).
   - `V2__clan_trust_and_permanent_war.sql`: confiança de clã/santuário e estado permanente de guerra.
+  - `V3__siege_system.sql`: cercos 24/7 (`clan_sieges`) e escudos pós-cerco de 12h (`clan_siege_shields`).
 - Acesso JDBC via variáveis de ambiente (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), recusando senha padrão `change-me`.
 
 ## Variáveis de Ambiente (`.env` — fora do Git, `chmod 600`)
@@ -21,6 +22,7 @@
   - `7104` `sentinel_chestplate` (`minecraft:diamond_chestplate`)
   - `7105` `abyss_heart` (`minecraft:nether_star`)
   - `7106` `end_heart` (`minecraft:dragon_breath`)
+  - `7107` `siege_charge` (`minecraft:tnt`) — Carga de Cerco (`4x TNT + 4x Essência + 1x Olho do Fim`)
   - `7110` `backpack` (`minecraft:bundle`)
 - Mapeamento Geyser: `resourcepacks/geyser/nemeton-items.json` (`format_version: 2`, `type: "legacy"`).
 - Entrega Java: `resource-pack.java-url` + `resource-pack.java-sha1` em `config.yml`.
@@ -28,7 +30,7 @@
 
 ## Regiões WorldGuard & DNS
 
-- Prioridades WorldGuard: `nemeton_hub` (`100`) > `sanctuary_*` (`50`) > `raid_*` (`20`) > `clan_*` (`10`).
+- Prioridades WorldGuard: `nemeton_hub` (`100`) > `sanctuary_*` (`50`, com `ENTRY=DENY`) > `siege_*` (`25`, explosões + acesso a baús durante cerco ativo) > `raid_*` (`20`) > `clan_*` (`10`, com `PVP=ALLOW`).
 - DNS (`olua.me`):
   - Java: `SRV _minecraft._tcp.nemeton.olua.me` (DNS-only → Playit TCP).
   - Bedrock: `CNAME b.nemeton.olua.me` (DNS-only → Playit UDP).

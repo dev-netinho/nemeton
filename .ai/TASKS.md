@@ -4,7 +4,7 @@ Checklist sequencial de execução em tarefas atômicas. Conclua, valide e marqu
 
 ## Em Andamento
 
-- [ ] **T-12A (Fase 1 — Fundação & Guerra Real):** Implementar a Fase 1 do `.ai/BLUEPRINT-V2.md`: (1) corrigir `DiscordSRV` (`linking.yml` obrigatório + placeholders), (2) Santuário pessoal `ENTRY=DENY` + sync de trust WG ao expandir chunks, (3) PvP aberto 24/7 em terreno de Clã, (4) motor de **Cerco 24/7** (`Carga de Cerco` craftável, DM urgente no Discord + menção `@Clã`, 3 min preparo, 30 min cerco, explosões apenas nas paredes com Obsidiana = 5 TNTs / Crying Obsidian & Respawn Anchor = 6 TNTs, saque real permanente de baús/Cofre/Troféus, 12h escudo pós-cerco em Flyway `V3`), e (5) proteção leve de TPS para farms livres (`2 vCPU / 4 GB RAM`).
+- *(Aguardando teste in-game da Fase 1 ou sinal verde para iniciar `T-12B`)*
 
 ## Próximas Tarefas
 
@@ -14,6 +14,8 @@ Checklist sequencial de execução em tarefas atômicas. Conclua, valide e marqu
 - [ ] **T-10**: Se clientes Bedrock `26.60–26.71` precisarem de sinalização NetherNet direta no Playit, migrar o túnel Bedrock no painel do `playit.gg` para o tipo `Minecraft Bedrock (NetherNet)` apontando para `127.0.0.1:19132`.
 
 ## Concluídas
+
+- [x] **T-12A (Fase 1 — Fundação & Guerra Real):** Implementada, testada (`11/11` JUnit + Java 25 build), publicada (`382429e`, `c31eafd`) e validada ao vivo na `koss-vps`: (1) `DiscordSRV` com `/discord link` obrigatório corrigido (`linking.yml` + placeholders limpos), (2) Santuário pessoal `ENTRY=DENY` (WG + Bukkit defense-in-depth + sync de trust ao expandir), (3) PvP aberto 24/7 em terreno de Clã, (4) motor de **Cerco 24/7** (`SiegeService`, `Carga de Cerco` CMD `7107`, DM urgente no Discord + `@role`, 3m preparo, 30m cerco, explosões em wilderness + paredes com Obsidiana 5 TNTs / Crying Obsidian & Respawn Anchor 6 TNTs, proteção de `TileState` contra vaporização, saque 50% do Cofre, escudo 12h em Flyway `V3__siege_system.sql` + fix de `PluginClassLoader` no `Database.java`), e (5) proteção leve de TPS para farms livres (`spigot.yml` + `paper-world-defaults.yml`).
 
 - [x] **T-11**: Repaginar o site público (`https://nemeton.olua.me`) com fluxo Impeccable **Comp-First** (`seed:fbfec554ef3c4cf8`, `DESIGN.md` + `.impeccable/design.json`, Finish Reviewer `disposition: ship` e `build-phase finish: ship`) + experiência 3D animada em Vite/Three.js/WebGL2 (`web/` → estático em `site/` servido pelo Nginx `read_only`/`64M` na `koss-vps`), com maquete voxel real de `LobbyBlueprint.java`, 3 anéis armilares rotulados `Java`, `Bedrock` e `Horizon`, zoom 3D cinematográfico nos 5 moradores e validação ao vivo (`HTTP 200` + capturas desktop/mobile).
 
