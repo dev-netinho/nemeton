@@ -415,7 +415,9 @@ public final class NemetonPlusService implements Listener, TabExecutor {
 
     private void openRecipeGui(Player player, String id) {
         RecipeVisual visual = recipeVisual(id);
-        Inventory inventory = Bukkit.createInventory(new RecipeHolder(id), 45, Component.text("Receita • " + visual.title()));
+        String guiTitle = "3×3 • " + visual.title();
+        if (guiTitle.length() > 28) guiTitle = visual.title();
+        Inventory inventory = Bukkit.createInventory(new RecipeHolder(id), 45, Component.text(guiTitle));
         ItemStack pane = uiItem(Material.GRAY_STAINED_GLASS_PANE, "§8");
         for (int i = 0; i < inventory.getSize(); i++) inventory.setItem(i, pane);
 

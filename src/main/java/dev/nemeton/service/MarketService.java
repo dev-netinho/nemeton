@@ -147,13 +147,20 @@ public final class MarketService implements Listener, TabExecutor {
         Inventory inventory = Bukkit.createInventory(
                 new BrowseHolder(safePage, filter, slotMap),
                 54,
-                Component.text("Mercado da Mara (" + filterLabel + ") • Pág " + (safePage + 1) + "/" + totalPages));
+                Component.text("Mercado (" + filterLabel + ") • " + (safePage + 1) + "/" + totalPages));
 
-        for (int i = start; i < end; i++) {
-            MarketListing listing = all.get(i);
-            int slot = i - start;
-            slotMap.put(slot, listing.id());
-            inventory.setItem(slot, renderListingItem(listing, player.getUniqueId()));
+        if (all.isEmpty()) {
+            inventory.setItem(22, uiItem(Material.SUNFLOWER, "§eNenhum anúncio ainda",
+                    "§7Seja o primeiro a anunciar na Mara!",
+                    "§f/mercado vender <preço> esmeraldas",
+                    "§f/mercado vender <preço> diamantes"));
+        } else {
+            for (int i = start; i < end; i++) {
+                MarketListing listing = all.get(i);
+                int slot = i - start;
+                slotMap.put(slot, listing.id());
+                inventory.setItem(slot, renderListingItem(listing, player.getUniqueId()));
+            }
         }
 
         ItemStack bar = uiItem(Material.GRAY_STAINED_GLASS_PANE, "§8");
