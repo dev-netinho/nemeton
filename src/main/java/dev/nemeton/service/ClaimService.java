@@ -10,81 +10,195 @@ import org.bukkit.Location;
 import java.util.*;
 
 public final class ClaimService {
-    private final ServerState state; private final NemetonRepository repository; private final RegionGateway regions;
-    private final ClanService clans; private final Settings settings;
+    private final ServerState state;
+    private final NemetonRepository repository;
+    private final RegionGateway regions;
+    private final ClanService clans;
+    private final Settings settings;
     private AllianceService alliances;
+
     public ClaimService(ServerState state, NemetonRepository repository, RegionGateway regions, ClanService clans, Settings settings) {
-        this.state = state; this.repository = repository; this.regions = regions; this.clans = clans; this.settings = settings;
+        this.state = state;
+        this.repository = repository;
+        this.regions = regions;
+        this.clans = clans;
+        this.settings = settings;
     }
+
     public void setAllianceService(AllianceService alliances) { this.alliances = alliances; }
-    public void claim(Clan clan, UUID actor, ChunkPos chunk) {
-        clans.requireManager(clan, actor); ensureOutsideHub(chunk);
-        if (state.clanAt(chunk).isPresent() || state.sanctuaryOwner(chunk).isPresent()) throw new IllegalArgumentException("Este chunk já está protegido.");
-        if (clan.claims().size() >= clans.claimLimit(clan)) throw new IllegalArgumentException("O clã atingiu o limite de claims.");
-        if (!NemetonRules.isConnected(clan.claims(), chunk)) throw new IllegalArgumentException("O claim deve tocar outro território do clã.");
-        repository.addClaim(clan.id(), chunk); clan.addClaim(chunk); state.indexClaim(chunk, clan.id()); regions.createClanClaim(chunk, clans.claimAccessors(clan));
+
+    public long sanctuaryMaxBlocks() {
+        return TerritoryRules.sanctuaryMaxBlocks(settings.claims().sanctuaryLimit());
     }
-    public void unclaim(Clan clan, UUID actor, ChunkPos chunk) {
-        clans.requireManager(clan, actor); if (!clan.claims().contains(chunk)) throw new IllegalArgumentException("Este chunk não pertence ao clã.");
-        if (clan.coffer() != null && clan.coffer().world().equals(chunk.world()) && clan.coffer().x() >> 4 == chunk.x() && clan.coffer().z() >> 4 == chunk.z()) throw new IllegalArgumentException("Mova o cofre antes de remover este claim.");
-        if (!state.trophiesInChunk(chunk).isEmpty()) throw new IllegalArgumentException("Recolha os Troféus do clã neste chunk antes de remover o claim.");
-        Set<ChunkPos> remaining = new HashSet<>(clan.claims()); remaining.remove(chunk);
-        if (!connected(remaining)) throw new IllegalArgumentException("Isso dividiria o território do clã.");
-        repository.removeClaim(chunk); clan.removeClaim(chunk); state.unindexClaim(chunk); regions.removeClanClaim(chunk);
+
+    public long sanctuaryUsedBlocks(UUID owner) {
+        return TerritoryRules.totalArea(state.sanctuaryAreasOf(owner));
     }
-    public void sanctuary(UUID owner, ChunkPos chunk) {
-        ensureOutsideHub(chunk); Set<ChunkPos> existing = state.sanctuariesOf(owner);
-        if (existing.size() >= settings.claims().sanctuaryLimit()) throw new IllegalArgumentException("Você atingiu o limite do santuário.");
-        if (state.clanAt(chunk).isPresent() || state.sanctuaryOwner(chunk).isPresent()) throw new IllegalArgumentException("Este chunk já está protegido.");
-        if (!NemetonRules.isConnected(existing, chunk)) throw new IllegalArgumentException("O santuário deve ser conectado.");
-        repository.addSanctuary(owner, chunk); state.addSanctuary(chunk, owner); regions.createSanctuary(chunk, owner, state.sanctuaryTrustedPlayers(owner));
+
+    public long clanMaxBlocks(Clan clan) {
+        return TerritoryRules.clanMaxBlocks(clans.claimLimit(clan));
     }
-    public void removeSanctuary(UUID owner, ChunkPos chunk) {
-        if (!state.sanctuaryOwner(chunk).filter(owner::equals).isPresent()) throw new IllegalArgumentException("Este chunk não é seu santuário.");
-        Set<ChunkPos> remaining = state.sanctuariesOf(owner); remaining.remove(chunk); if (!connected(remaining)) throw new IllegalArgumentException("Isso dividiria seu santuário.");
-        repository.removeSanctuary(chunk); state.removeSanctuary(chunk); regions.removeSanctuary(chunk, owner);
+
+    public void validateSanctuarySelection(UUID owner, TerritoryBox candidate) {
+        ensureOverworld(candidate.world());
+        TerritoryRules.validateNewArea(
+                candidate,
+                state.sanctuaryAreasOf(owner),
+                sanctuaryMaxBlocks(),
+                state.overlapsAnyTerritory(candidate),
+                overlapsHub(candidate));
     }
+
+    public TerritoryBox claimSanctuaryArea(UUID owner, TerritoryBox candidate) {
+        validateSanctuarySelection(owner, candidate);
+        repository.addSanctuaryArea(owner, candidate);
+        state.addSanctuaryArea(candidate, owner);
+        regions.createSanctuaryArea(candidate, owner, state.sanctuaryTrustedPlayers(owner));
+        return candidate;
+    }
+
+    public TerritoryBox removeSanctuaryAreaAt(UUID owner, Location location) {
+        if (location == null || location.getWorld() == null) {
+            throw new IllegalArgumentException("Localização inválida.");
+        }
+        TerritoryBox target = state.sanctuaryAreaAt(location.getWorld().getName(), location.getBlockX(), location.getBlockZ())
+                .orElseThrow(() -> new IllegalArgumentException("Você não está dentro de uma área do seu santuário."));
+        UUID actualOwner = state.sanctuaryOwnerAt(location.getWorld().getName(), location.getBlockX(), location.getBlockZ())
+                .orElse(null);
+        if (!owner.equals(actualOwner)) {
+            throw new IllegalArgumentException("Esta área de santuário não pertence a você.");
+        }
+        List<TerritoryBox> remaining = state.sanctuaryAreasOf(owner).stream()
+                .filter(a -> !a.id().equals(target.id()))
+                .toList();
+        if (!TerritoryRules.areConnected(remaining)) {
+            throw new IllegalArgumentException("Remover esta área dividiria seu santuário em partes desconectadas.");
+        }
+        repository.removeSanctuaryArea(target.id());
+        state.removeSanctuaryArea(target.id());
+        regions.removeSanctuaryArea(target, owner);
+        return target;
+    }
+
+    public void validateClanSelection(Clan clan, UUID actor, TerritoryBox candidate) {
+        clans.requireManager(clan, actor);
+        ensureOverworld(candidate.world());
+        TerritoryRules.validateNewArea(
+                candidate,
+                clan.claimAreas(),
+                clanMaxBlocks(clan),
+                state.overlapsAnyTerritory(candidate),
+                overlapsHub(candidate));
+    }
+
+    public TerritoryBox claimClanArea(Clan clan, UUID actor, TerritoryBox candidate) {
+        validateClanSelection(clan, actor, candidate);
+        repository.addClaimArea(clan.id(), candidate);
+        clan.addClaimArea(candidate);
+        state.indexClaimArea(candidate, clan.id());
+        regions.createClanArea(candidate, clans.claimAccessors(clan));
+        return candidate;
+    }
+
+    public TerritoryBox removeClanAreaAt(Clan clan, UUID actor, Location location) {
+        clans.requireManager(clan, actor);
+        if (location == null || location.getWorld() == null) {
+            throw new IllegalArgumentException("Localização inválida.");
+        }
+        TerritoryBox target = state.clanAreaAt(location.getWorld().getName(), location.getBlockX(), location.getBlockZ())
+                .orElseThrow(() -> new IllegalArgumentException("Você não está dentro de um território do clã."));
+        Optional<Clan> owner = state.clanAt(location);
+        if (owner.isEmpty() || !owner.get().id().equals(clan.id())) {
+            throw new IllegalArgumentException("Este território não pertence ao seu clã.");
+        }
+        Clan.BlockPoint coffer = clan.coffer();
+        if (coffer != null && target.contains(coffer.world(), coffer.x(), coffer.z())) {
+            throw new IllegalArgumentException("Mova o cofre antes de remover esta área.");
+        }
+        if (!state.trophiesInArea(target).isEmpty()) {
+            throw new IllegalArgumentException("Recolha os Troféus do clã nesta área antes de removê-la.");
+        }
+        List<TerritoryBox> remaining = clan.claimAreas().stream()
+                .filter(a -> !a.id().equals(target.id()))
+                .toList();
+        if (!TerritoryRules.areConnected(remaining)) {
+            throw new IllegalArgumentException("Isso dividiria o território do clã em partes desconectadas.");
+        }
+        repository.removeClaimArea(target.id());
+        clan.removeClaimArea(target.id());
+        state.unindexClaimArea(target.id());
+        regions.removeClanArea(target);
+        return target;
+    }
+
     public void trust(UUID owner, UUID trusted, boolean add) {
-        if (add) { repository.trustSanctuary(owner, trusted); state.trustSanctuary(owner, trusted); }
-        else { repository.untrustSanctuary(owner, trusted); state.untrustSanctuary(owner, trusted); }
-        for (ChunkPos chunk : state.sanctuariesOf(owner)) regions.createSanctuary(chunk, owner, state.sanctuaryTrustedPlayers(owner));
+        if (add) {
+            repository.trustSanctuary(owner, trusted);
+            state.trustSanctuary(owner, trusted);
+        } else {
+            repository.untrustSanctuary(owner, trusted);
+            state.untrustSanctuary(owner, trusted);
+        }
+        for (TerritoryBox area : state.sanctuaryAreasOf(owner)) {
+            regions.createSanctuaryArea(area, owner, state.sanctuaryTrustedPlayers(owner));
+        }
     }
+
     public void trustClan(Clan clan, UUID actor, UUID trusted, boolean add) {
         clans.requireManager(clan, actor);
         if (clan.contains(trusted)) throw new IllegalArgumentException("Membros do clã já possuem acesso.");
-        if (add) { repository.trustClan(clan.id(), trusted); state.trustClan(clan.id(), trusted); }
-        else { repository.untrustClan(clan.id(), trusted); state.untrustClan(clan.id(), trusted); }
-        regions.syncClanMembers(clan.claims(), clans.claimAccessors(clan));
+        if (add) {
+            repository.trustClan(clan.id(), trusted);
+            state.trustClan(clan.id(), trusted);
+        } else {
+            repository.untrustClan(clan.id(), trusted);
+            state.untrustClan(clan.id(), trusted);
+        }
+        regions.syncClanMembers(clan.claimAreas(), clans.claimAccessors(clan));
     }
-    public boolean canAccess(UUID player, ChunkPos chunk) {
-        Optional<UUID> sanctuary = state.sanctuaryOwner(chunk); if (sanctuary.isPresent()) return state.sanctuaryTrusted(sanctuary.get(), player);
-        Optional<Clan> clan = state.clanAt(chunk);
+
+    public boolean canAccess(UUID player, Location location) {
+        if (location == null || location.getWorld() == null) return true;
+        return canAccess(player, location.getWorld().getName(), location.getBlockX(), location.getBlockZ());
+    }
+
+    public boolean canAccess(UUID player, String world, int x, int z) {
+        Optional<UUID> sanctuary = state.sanctuaryOwnerAt(world, x, z);
+        if (sanctuary.isPresent()) return state.sanctuaryTrusted(sanctuary.get(), player);
+        Optional<Clan> clan = state.clanAt(world, x, z);
         if (clan.isEmpty() || clan.get().contains(player) || state.clanTrusted(clan.get().id(), player)
-                || state.activeRaidAt(chunk).filter(r -> r.participants().containsKey(player)).isPresent()) return true;
-        return alliances != null && state.clanOf(player).map(visitor -> alliances.grantsAccess(clan.get().id(), visitor.id())).orElse(false);
+                || state.activeRaidAt(world, x, z).filter(r -> r.participants().containsKey(player)).isPresent()) {
+            return true;
+        }
+        return alliances != null && state.clanOf(player)
+                .map(visitor -> alliances.grantsAccess(clan.get().id(), visitor.id()))
+                .orElse(false);
     }
+
     public boolean isHub(Location location) {
+        if (location == null || location.getWorld() == null) return false;
         if (!location.getWorld().getName().equals(settings.hub().world())) return false;
-        double dx = location.getX() - settings.hub().centerX(), dz = location.getZ() - settings.hub().centerZ(); return dx * dx + dz * dz <= settings.hub().radius() * settings.hub().radius();
+        double dx = location.getX() - settings.hub().centerX();
+        double dz = location.getZ() - settings.hub().centerZ();
+        return dx * dx + dz * dz <= settings.hub().radius() * settings.hub().radius();
     }
+
+    public boolean overlapsHub(TerritoryBox area) {
+        if (!area.world().equals(settings.hub().world())) return false;
+        double safeRadius = settings.hub().radius() + 16.0;
+        return area.distanceSquaredTo(settings.hub().centerX(), settings.hub().centerZ()) <= safeRadius * safeRadius;
+    }
+
     public Optional<Clan> findNearestClanWithin(Location origin, int maxBlocks) {
-        if (origin.getWorld() == null) return Optional.empty();
+        if (origin == null || origin.getWorld() == null) return Optional.empty();
         String worldName = origin.getWorld().getName();
         double maxDistSq = (double) maxBlocks * maxBlocks;
         Clan best = null;
         double bestDistSq = Double.MAX_VALUE;
         for (Clan clan : state.clans()) {
-            for (ChunkPos chunk : clan.claims()) {
-                if (!chunk.world().equals(worldName)) continue;
-                double minX = chunk.x() << 4;
-                double maxX = minX + 16.0;
-                double minZ = chunk.z() << 4;
-                double maxZ = minZ + 16.0;
-                double clampedX = Math.max(minX, Math.min(origin.getX(), maxX));
-                double clampedZ = Math.max(minZ, Math.min(origin.getZ(), maxZ));
-                double dx = origin.getX() - clampedX;
-                double dz = origin.getZ() - clampedZ;
-                double distSq = dx * dx + dz * dz;
+            for (TerritoryBox area : clan.claimAreas()) {
+                if (!area.world().equals(worldName)) continue;
+                double distSq = area.distanceSquaredTo(origin.getX(), origin.getZ());
                 if (distSq <= maxDistSq && distSq < bestDistSq) {
                     bestDistSq = distSq;
                     best = clan;
@@ -93,14 +207,10 @@ public final class ClaimService {
         }
         return Optional.ofNullable(best);
     }
-    private void ensureOutsideHub(ChunkPos chunk) {
-        if (!chunk.world().equals(settings.hub().world())) throw new IllegalArgumentException("Claims só são permitidos no Overworld principal.");
-        int centerX = ((int) settings.hub().centerX()) >> 4, centerZ = ((int) settings.hub().centerZ()) >> 4, radius = settings.hub().radius() / 16 + 1;
-        if (Math.abs(chunk.x() - centerX) <= radius && Math.abs(chunk.z() - centerZ) <= radius) throw new IllegalArgumentException("Não é possível proteger terreno perto do Nemeton.");
-    }
-    private boolean connected(Set<ChunkPos> chunks) {
-        if (chunks.isEmpty()) return true; Set<ChunkPos> seen = new HashSet<>(); Deque<ChunkPos> queue = new ArrayDeque<>(); queue.add(chunks.iterator().next());
-        while (!queue.isEmpty()) { ChunkPos current = queue.remove(); if (!seen.add(current)) continue; chunks.stream().filter(current::adjacentTo).filter(c -> !seen.contains(c)).forEach(queue::add); }
-        return seen.size() == chunks.size();
+
+    private void ensureOverworld(String worldName) {
+        if (!worldName.equals(settings.hub().world())) {
+            throw new IllegalArgumentException("Demarcações só são permitidas no Overworld principal.");
+        }
     }
 }

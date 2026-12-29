@@ -110,12 +110,11 @@ public final class BossEventService implements Listener {
         }
 
         Location loc = clicked.getLocation();
-        ChunkPos chunk = ChunkPos.of(clicked.getChunk());
-        if (claims.isHub(loc) || state.sanctuaryOwner(chunk).isPresent()) {
+        if (claims.isHub(loc) || state.sanctuaryOwnerAt(loc).isPresent()) {
             player.sendMessage("§cRituais de Boss não podem ser feitos na Clareira nem em Santuários.");
             return;
         }
-        Optional<Clan> claimClan = state.clanAt(chunk);
+        Optional<Clan> claimClan = state.clanAt(loc);
         if (claimClan.isPresent() && !claimClan.get().contains(player.getUniqueId()) && !player.hasPermission("nemeton.admin")) {
             player.sendMessage("§cVocê não pode invocar Bosses no território de outro Clã.");
             return;

@@ -29,6 +29,7 @@ public final class MarketService implements Listener, TabExecutor {
     private final Settings settings;
     private final NemetonRepository repository;
     private final NamespacedKey backpackTokenKey;
+    private final NamespacedKey wandKey;
     private final Object marketLock = new Object();
 
     public MarketService(JavaPlugin plugin, Settings settings, NemetonRepository repository) {
@@ -36,6 +37,7 @@ public final class MarketService implements Listener, TabExecutor {
         this.settings = settings;
         this.repository = repository;
         this.backpackTokenKey = new NamespacedKey(plugin, "backpack_token");
+        this.wandKey = new NamespacedKey(plugin, "claim_wand_mode");
     }
 
     @Override
@@ -534,8 +536,9 @@ public final class MarketService implements Listener, TabExecutor {
             if (hand == null || hand.getType() == Material.AIR) {
                 throw new IllegalArgumentException("Segure o item que deseja anunciar na mão principal.");
             }
-            if (hand.getPersistentDataContainer().has(backpackTokenKey, PersistentDataType.BYTE)) {
-                throw new IllegalArgumentException("Mochilas pessoais vinculadas não podem ser anunciadas no mercado.");
+            if (hand.getPersistentDataContainer().has(backpackTokenKey, PersistentDataType.BYTE)
+                    || hand.getPersistentDataContainer().has(wandKey, PersistentDataType.STRING)) {
+                throw new IllegalArgumentException("Itens vinculados ou temporários não podem ser anunciados no mercado.");
             }
             int activeCount = repository.countActiveMarketListings(player.getUniqueId());
             MarketRules.validateCreateListing(activeCount, settings.market().maxListingsPerPlayer(), price, settings.market().maxPrice());

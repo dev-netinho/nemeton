@@ -74,21 +74,23 @@ public final class ExperienceService {
                 Component.text("""
                         Santuário (Paz)
 
+                        Com a mão vazia:
                         /santuario marcar
-                        /santuario expandir
-                        /santuario confiar <nick>
+                        Recebe Enxada de Demarcação: marque Pos1 e Pos2 (até 1.024 blocos²).
 
-                        Até 4 chunks conectados 100% impenetráveis: estranhos não entram, sem PvP e sem TNT.
+                        /santuario borda — vê a borda em poeira
+                        /santuario confiar <nick>
                         """),
                 Component.text("""
                         Clãs (Guerra)
 
                         /clan criar <nome> <tag>
                         /clan convidar <nick>
-                        /clan claim
+                        /clan claim (mão vazia -> Enxada)
+                        /clan borda — poeira de borda
                         /clan cofre definir
 
-                        Até 50 chunks conectados com PvP aberto 24/7 e alvo de Cerco.
+                        Até 12.800 blocos² com PvP 24/7 e Cerco.
                         """),
                 Component.text("""
                         Cerco 24/7 e Troféus

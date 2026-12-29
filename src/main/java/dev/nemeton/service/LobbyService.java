@@ -189,8 +189,8 @@ public final class LobbyService implements Listener, CommandExecutor {
                     "§f/mapa §7abre o mapa ao vivo Java/Bedrock.");
             case "clans" -> npcCard(player, "§c§lBorin, Mestre dos Clãs",
                     "§7Clãs têm PvP aberto 24/7, Cerco TNT e disputa da Coroa da Clareira.",
-                    "§f/clan criar <nome> <tag> §7e §f/clan claim §7(até 50 chunks).",
-                    "§f/cerco ajuda §7explica a Carga de Cerco e os §6Troféus físicos roubáveis§7.",
+                    "§f/clan criar <nome> <tag> §7e §f/clan claim §7(mão vazia -> Enxada, até 12.800 blocos²).",
+                    "§f/clan borda §7exibe as fronteiras exatas em poeira · §f/cerco ajuda §7explica Troféus.",
                     "§f/coroa §7mostra os pontos de Troféus, Bosses, Cercos e Defesas.");
             case "trade" -> {
                 npcCard(player, "§6§lMara, Mercadora",
@@ -201,8 +201,8 @@ public final class LobbyService implements Listener, CommandExecutor {
             }
             case "wilds" -> npcCard(player, "§b§lTarin, Batedor",
                     "§7Depois dos portões começa o survival e os §6Supply Drops diários§7!",
-                    "§f/santuario marcar §7cria seu cofre pessoal impenetrável (até 4 chunks).",
-                    "§f/santuario confiar <nick> §7libera entrada só para quem você escolher.",
+                    "§f/santuario marcar §7(com mão vazia) entrega a §aEnxada de Demarcação §7(até 1.024 blocos²).",
+                    "§f/santuario borda §7mostra a fronteira exata em poeira · §f/santuario confiar <nick>§7.",
                     "§f/lapide §7aponta sua morte e §f/mochila §7abre sua bolsa.");
             case "mods" -> npcCard(player, "§d§lNara, Artesã do Nemeton+",
                     "§7Itens Vanilla+ autorais sem modpack — Java, Bedrock e Horizon.",

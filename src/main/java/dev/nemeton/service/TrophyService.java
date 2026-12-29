@@ -53,8 +53,7 @@ public final class TrophyService {
         if (bossOpt.isEmpty()) return false;
         Player player = event.getPlayer();
         Block block = event.getBlockPlaced();
-        ChunkPos chunk = ChunkPos.of(block.getChunk());
-        Optional<Clan> clanOpt = state.clanAt(chunk);
+        Optional<Clan> clanOpt = state.clanAt(block.getLocation());
         if (clanOpt.isEmpty()) {
             event.setCancelled(true);
             player.sendMessage("§cTroféus de Boss só podem ser posicionados dentro de um território de Clã!");
@@ -93,8 +92,7 @@ public final class TrophyService {
         ClanTrophy trophy = trophyOpt.get();
         Player player = event.getPlayer();
         Clan defender = state.clan(trophy.clanId()).orElse(null);
-        ChunkPos chunk = ChunkPos.of(block.getChunk());
-        Optional<Siege> activeSiege = state.activeSiegeAt(chunk);
+        Optional<Siege> activeSiege = state.activeSiegeAt(block.getLocation());
 
         if (activeSiege.isPresent() && (defender == null || !defender.contains(player.getUniqueId()))) {
             event.setDropItems(false);

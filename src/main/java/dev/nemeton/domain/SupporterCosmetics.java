@@ -177,4 +177,42 @@ public final class SupporterCosmetics {
             }
         }
     }
+
+    public enum BorderColor {
+        DEFAULT("Padrão Sutil", "§a", -1),
+        EMERALD("Poeira Esmeralda", "§a", 0x4ADE80),
+        GOLD("Poeira Âmbar", "§6", 0xF5B349),
+        AQUA("Poeira Celeste", "§b", 0x38BDF8),
+        AMETHYST("Poeira Ametista", "§d", 0xC084FC),
+        ROSE("Poeira Rosa", "§c", 0xFB7185),
+        SNOW("Poeira Neve", "§f", 0xE2E8F0);
+
+        private final String displayName;
+        private final String legacyCode;
+        private final int rgb;
+
+        BorderColor(String displayName, String legacyCode, int rgb) {
+            this.displayName = displayName;
+            this.legacyCode = legacyCode;
+            this.rgb = rgb;
+        }
+
+        public String displayName() { return displayName; }
+        public String legacyCode() { return legacyCode; }
+        public int rgb() { return rgb; }
+
+        public int effectiveRgb(boolean sanctuary) {
+            if (rgb >= 0) return rgb;
+            return sanctuary ? 0x6EE7B7 : 0x7DD3FC;
+        }
+
+        public static BorderColor resolve(String raw) {
+            if (raw == null || raw.isBlank()) return DEFAULT;
+            try {
+                return valueOf(raw.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+                return DEFAULT;
+            }
+        }
+    }
 }

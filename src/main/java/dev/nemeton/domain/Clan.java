@@ -14,7 +14,7 @@ public final class Clan {
     private int cofferDiamonds;
     private BlockPoint coffer;
     private final Map<UUID, ClanRole> members = new HashMap<>();
-    private final Set<ChunkPos> claims = new HashSet<>();
+    private final Map<UUID, TerritoryBox> claimAreas = new java.util.concurrent.ConcurrentHashMap<>();
     private String discordRoleId;
     private String discordTextId;
     private String discordVoiceId;
@@ -47,7 +47,14 @@ public final class Clan {
     public int cofferDiamonds() { return cofferDiamonds; }
     public BlockPoint coffer() { return coffer; }
     public Map<UUID, ClanRole> members() { return Collections.unmodifiableMap(members); }
-    public Set<ChunkPos> claims() { return Collections.unmodifiableSet(claims); }
+    public Collection<TerritoryBox> claimAreas() { return Collections.unmodifiableCollection(claimAreas.values()); }
+    public long claimedBlocks() { return TerritoryRules.totalArea(claimAreas.values()); }
+    public boolean containsBlock(String world, int x, int z) {
+        for (TerritoryBox box : claimAreas.values()) {
+            if (box.contains(world, x, z)) return true;
+        }
+        return false;
+    }
     public String discordRoleId() { return discordRoleId; }
     public String discordTextId() { return discordTextId; }
     public String discordVoiceId() { return discordVoiceId; }
@@ -57,8 +64,9 @@ public final class Clan {
     public void addMember(UUID player, ClanRole role) { members.put(player, role); }
     public void removeMember(UUID player) { members.remove(player); }
     public void setRole(UUID player, ClanRole role) { members.put(player, role); }
-    public void addClaim(ChunkPos claim) { claims.add(claim); }
-    public void removeClaim(ChunkPos claim) { claims.remove(claim); }
+    public void addClaimArea(TerritoryBox area) { claimAreas.put(area.id(), area); }
+    public void removeClaimArea(UUID areaId) { claimAreas.remove(areaId); }
+    public void addClaim(ChunkPos claim) { addClaimArea(TerritoryBox.fromChunk(UUID.randomUUID(), claim)); }
     public void setWar(WarState state, Instant changedAt, Instant lockedUntil) {
         this.warState = state; this.warChangedAt = changedAt; this.warLockedUntil = lockedUntil;
     }

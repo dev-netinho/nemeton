@@ -91,7 +91,7 @@ public final class RaidService {
         if (attackers.size() < settings.war().minimumTeam()) { repository.cancelRaidWithPayouts(raid, 0, raid.stake() * 2); defender.deposit(raid.stake() * 2); raid.cancel(); String message = "Raid `" + shortId(raid.id()) + "` cancelada: atacantes ausentes; aposta entregue ao defensor."; discord.alert(message); notifyRaidClans(raid, message); return; }
         if (defenders.size() < settings.war().minimumTeam()) { int penalty = Math.max(1, raid.stake() / 4); repository.cancelRaidWithPayouts(raid, raid.stake() + penalty, raid.stake() - penalty); attacker.deposit(raid.stake() + penalty); defender.deposit(raid.stake() - penalty); raid.cancel(); String message = "Raid `" + shortId(raid.id()) + "` encerrada: defensores insuficientes."; discord.alert(message); notifyRaidClans(raid, message); return; }
         raid.start(attackers, defenders); repository.saveRaid(raid);
-        List<UUID> all = new ArrayList<>(attackers); all.addAll(defenders); regions.createRaidOverlay(raid.id(), defender.claims(), all);
+        List<UUID> all = new ArrayList<>(attackers); all.addAll(defenders); regions.createRaidOverlay(raid.id(), defender.claimAreas(), all);
         teleportTeams(raid, attacker, defender, attackers, defenders); discord.alert("⚔️ Raid `" + shortId(raid.id()) + "` iniciada: " + attackers.size() + "×" + defenders.size() + ".");
         notifyRaidClans(raid, "⚔️ Raid `" + shortId(raid.id()) + "` iniciada: **" + attackers.size() + "×" + defenders.size() + "**. Boa sorte.");
         discord.leadersMessage("⚔️ Raid `" + shortId(raid.id()) + "` em andamento: **" + attacker.tag() + "** contra **" + defender.tag() + "**.");
@@ -133,7 +133,7 @@ public final class RaidService {
 
     public void finish(Raid raid, UUID winnerId, String reason) {
         if (raid.state() != RaidState.ACTIVE) return; raid.beginRestore(); repository.saveRaid(raid); captureArmed.remove(raid.id());
-        Clan defender = state.clan(raid.defenderId()).orElseThrow(); regions.removeRaidOverlay(raid.id(), defender.claims());
+        Clan defender = state.clan(raid.defenderId()).orElseThrow(); regions.removeRaidOverlay(raid.id(), defender.claimAreas());
         restore(raid, () -> {
             Clan winner = state.clan(winnerId).orElseThrow(); repository.settleRaid(raid, winnerId, raid.stake() * 2); winner.deposit(raid.stake() * 2); raid.complete(winnerId);
             discord.alert("🏆 **" + winner.tag() + "** venceu a raid `" + shortId(raid.id()) + "` (" + reason + "). Território restaurado.");
@@ -148,7 +148,7 @@ public final class RaidService {
                 raid.recover(); repository.saveRaid(raid); restore(raid, () -> {
                     repository.cancelRaidWithPayouts(raid, raid.stake(), raid.stake());
                     state.clan(raid.attackerId()).ifPresent(c -> c.deposit(raid.stake()));
-                    state.clan(raid.defenderId()).ifPresent(c -> { c.deposit(raid.stake()); regions.removeRaidOverlay(raid.id(), c.claims()); });
+                    state.clan(raid.defenderId()).ifPresent(c -> { c.deposit(raid.stake()); regions.removeRaidOverlay(raid.id(), c.claimAreas()); });
                     raid.cancel(); discord.alert("🛟 Raid `" + shortId(raid.id()) + "` recuperada após reinício; apostas devolvidas.");
                 });
             }

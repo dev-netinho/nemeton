@@ -6,6 +6,7 @@ import dev.nemeton.integration.DiscordBridge;
 import dev.nemeton.service.*;
 import dev.nemeton.state.ServerState;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.block.Container;
 import org.bukkit.block.TileState;
 import org.bukkit.entity.*;
@@ -46,9 +47,9 @@ public final class ProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
-        ChunkPos chunk = ChunkPos.of(event.getBlock().getChunk());
-        Optional<Raid> raid = state.activeRaidAt(chunk);
-        if (claims.isHub(event.getBlock().getLocation()) && !canBuildHub(event.getPlayer())) {
+        Location loc = event.getBlock().getLocation();
+        Optional<Raid> raid = state.activeRaidAt(loc);
+        if (claims.isHub(loc) && !canBuildHub(event.getPlayer())) {
             event.setCancelled(true);
             deny(event.getPlayer());
             return;
@@ -56,9 +57,9 @@ public final class ProtectionListener implements Listener {
         if (trophies.handleBreak(event)) {
             return;
         }
-        if (!claims.canAccess(event.getPlayer().getUniqueId(), chunk)) {
+        if (!claims.canAccess(event.getPlayer().getUniqueId(), loc)) {
             event.setCancelled(true);
-            if (state.activeSiegeAt(chunk).isPresent()) {
+            if (state.activeSiegeAt(loc).isPresent()) {
                 event.getPlayer().sendActionBar(net.kyori.adventure.text.Component.text("Use TNT ou explosões para romper muralhas no cerco."));
             } else {
                 deny(event.getPlayer());
@@ -83,7 +84,8 @@ public final class ProtectionListener implements Listener {
             event.setCancelled(true);
             return;
         }
-        if (claims.isHub(event.getBlock().getLocation()) && !canBuildHub(event.getPlayer())) {
+        Location loc = event.getBlock().getLocation();
+        if (claims.isHub(loc) && !canBuildHub(event.getPlayer())) {
             event.setCancelled(true);
             deny(event.getPlayer());
             return;
@@ -91,13 +93,12 @@ public final class ProtectionListener implements Listener {
         if (trophies.handlePlace(event)) {
             return;
         }
-        ChunkPos chunk = ChunkPos.of(event.getBlock().getChunk());
-        if (!claims.canAccess(event.getPlayer().getUniqueId(), chunk)) {
+        if (!claims.canAccess(event.getPlayer().getUniqueId(), loc)) {
             event.setCancelled(true);
             deny(event.getPlayer());
             return;
         }
-        state.activeRaidAt(chunk).ifPresent(raid -> raids.recordOriginal(raid, event.getBlock(), event.getBlockReplacedState().getBlockData().getAsString()));
+        state.activeRaidAt(loc).ifPresent(raid -> raids.recordOriginal(raid, event.getBlock(), event.getBlockReplacedState().getBlockData().getAsString()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -123,8 +124,8 @@ public final class ProtectionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteract(PlayerInteractEvent event) {
         if (event.getClickedBlock() == null) return;
-        ChunkPos chunk = ChunkPos.of(event.getClickedBlock().getChunk());
-        Optional<Siege> activeSiege = state.activeSiegeAt(chunk);
+        Location loc = event.getClickedBlock().getLocation();
+        Optional<Siege> activeSiege = state.activeSiegeAt(loc);
 
         if (activeSiege.isPresent()) {
             Optional<Clan> defenderOpt = state.clan(activeSiege.get().defenderClanId());
@@ -150,19 +151,19 @@ public final class ProtectionListener implements Listener {
             }
         }
 
-        if (!claims.canAccess(event.getPlayer().getUniqueId(), chunk)) {
+        if (!claims.canAccess(event.getPlayer().getUniqueId(), loc)) {
             event.setCancelled(true);
             deny(event.getPlayer());
             return;
         }
-        Optional<Raid> currentRaid = state.activeRaidAt(chunk);
+        Optional<Raid> currentRaid = state.activeRaidAt(loc);
         if (currentRaid.isPresent() && event.getClickedBlock().getState() instanceof TileState
                 && currentRaid.get().participants().get(event.getPlayer().getUniqueId()) == Raid.Side.ATTACKER) {
             event.setCancelled(true);
             event.getPlayer().sendMessage("§cOs contêineres do defensor não podem ser saqueados.");
             return;
         }
-        state.activeRaidAt(chunk).ifPresent(raid -> state.clan(raid.defenderId()).ifPresent(defender -> {
+        currentRaid.ifPresent(raid -> state.clan(raid.defenderId()).ifPresent(defender -> {
             Clan.BlockPoint point = defender.coffer();
             if (point != null && point.world().equals(event.getClickedBlock().getWorld().getName())
                     && point.x() == event.getClickedBlock().getX()
@@ -179,25 +180,50 @@ public final class ProtectionListener implements Listener {
         }));
     }
 
-    @EventHandler public void onFluid(BlockFromToEvent event) { if (claims.isHub(event.getToBlock().getLocation()) || trophies.isProtectedTrophy(event.getToBlock()) || state.activeRaidAt(ChunkPos.of(event.getToBlock().getChunk())).isPresent()) event.setCancelled(true); }
-    @EventHandler public void onSpread(BlockSpreadEvent event) { if (claims.isHub(event.getBlock().getLocation()) || state.activeRaidAt(ChunkPos.of(event.getBlock().getChunk())).isPresent()) event.setCancelled(true); }
-    @EventHandler public void onBurn(BlockBurnEvent event) { if (claims.isHub(event.getBlock().getLocation()) || trophies.isProtectedTrophy(event.getBlock())) event.setCancelled(true); }
-    @EventHandler public void onIgnite(BlockIgniteEvent event) { if (claims.isHub(event.getBlock().getLocation())) event.setCancelled(true); }
+    @EventHandler public void onFluid(BlockFromToEvent event) {
+        Location to = event.getToBlock().getLocation();
+        if (claims.isHub(to) || trophies.isProtectedTrophy(event.getToBlock()) || state.activeRaidAt(to).isPresent()) {
+            event.setCancelled(true);
+        }
+    }
+    @EventHandler public void onSpread(BlockSpreadEvent event) {
+        Location loc = event.getBlock().getLocation();
+        if (claims.isHub(loc) || state.activeRaidAt(loc).isPresent()) event.setCancelled(true);
+    }
+    @EventHandler public void onBurn(BlockBurnEvent event) {
+        if (claims.isHub(event.getBlock().getLocation()) || trophies.isProtectedTrophy(event.getBlock())) event.setCancelled(true);
+    }
+    @EventHandler public void onIgnite(BlockIgniteEvent event) {
+        if (claims.isHub(event.getBlock().getLocation())) event.setCancelled(true);
+    }
     @EventHandler public void onPiston(BlockPistonExtendEvent event) {
-        if (claims.isHub(event.getBlock().getLocation()) || event.getBlocks().stream().anyMatch(block ->
-                claims.isHub(block.getLocation()) || claims.isHub(block.getRelative(event.getDirection()).getLocation())
-                        || trophies.isProtectedTrophy(block) || trophies.isProtectedTrophy(block.getRelative(event.getDirection()))
-                        || state.sanctuaryOwner(ChunkPos.of(block.getRelative(event.getDirection()).getChunk())).isPresent())
-                || state.activeRaidAt(ChunkPos.of(event.getBlock().getChunk())).isPresent()) event.setCancelled(true);
+        Location base = event.getBlock().getLocation();
+        if (claims.isHub(base) || event.getBlocks().stream().anyMatch(block -> {
+            Block target = block.getRelative(event.getDirection());
+            return claims.isHub(block.getLocation()) || claims.isHub(target.getLocation())
+                    || trophies.isProtectedTrophy(block) || trophies.isProtectedTrophy(target)
+                    || state.sanctuaryOwnerAt(target.getLocation()).isPresent();
+        }) || state.activeRaidAt(base).isPresent()) {
+            event.setCancelled(true);
+        }
     }
     @EventHandler public void onPiston(BlockPistonRetractEvent event) {
-        if (claims.isHub(event.getBlock().getLocation()) || event.getBlocks().stream().anyMatch(block ->
-                claims.isHub(block.getLocation()) || claims.isHub(block.getRelative(event.getDirection()).getLocation())
-                        || trophies.isProtectedTrophy(block) || trophies.isProtectedTrophy(block.getRelative(event.getDirection()))
-                        || state.sanctuaryOwner(ChunkPos.of(block.getChunk())).isPresent())
-                || state.activeRaidAt(ChunkPos.of(event.getBlock().getChunk())).isPresent()) event.setCancelled(true);
+        Location base = event.getBlock().getLocation();
+        if (claims.isHub(base) || event.getBlocks().stream().anyMatch(block -> {
+            Block target = block.getRelative(event.getDirection());
+            return claims.isHub(block.getLocation()) || claims.isHub(target.getLocation())
+                    || trophies.isProtectedTrophy(block) || trophies.isProtectedTrophy(target)
+                    || state.sanctuaryOwnerAt(block.getLocation()).isPresent();
+        }) || state.activeRaidAt(base).isPresent()) {
+            event.setCancelled(true);
+        }
     }
-    @EventHandler public void onBucket(PlayerBucketEmptyEvent event) { if ((claims.isHub(event.getBlock().getLocation()) && !canBuildHub(event.getPlayer())) || state.activeRaidAt(ChunkPos.of(event.getBlock().getChunk())).isPresent()) event.setCancelled(true); }
+    @EventHandler public void onBucket(PlayerBucketEmptyEvent event) {
+        Location loc = event.getBlock().getLocation();
+        if ((claims.isHub(loc) && !canBuildHub(event.getPlayer())) || state.activeRaidAt(loc).isPresent()) {
+            event.setCancelled(true);
+        }
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onExplosion(EntityExplodeEvent event) {
@@ -217,40 +243,41 @@ public final class ProtectionListener implements Listener {
         handleExplosionBlocks(event.getBlock().getLocation(), event.blockList(), () -> event.setYield(0));
     }
 
-    private void handleExplosionBlocks(Location center, List<org.bukkit.block.Block> blocks, Runnable zeroYield) {
+    private void handleExplosionBlocks(Location center, List<Block> blocks, Runnable zeroYield) {
         Set<UUID> touchedSieges = new HashSet<>();
         boolean touchedRaid = false;
 
         blocks.removeIf(block -> {
-            if (claims.isHub(block.getLocation()) || trophies.isProtectedTrophy(block)) return true;
-            ChunkPos chunk = ChunkPos.of(block.getChunk());
-            if (state.sanctuaryOwner(chunk).isPresent()) return true;
+            Location loc = block.getLocation();
+            if (claims.isHub(loc) || trophies.isProtectedTrophy(block)) return true;
+            if (state.sanctuaryOwnerAt(loc).isPresent()) return true;
 
-            Optional<Raid> raid = state.activeRaidAt(chunk);
+            Optional<Raid> raid = state.activeRaidAt(loc);
             if (raid.isPresent()) {
                 if (block.getState() instanceof TileState) return true;
                 raids.recordOriginal(raid.get(), block, block.getBlockData().getAsString());
                 return false;
             }
 
-            Optional<Siege> siege = state.activeSiegeAt(chunk);
+            Optional<Siege> siege = state.activeSiegeAt(loc);
             if (siege.isPresent()) {
                 touchedSieges.add(siege.get().id());
                 return block.getState() instanceof TileState;
             }
 
-            return state.clanAt(chunk).isPresent();
+            return state.clanAt(loc).isPresent();
         });
 
-        ChunkPos centerChunk = ChunkPos.of(center.getChunk());
-        state.activeRaidAt(centerChunk).ifPresent(ignored -> zeroYield.run());
-        state.activeSiegeAt(centerChunk).ifPresent(s -> touchedSieges.add(s.id()));
+        state.activeRaidAt(center).ifPresent(ignored -> zeroYield.run());
+        state.activeSiegeAt(center).ifPresent(s -> touchedSieges.add(s.id()));
 
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                ChunkPos nearby = new ChunkPos(centerChunk.world(), centerChunk.x() + dx, centerChunk.z() + dz);
-                state.activeSiegeAt(nearby).ifPresent(s -> touchedSieges.add(s.id()));
-                if (state.activeRaidAt(nearby).isPresent()) touchedRaid = true;
+        String world = center.getWorld() == null ? "" : center.getWorld().getName();
+        int bx = center.getBlockX();
+        int bz = center.getBlockZ();
+        for (int dx = -4; dx <= 4; dx += 4) {
+            for (int dz = -4; dz <= 4; dz += 4) {
+                state.activeSiegeAt(world, bx + dx, bz + dz).ifPresent(s -> touchedSieges.add(s.id()));
+                if (state.activeRaidAt(world, bx + dx, bz + dz).isPresent()) touchedRaid = true;
             }
         }
         if (touchedRaid && touchedSieges.isEmpty()) {
@@ -263,16 +290,16 @@ public final class ProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityChangesBlock(EntityChangeBlockEvent event) {
-        if (claims.isHub(event.getBlock().getLocation())
-                || trophies.isProtectedTrophy(event.getBlock())
-                || state.sanctuaryOwner(ChunkPos.of(event.getBlock().getChunk())).isPresent()) {
+        Location loc = event.getBlock().getLocation();
+        if (claims.isHub(loc) || trophies.isProtectedTrophy(event.getBlock()) || state.sanctuaryOwnerAt(loc).isPresent()) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onHangingBreak(HangingBreakEvent event) {
-        if (claims.isHub(event.getEntity().getLocation()) || state.sanctuaryOwner(ChunkPos.of(event.getEntity().getLocation().getChunk())).isPresent()) {
+        Location loc = event.getEntity().getLocation();
+        if (claims.isHub(loc) || state.sanctuaryOwnerAt(loc).isPresent()) {
             event.setCancelled(true);
         }
     }
@@ -287,8 +314,8 @@ public final class ProtectionListener implements Listener {
         if (event.getEntity() instanceof Player victim) {
             Player attacker = playerDamager(event);
             if (attacker == null) return;
-            ChunkPos chunk = ChunkPos.of(victim.getChunk());
-            Optional<Raid> raid = state.activeRaidAt(chunk);
+            Location loc = victim.getLocation();
+            Optional<Raid> raid = state.activeRaidAt(loc);
             if (raid.isPresent()) {
                 Raid.Side victimSide = raid.get().participants().get(victim.getUniqueId());
                 Raid.Side attackerSide = raid.get().participants().get(attacker.getUniqueId());
@@ -298,22 +325,22 @@ public final class ProtectionListener implements Listener {
                 }
                 return;
             }
-            if (state.sanctuaryOwner(chunk).isPresent()) {
+            if (state.sanctuaryOwnerAt(loc).isPresent()) {
                 event.setCancelled(true);
                 attacker.sendActionBar(net.kyori.adventure.text.Component.text("Santuários são zonas seguras contra PvP."));
             }
         } else if (!(event.getEntity() instanceof Monster)) {
-            event.setCancelled(state.activeRaidAt(ChunkPos.of(event.getEntity().getChunk())).isPresent());
+            event.setCancelled(state.activeRaidAt(event.getEntity().getLocation()).isPresent());
         }
     }
 
     @EventHandler
     public void onWitherSpawn(EntitySpawnEvent event) {
         if (event.getEntity() instanceof Wither) {
-            ChunkPos chunk = ChunkPos.of(event.getLocation().getChunk());
-            if (claims.isHub(event.getLocation()) || state.sanctuaryOwner(chunk).isPresent()) {
+            Location loc = event.getLocation();
+            if (claims.isHub(loc) || state.sanctuaryOwnerAt(loc).isPresent()) {
                 event.setCancelled(true);
-            } else if (state.clanAt(chunk).isPresent() && state.activeSiegeAt(chunk).isEmpty()) {
+            } else if (state.clanAt(loc).isPresent() && state.activeSiegeAt(loc).isEmpty()) {
                 event.setCancelled(true);
             }
         }
@@ -321,7 +348,7 @@ public final class ProtectionListener implements Listener {
 
     @EventHandler
     public void onDeath(PlayerDeathEvent event) {
-        state.activeRaidAt(ChunkPos.of(event.getPlayer().getChunk())).filter(r -> raids.participant(r, event.getPlayer().getUniqueId())).ifPresent(raid -> {
+        state.activeRaidAt(event.getPlayer().getLocation()).filter(r -> raids.participant(r, event.getPlayer().getUniqueId())).ifPresent(raid -> {
             event.setKeepInventory(true);
             event.getDrops().clear();
             event.setKeepLevel(true);
@@ -341,8 +368,7 @@ public final class ProtectionListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
         if (event.getTo() == null) return;
-        ChunkPos to = ChunkPos.of(event.getTo().getChunk());
-        Optional<UUID> owner = state.sanctuaryOwner(to);
+        Optional<UUID> owner = state.sanctuaryOwnerAt(event.getTo());
         if (owner.isPresent() && !state.sanctuaryTrusted(owner.get(), event.getPlayer().getUniqueId())
                 && !event.getPlayer().hasPermission("nemeton.admin")) {
             event.setCancelled(true);
@@ -352,9 +378,13 @@ public final class ProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onMove(PlayerMoveEvent event) {
-        if (event.getTo() == null || event.getFrom().getChunk().equals(event.getTo().getChunk())) return;
-        ChunkPos to = ChunkPos.of(event.getTo().getChunk());
-        Optional<UUID> sanctuaryOwner = state.sanctuaryOwner(to);
+        Location to = event.getTo();
+        if (to == null) return;
+        Location from = event.getFrom();
+        if (from.getWorld() == to.getWorld() && from.getBlockX() == to.getBlockX() && from.getBlockZ() == to.getBlockZ()) {
+            return;
+        }
+        Optional<UUID> sanctuaryOwner = state.sanctuaryOwnerAt(to);
         if (sanctuaryOwner.isPresent()
                 && !state.sanctuaryTrusted(sanctuaryOwner.get(), event.getPlayer().getUniqueId())
                 && !event.getPlayer().hasPermission("nemeton.admin")) {
@@ -369,7 +399,7 @@ public final class ProtectionListener implements Listener {
             if (intrusionCooldown.getOrDefault(key, Instant.EPOCH).isAfter(now)) return;
             long cooldownSeconds = Math.max(60L, settings.discord().intrusionCooldown().getSeconds());
             intrusionCooldown.put(key, now.plusSeconds(cooldownSeconds));
-            discord.clanMessage(clan, "⚠️ **" + event.getPlayer().getName() + "** entrou no território em `" + to.x() + ", " + to.z() + "`.");
+            discord.clanMessage(clan, "⚠️ **" + event.getPlayer().getName() + "** entrou no território em `" + to.getBlockX() + ", " + to.getBlockZ() + "`.");
         });
     }
 

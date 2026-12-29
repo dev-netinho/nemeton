@@ -64,10 +64,11 @@ public final class SupporterRules {
         String joinEffect = existing == null ? SupporterCosmetics.JoinEffect.CHIME.name() : existing.joinEffect();
         String clanTagColor = existing == null ? SupporterCosmetics.ClanTagColor.NONE.name() : existing.clanTagColor();
         String greeting = existing == null ? null : existing.territoryGreeting();
+        String borderColor = existing == null ? SupporterCosmetics.BorderColor.DEFAULT.name() : existing.borderColor();
 
         return new Supporter(playerId, playerName, resolvedDiscord, effectiveTier, SupporterStatus.ACTIVE,
                 startedAt, expiresAt, provider, externalPaymentId, nickColor, titleText, particleStyle,
-                joinEffect, clanTagColor, greeting, now);
+                joinEffect, clanTagColor, greeting, borderColor, now);
     }
 
     public static boolean canFly(boolean activeSupporter, boolean inHub, boolean inOwnSanctuary,

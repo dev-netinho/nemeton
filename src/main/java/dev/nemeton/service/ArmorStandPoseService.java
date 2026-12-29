@@ -1,6 +1,5 @@
 package dev.nemeton.service;
 
-import dev.nemeton.domain.ChunkPos;
 import dev.nemeton.domain.SupporterRules;
 import dev.nemeton.integration.BedrockForms;
 import dev.nemeton.state.ServerState;
@@ -253,10 +252,9 @@ public final class ArmorStandPoseService implements Listener, TabExecutor {
         boolean active = supporters.activeSupporter(player.getUniqueId()).isPresent();
         Location loc = stand.getLocation();
         boolean inHub = claims.isHub(loc);
-        ChunkPos chunk = ChunkPos.of(loc.getChunk());
-        boolean inOwnSanctuary = state.sanctuaryOwner(chunk).filter(owner -> owner.equals(player.getUniqueId())).isPresent();
-        boolean inAccessibleClan = state.clanAt(chunk).isPresent() && claims.canAccess(player.getUniqueId(), chunk);
-        boolean inSiegeOrRaid = state.openSiegeAt(chunk).isPresent() || state.activeRaidAt(chunk).isPresent();
+        boolean inOwnSanctuary = state.sanctuaryOwnerAt(loc).filter(owner -> owner.equals(player.getUniqueId())).isPresent();
+        boolean inAccessibleClan = state.clanAt(loc).isPresent() && claims.canAccess(player.getUniqueId(), loc);
+        boolean inSiegeOrRaid = state.openSiegeAt(loc).isPresent() || state.activeRaidAt(loc).isPresent();
         return SupporterRules.canEditArmorStand(active, inHub, inOwnSanctuary, inAccessibleClan, inSiegeOrRaid);
     }
 

@@ -1,7 +1,6 @@
 package dev.nemeton.service;
 
 import dev.nemeton.config.Settings;
-import dev.nemeton.domain.ChunkPos;
 import dev.nemeton.state.ServerState;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -22,7 +21,7 @@ public final class TeleportService {
     public void request(Player player) {
         Instant now = Instant.now(); if (cooldowns.getOrDefault(player.getUniqueId(), Instant.EPOCH).isAfter(now)) throw new IllegalArgumentException("O Nemeton ainda está em cooldown.");
         if (combatUntil.getOrDefault(player.getUniqueId(), Instant.EPOCH).isAfter(now)) throw new IllegalArgumentException("Você está em combate.");
-        if (state.activeRaidAt(ChunkPos.of(player.getChunk())).filter(r -> r.participants().containsKey(player.getUniqueId())).isPresent()) throw new IllegalArgumentException("Não é possível sair de uma raid.");
+        if (state.activeRaidAt(player.getLocation()).filter(r -> r.participants().containsKey(player.getUniqueId())).isPresent()) throw new IllegalArgumentException("Não é possível sair de uma raid.");
         if (pending.containsKey(player.getUniqueId())) throw new IllegalArgumentException("Teleporte já sendo preparado.");
         Location origin = player.getLocation().clone(); long ticks = settings.hub().warmup().toSeconds() * 20;
         BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {

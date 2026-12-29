@@ -225,12 +225,11 @@ public final class SupplyDropService implements Listener {
             double radius = minR + random.nextDouble() * (maxR - minR);
             int x = (int) Math.round(settings.hub().centerX() + Math.cos(angle) * radius);
             int z = (int) Math.round(settings.hub().centerZ() + Math.sin(angle) * radius);
-            ChunkPos chunk = new ChunkPos(world.getName(), x >> 4, z >> 4);
-            if (state.sanctuaryOwner(chunk).isPresent() || state.clanAt(chunk).isPresent()) continue;
+            if (state.sanctuaryOwnerAt(world.getName(), x, z).isPresent() || state.clanAt(world.getName(), x, z).isPresent()) continue;
             Location probe = new Location(world, x, 70, z);
             if (claims.isHub(probe)) continue;
 
-            world.getChunkAt(chunk.x(), chunk.z()).load();
+            world.getChunkAt(x >> 4, z >> 4).load();
             Block surface = world.getHighestBlockAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
             Material mat = surface.getType();
             if (!mat.isSolid() || mat == Material.WATER || mat == Material.LAVA || mat == Material.POWDER_SNOW || mat == Material.CACTUS) {

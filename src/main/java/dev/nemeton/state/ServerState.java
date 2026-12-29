@@ -1,6 +1,7 @@
 package dev.nemeton.state;
 
 import dev.nemeton.domain.*;
+import org.bukkit.Location;
 
 import java.time.Instant;
 import java.util.*;
@@ -9,8 +10,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ServerState {
     private final Map<UUID, Clan> clans = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> clanByPlayer = new ConcurrentHashMap<>();
-    private final Map<ChunkPos, UUID> clanByChunk = new ConcurrentHashMap<>();
-    private final Map<ChunkPos, UUID> sanctuaryByChunk = new ConcurrentHashMap<>();
+    private final Map<UUID, TerritoryBox> clanAreaById = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> clanIdByAreaId = new ConcurrentHashMap<>();
+    private final Map<ChunkPos, Set<UUID>> clanAreaBuckets = new ConcurrentHashMap<>();
+    private final Map<UUID, TerritoryBox> sanctuaryAreaById = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> sanctuaryOwnerByAreaId = new ConcurrentHashMap<>();
+    private final Map<UUID, Set<UUID>> sanctuaryIdsByOwner = new ConcurrentHashMap<>();
+    private final Map<ChunkPos, Set<UUID>> sanctuaryAreaBuckets = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> sanctuaryTrust = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> clanTrust = new ConcurrentHashMap<>();
     private final Map<UUID, Raid> raids = new ConcurrentHashMap<>();
@@ -42,27 +48,105 @@ public final class ServerState {
     }
     public void putSupporter(Supporter supporter) { supporters.put(supporter.playerId(), supporter); }
     public void removeSupporter(UUID playerId) { supporters.remove(playerId); }
+
     public List<ClanTrophy> trophiesOfClan(UUID clanId) {
         return trophies.values().stream().filter(t -> t.clanId().equals(clanId)).toList();
     }
     public List<ClanTrophy> trophiesInChunk(ChunkPos chunk) {
         return trophies.values().stream().filter(t -> t.chunkPos().equals(chunk)).toList();
     }
+    public List<ClanTrophy> trophiesInArea(TerritoryBox area) {
+        return trophies.values().stream().filter(t -> area.contains(t.world(), t.x(), t.z())).toList();
+    }
     public Optional<ClanTrophy> trophyAt(String world, int x, int y, int z) {
         UUID id = trophyByPosition.get(ClanTrophy.positionKey(world, x, y, z));
         return id == null ? Optional.empty() : Optional.ofNullable(trophies.get(id));
     }
+
     public Optional<Clan> clan(UUID id) { return Optional.ofNullable(clans.get(id)); }
     public Optional<Clan> clanOf(UUID player) { return Optional.ofNullable(clanByPlayer.get(player)).flatMap(this::clan); }
-    public Optional<Clan> clanAt(ChunkPos chunk) { return Optional.ofNullable(clanByChunk.get(chunk)).flatMap(this::clan); }
     public Optional<Clan> clanByTag(String tag) { return clans.values().stream().filter(c -> c.tag().equalsIgnoreCase(tag)).findFirst(); }
-    public Optional<UUID> sanctuaryOwner(ChunkPos chunk) { return Optional.ofNullable(sanctuaryByChunk.get(chunk)); }
-    public Set<ChunkPos> sanctuariesOf(UUID owner) {
-        Set<ChunkPos> found = new HashSet<>();
-        sanctuaryByChunk.forEach((chunk, uuid) -> { if (uuid.equals(owner)) found.add(chunk); });
+
+    public Optional<TerritoryBox> clanAreaAt(String world, int x, int z) {
+        Set<UUID> ids = clanAreaBuckets.get(new ChunkPos(world, x >> 4, z >> 4));
+        if (ids == null || ids.isEmpty()) return Optional.empty();
+        for (UUID id : ids) {
+            TerritoryBox box = clanAreaById.get(id);
+            if (box != null && box.contains(world, x, z)) return Optional.of(box);
+        }
+        return Optional.empty();
+    }
+
+    public Optional<Clan> clanAt(String world, int x, int z) {
+        return clanAreaAt(world, x, z)
+                .map(box -> clanIdByAreaId.get(box.id()))
+                .flatMap(this::clan);
+    }
+
+    public Optional<Clan> clanAt(Location location) {
+        if (location == null || location.getWorld() == null) return Optional.empty();
+        return clanAt(location.getWorld().getName(), location.getBlockX(), location.getBlockZ());
+    }
+
+    public Optional<TerritoryBox> sanctuaryAreaAt(String world, int x, int z) {
+        Set<UUID> ids = sanctuaryAreaBuckets.get(new ChunkPos(world, x >> 4, z >> 4));
+        if (ids == null || ids.isEmpty()) return Optional.empty();
+        for (UUID id : ids) {
+            TerritoryBox box = sanctuaryAreaById.get(id);
+            if (box != null && box.contains(world, x, z)) return Optional.of(box);
+        }
+        return Optional.empty();
+    }
+
+    public Optional<UUID> sanctuaryOwnerAt(String world, int x, int z) {
+        return sanctuaryAreaAt(world, x, z).map(box -> sanctuaryOwnerByAreaId.get(box.id()));
+    }
+
+    public Optional<UUID> sanctuaryOwnerAt(Location location) {
+        if (location == null || location.getWorld() == null) return Optional.empty();
+        return sanctuaryOwnerAt(location.getWorld().getName(), location.getBlockX(), location.getBlockZ());
+    }
+
+    public List<TerritoryBox> sanctuaryAreasOf(UUID owner) {
+        Set<UUID> ids = sanctuaryIdsByOwner.get(owner);
+        if (ids == null || ids.isEmpty()) return List.of();
+        List<TerritoryBox> found = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            TerritoryBox box = sanctuaryAreaById.get(id);
+            if (box != null) found.add(box);
+        }
         return found;
     }
-    public Map<ChunkPos, UUID> sanctuaries() { return Map.copyOf(sanctuaryByChunk); }
+
+    public Map<TerritoryBox, UUID> allSanctuaryAreas() {
+        Map<TerritoryBox, UUID> result = new LinkedHashMap<>();
+        sanctuaryAreaById.forEach((id, box) -> {
+            UUID owner = sanctuaryOwnerByAreaId.get(id);
+            if (owner != null) result.put(box, owner);
+        });
+        return result;
+    }
+
+    public boolean overlapsAnyTerritory(TerritoryBox candidate) {
+        for (ChunkPos chunk : candidate.touchedChunks()) {
+            Set<UUID> sIds = sanctuaryAreaBuckets.get(chunk);
+            if (sIds != null) {
+                for (UUID id : sIds) {
+                    TerritoryBox box = sanctuaryAreaById.get(id);
+                    if (box != null && box.overlaps(candidate)) return true;
+                }
+            }
+            Set<UUID> cIds = clanAreaBuckets.get(chunk);
+            if (cIds != null) {
+                for (UUID id : cIds) {
+                    TerritoryBox box = clanAreaById.get(id);
+                    if (box != null && box.overlaps(candidate)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public Set<UUID> sanctuaryTrustedPlayers(UUID owner) { return Set.copyOf(sanctuaryTrust.getOrDefault(owner, Set.of())); }
     public boolean sanctuaryTrusted(UUID owner, UUID player) {
         return owner.equals(player) || sanctuaryTrust.getOrDefault(owner, Set.of()).contains(player);
@@ -74,21 +158,34 @@ public final class ServerState {
     public Optional<Raid> activeRaidForClan(UUID clanId) {
         return raids.values().stream().filter(r -> !r.state().terminal() && (r.attackerId().equals(clanId) || r.defenderId().equals(clanId))).findFirst();
     }
-    public Optional<Raid> activeRaidAt(ChunkPos chunk) {
-        return clanAt(chunk).flatMap(clan -> raids.values().stream()
+    public Optional<Raid> activeRaidAt(String world, int x, int z) {
+        return clanAt(world, x, z).flatMap(clan -> raids.values().stream()
                 .filter(r -> r.state() == RaidState.ACTIVE && r.defenderId().equals(clan.id())).findFirst());
     }
+    public Optional<Raid> activeRaidAt(Location location) {
+        if (location == null || location.getWorld() == null) return Optional.empty();
+        return activeRaidAt(location.getWorld().getName(), location.getBlockX(), location.getBlockZ());
+    }
+
     public Optional<Siege> siege(UUID id) { return Optional.ofNullable(sieges.get(id)); }
     public Optional<Siege> openSiegeForClan(UUID clanId) {
         return sieges.values().stream()
                 .filter(s -> !s.state().terminal() && s.defenderClanId().equals(clanId)).findFirst();
     }
-    public Optional<Siege> activeSiegeAt(ChunkPos chunk) {
-        return clanAt(chunk).flatMap(clan -> sieges.values().stream()
+    public Optional<Siege> activeSiegeAt(String world, int x, int z) {
+        return clanAt(world, x, z).flatMap(clan -> sieges.values().stream()
                 .filter(s -> s.state() == SiegeState.ACTIVE && s.defenderClanId().equals(clan.id())).findFirst());
     }
-    public Optional<Siege> openSiegeAt(ChunkPos chunk) {
-        return clanAt(chunk).flatMap(clan -> openSiegeForClan(clan.id()));
+    public Optional<Siege> activeSiegeAt(Location location) {
+        if (location == null || location.getWorld() == null) return Optional.empty();
+        return activeSiegeAt(location.getWorld().getName(), location.getBlockX(), location.getBlockZ());
+    }
+    public Optional<Siege> openSiegeAt(String world, int x, int z) {
+        return clanAt(world, x, z).flatMap(clan -> openSiegeForClan(clan.id()));
+    }
+    public Optional<Siege> openSiegeAt(Location location) {
+        if (location == null || location.getWorld() == null) return Optional.empty();
+        return openSiegeAt(location.getWorld().getName(), location.getBlockX(), location.getBlockZ());
     }
     public Optional<Instant> siegeShieldUntil(UUID clanId) {
         return Optional.ofNullable(siegeShields.get(clanId));
@@ -97,25 +194,72 @@ public final class ServerState {
         Instant until = siegeShields.get(clanId);
         return until != null && until.isAfter(now);
     }
+
     public void addClan(Clan clan) {
         clans.put(clan.id(), clan);
         clan.members().keySet().forEach(player -> clanByPlayer.put(player, clan.id()));
-        clan.claims().forEach(chunk -> clanByChunk.put(chunk, clan.id()));
+        clan.claimAreas().forEach(area -> indexClaimArea(area, clan.id()));
     }
     public void removeClan(UUID clanId) {
         Clan clan = clans.remove(clanId);
         if (clan != null) {
             clan.members().keySet().forEach(clanByPlayer::remove);
-            clan.claims().forEach(clanByChunk::remove);
+            new ArrayList<>(clan.claimAreas()).forEach(area -> unindexClaimArea(area.id()));
             trophiesOfClan(clanId).forEach(t -> removeTrophy(t.id()));
         }
     }
     public void indexMember(UUID player, UUID clan) { clanByPlayer.put(player, clan); }
     public void unindexMember(UUID player) { clanByPlayer.remove(player); }
-    public void indexClaim(ChunkPos chunk, UUID clan) { clanByChunk.put(chunk, clan); }
-    public void unindexClaim(ChunkPos chunk) { clanByChunk.remove(chunk); }
-    public void addSanctuary(ChunkPos chunk, UUID owner) { sanctuaryByChunk.put(chunk, owner); }
-    public void removeSanctuary(ChunkPos chunk) { sanctuaryByChunk.remove(chunk); }
+
+    public void indexClaimArea(TerritoryBox area, UUID clanId) {
+        clanAreaById.put(area.id(), area);
+        clanIdByAreaId.put(area.id(), clanId);
+        for (ChunkPos chunk : area.touchedChunks()) {
+            clanAreaBuckets.computeIfAbsent(chunk, ignored -> ConcurrentHashMap.newKeySet()).add(area.id());
+        }
+    }
+
+    public void unindexClaimArea(UUID areaId) {
+        TerritoryBox removed = clanAreaById.remove(areaId);
+        clanIdByAreaId.remove(areaId);
+        if (removed != null) {
+            for (ChunkPos chunk : removed.touchedChunks()) {
+                Set<UUID> bucket = clanAreaBuckets.get(chunk);
+                if (bucket != null) {
+                    bucket.remove(areaId);
+                    if (bucket.isEmpty()) clanAreaBuckets.remove(chunk, bucket);
+                }
+            }
+        }
+    }
+
+    public void addSanctuaryArea(TerritoryBox area, UUID owner) {
+        sanctuaryAreaById.put(area.id(), area);
+        sanctuaryOwnerByAreaId.put(area.id(), owner);
+        sanctuaryIdsByOwner.computeIfAbsent(owner, ignored -> ConcurrentHashMap.newKeySet()).add(area.id());
+        for (ChunkPos chunk : area.touchedChunks()) {
+            sanctuaryAreaBuckets.computeIfAbsent(chunk, ignored -> ConcurrentHashMap.newKeySet()).add(area.id());
+        }
+    }
+
+    public void removeSanctuaryArea(UUID areaId) {
+        TerritoryBox removed = sanctuaryAreaById.remove(areaId);
+        UUID owner = sanctuaryOwnerByAreaId.remove(areaId);
+        if (owner != null) {
+            Set<UUID> owned = sanctuaryIdsByOwner.get(owner);
+            if (owned != null) owned.remove(areaId);
+        }
+        if (removed != null) {
+            for (ChunkPos chunk : removed.touchedChunks()) {
+                Set<UUID> bucket = sanctuaryAreaBuckets.get(chunk);
+                if (bucket != null) {
+                    bucket.remove(areaId);
+                    if (bucket.isEmpty()) sanctuaryAreaBuckets.remove(chunk, bucket);
+                }
+            }
+        }
+    }
+
     public void trustSanctuary(UUID owner, UUID trusted) { sanctuaryTrust.computeIfAbsent(owner, ignored -> ConcurrentHashMap.newKeySet()).add(trusted); }
     public void untrustSanctuary(UUID owner, UUID trusted) { sanctuaryTrust.getOrDefault(owner, Set.of()).remove(trusted); }
     public void trustClan(UUID clan, UUID trusted) { clanTrust.computeIfAbsent(clan, ignored -> ConcurrentHashMap.newKeySet()).add(trusted); }

@@ -24,9 +24,11 @@ public final class NemetonCommands implements TabExecutor {
     private final JavaPlugin plugin;
     private final Settings settings; private final ServerState state; private final ClanService clans; private final ClaimService claims; private final AllianceService alliances;
     private final RaidService raids; private final SiegeService sieges; private final TeleportService teleports; private final ExperienceService experience; private final NemetonRepository repository;
+    private ClaimWandService claimWand;
     public NemetonCommands(JavaPlugin plugin, Settings settings, ServerState state, ClanService clans, ClaimService claims, AllianceService alliances, RaidService raids, SiegeService sieges, TeleportService teleports, ExperienceService experience, NemetonRepository repository) {
         this.plugin = plugin; this.settings = settings; this.state = state; this.clans = clans; this.claims = claims; this.alliances = alliances; this.raids = raids; this.sieges = sieges; this.teleports = teleports; this.experience = experience; this.repository = repository;
     }
+    public void setClaimWandService(ClaimWandService claimWand) { this.claimWand = claimWand; }
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) { sender.sendMessage("Comando disponível apenas em jogo."); return true; }
@@ -64,7 +66,7 @@ public final class NemetonCommands implements TabExecutor {
     private void clan(Player player, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("ajuda")) {
             if (openClanMenu(player)) return;
-            player.sendMessage("§6/clan criar <nome> <tag> | convidar <jogador> | aceitar | sair | expulsar <jogador> | promover <jogador> | claim | unclaim | confiar <jogador> | desconfiar <jogador> | cofre <definir|depositar> | aliar <tag> | romper <tag> | acesso <tag> <ativar|desativar> | chat <mensagem> | info");
+            player.sendMessage("§6/clan criar <nome> <tag> | convidar <jogador> | aceitar | sair | expulsar <jogador> | promover <jogador> | claim | confirmar | cancelar | unclaim | borda | confiar <jogador> | desconfiar <jogador> | cofre <definir|depositar> | aliar <tag> | romper <tag> | acesso <tag> <ativar|desativar> | chat <mensagem> | info");
             player.sendMessage("§cAo entrar em um clã, você aceita participar de ataques e defesas. Santuários pessoais continuam invioláveis.");
             return;
         }
@@ -75,8 +77,11 @@ public final class NemetonCommands implements TabExecutor {
             case "sair" -> { clans.leave(player.getUniqueId()); player.sendMessage("§eVocê saiu do clã."); }
             case "expulsar" -> { requireArgs(args, 2); clans.kick(ownClan(player), player.getUniqueId(), Bukkit.getOfflinePlayer(args[1]).getUniqueId()); player.sendMessage("§eMembro removido."); }
             case "promover" -> { requireArgs(args, 2); clans.promote(ownClan(player), player.getUniqueId(), Bukkit.getOfflinePlayer(args[1]).getUniqueId()); player.sendMessage("§aCargo atualizado."); }
-            case "claim" -> { claims.claim(ownClan(player), player.getUniqueId(), ChunkPos.of(player.getChunk())); player.sendMessage("§aChunk reivindicado."); }
-            case "unclaim" -> { claims.unclaim(ownClan(player), player.getUniqueId(), ChunkPos.of(player.getChunk())); player.sendMessage("§eClaim removido."); }
+            case "claim" -> requireWand().giveWand(player, ClaimWandService.Mode.CLAN);
+            case "confirmar" -> requireWand().confirmSelection(player);
+            case "cancelar" -> requireWand().cancelSelection(player, true);
+            case "borda" -> requireWand().toggleBorder(player, ClaimWandService.Mode.CLAN);
+            case "unclaim" -> { TerritoryBox removed = claims.removeClanAreaAt(ownClan(player), player.getUniqueId(), player.getLocation()); player.sendMessage("§eÁrea do clã removida (" + removed.width() + "×" + removed.depth() + " = " + removed.area() + " blocos²)."); }
             case "guerra" -> clans.setWar(ownClan(player), player.getUniqueId(), true);
             case "confiar", "desconfiar" -> { requireArgs(args, 2); boolean add = args[0].equalsIgnoreCase("confiar"); claims.trustClan(ownClan(player), player.getUniqueId(), Bukkit.getOfflinePlayer(args[1]).getUniqueId(), add); player.sendMessage(add ? "§aJogador autorizado no território do clã." : "§eAcesso ao território do clã removido."); }
             case "cofre" -> coffer(player, args);
@@ -84,7 +89,7 @@ public final class NemetonCommands implements TabExecutor {
             case "romper" -> { requireArgs(args, 2); alliances.breakAlliance(ownClan(player), clanTag(args[1]), player.getUniqueId()); player.sendMessage("§eAliança rompida; trégua iniciada."); }
             case "acesso" -> { requireArgs(args, 3); alliances.setAccess(ownClan(player), clanTag(args[1]), player.getUniqueId(), args[2].equalsIgnoreCase("ativar")); player.sendMessage("§aAcesso da aliança atualizado."); }
             case "chat" -> { requireArgs(args, 2); Clan clan = ownClan(player); String message = String.join(" ", Arrays.copyOfRange(args, 1, args.length)); clans.chat(clan, player.getName(), message); }
-            case "info" -> { Clan clan = ownClan(player); player.sendMessage("§6" + clan.name() + " [" + clan.tag() + "] §7— membros: " + clan.members().size() + ", claims: " + clan.claims().size() + "/" + clans.claimLimit(clan) + ", combate: §cATIVO§7, confiáveis: " + state.clanTrustedPlayers(clan.id()).size() + ", cofre: " + clan.cofferDiamonds() + "♦"); }
+            case "info" -> { Clan clan = ownClan(player); player.sendMessage("§6" + clan.name() + " [" + clan.tag() + "] §7— membros: " + clan.members().size() + ", área: " + clan.claimedBlocks() + "/" + claims.clanMaxBlocks(clan) + " blocos² (" + clan.claimAreas().size() + " zonas), combate: §cATIVO§7, confiáveis: " + state.clanTrustedPlayers(clan.id()).size() + ", cofre: " + clan.cofferDiamonds() + "♦"); }
             default -> throw new IllegalArgumentException("Subcomando de clã desconhecido.");
         }
     }
@@ -92,8 +97,8 @@ public final class NemetonCommands implements TabExecutor {
     private void coffer(Player player, String[] args) {
         requireArgs(args, 2); Clan clan = ownClan(player); clans.requireManager(clan, player.getUniqueId());
         if (args[1].equalsIgnoreCase("definir")) {
-            if (!clan.claims().contains(ChunkPos.of(player.getChunk()))) throw new IllegalArgumentException("O cofre precisa ficar em território do clã.");
             var target = player.getTargetBlockExact(5); if (target == null || target.getType() != Material.LODESTONE) throw new IllegalArgumentException("Olhe para uma magnetita a até cinco blocos.");
+            if (!clan.containsBlock(target.getWorld().getName(), target.getX(), target.getZ())) throw new IllegalArgumentException("O cofre precisa ficar em território do clã.");
             clan.setCoffer(new Clan.BlockPoint(target.getWorld().getName(), target.getX(), target.getY(), target.getZ())); repository.saveClanRuntime(clan); player.sendMessage("§aCofre de guerra definido."); return;
         }
         if (args[1].equalsIgnoreCase("depositar")) {
@@ -106,12 +111,30 @@ public final class NemetonCommands implements TabExecutor {
     private void sanctuary(Player player, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("ajuda")) {
             if (openSanctuaryMenu(player)) return;
-            player.sendMessage("§6/santuario marcar | expandir | remover | confiar <jogador> | desconfiar <jogador>");
+            player.sendMessage("§6/santuario marcar | expandir | confirmar | cancelar | borda | info | remover | confiar <jogador> | desconfiar <jogador>");
+            player.sendMessage("§7Deixe a mão vazia ao usar §f/santuario marcar §7para receber a §aEnxada de Demarcação §7(até " + claims.sanctuaryMaxBlocks() + " blocos²).");
             return;
         }
-        ChunkPos chunk = ChunkPos.of(player.getChunk()); switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "marcar", "expandir" -> { claims.sanctuary(player.getUniqueId(), chunk); player.sendMessage("§aChunk adicionado ao santuário."); }
-            case "remover" -> { claims.removeSanctuary(player.getUniqueId(), chunk); player.sendMessage("§eChunk removido do santuário."); }
+        switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "marcar", "expandir" -> requireWand().giveWand(player, ClaimWandService.Mode.SANCTUARY);
+            case "confirmar" -> requireWand().confirmSelection(player);
+            case "cancelar" -> requireWand().cancelSelection(player, true);
+            case "borda" -> requireWand().toggleBorder(player, ClaimWandService.Mode.SANCTUARY);
+            case "info" -> {
+                List<TerritoryBox> areas = state.sanctuaryAreasOf(player.getUniqueId());
+                long used = claims.sanctuaryUsedBlocks(player.getUniqueId());
+                long max = claims.sanctuaryMaxBlocks();
+                player.sendMessage("§a✦ Seu Santuário: §f" + used + "/" + max + " blocos² §7(" + areas.size() + " área(s), confiáveis: " + state.sanctuaryTrustedPlayers(player.getUniqueId()).size() + ")");
+                int idx = 1;
+                for (TerritoryBox area : areas) {
+                    player.sendMessage("§7  " + idx++ + ". §f" + area.width() + "×" + area.depth() + " §8(" + area.area() + " blocos²) §7de §e" + area.minX() + ", " + area.minZ() + " §7até §e" + area.maxX() + ", " + area.maxZ());
+                }
+                player.sendMessage("§7Use §f/santuario borda §7para ver as fronteiras exatas em poeira.");
+            }
+            case "remover" -> {
+                TerritoryBox removed = claims.removeSanctuaryAreaAt(player.getUniqueId(), player.getLocation());
+                player.sendMessage("§eÁrea removida do santuário (" + removed.width() + "×" + removed.depth() + " = " + removed.area() + " blocos²).");
+            }
             case "confiar", "desconfiar" -> { requireArgs(args, 2); boolean add = args[0].equalsIgnoreCase("confiar"); claims.trust(player.getUniqueId(), Bukkit.getOfflinePlayer(args[1]).getUniqueId(), add); player.sendMessage("§aConfiança atualizada."); }
             default -> throw new IllegalArgumentException("Subcomando de santuário desconhecido.");
         }
@@ -153,6 +176,7 @@ public final class NemetonCommands implements TabExecutor {
     }
 
     private Clan ownClan(Player player) { return state.clanOf(player.getUniqueId()).orElseThrow(() -> new IllegalArgumentException("Você não pertence a um clã.")); }
+    private ClaimWandService requireWand() { if (claimWand == null) throw new IllegalStateException("Serviço de demarcação indisponível."); return claimWand; }
     private Clan clanTag(String tag) { return state.clanByTag(tag).orElseThrow(() -> new IllegalArgumentException("Clã não encontrado.")); }
     private Raid raidId(String id) { return raids.byShortId(id).orElseThrow(() -> new IllegalArgumentException("Raid não encontrada.")); }
     private Instant parseSlot(String text) { return LocalDateTime.parse(text, SLOT_FORMAT).atZone(ZONE).toInstant(); }
@@ -219,11 +243,11 @@ public final class NemetonCommands implements TabExecutor {
     private boolean openClanMenu(Player player) {
         Optional<Clan> maybeClan = state.clanOf(player.getUniqueId());
         String status = maybeClan.map(clan -> "Seu clã: " + clan.name() + " [" + clan.tag() + "]\n"
-                        + "Membros: " + clan.members().size() + "\nClaims: " + clan.claims().size() + "/" + clans.claimLimit(clan) + "\n"
+                        + "Membros: " + clan.members().size() + "\nÁrea: " + clan.claimedBlocks() + "/" + claims.clanMaxBlocks(clan) + " blocos² (" + clan.claimAreas().size() + " zonas)\n"
                         + "Combate: ATIVO\nCofre: " + clan.cofferDiamonds() + " diamantes")
                 .orElse("Você ainda não pertence a um clã. Seu santuário pessoal é inviolável.");
         List<String> buttons = maybeClan.isPresent()
-                ? List.of("Info", "Claimar chunk", "Remover claim", "Convidar jogador", "Acesso ao território", "Cofre", "Aliança", "Sair do clã", "Fechar")
+                ? List.of("Info", "Pegar Enxada de Demarcação", "Confirmar demarcação", "Alternar borda (poeira)", "Remover área atual", "Convidar jogador", "Acesso ao território", "Cofre", "Aliança", "Sair do clã", "Fechar")
                 : List.of("Criar clã", "Aceitar convite", "Ajuda", "Fechar");
         return BedrockForms.sendSimple(plugin, player, "Clãs", status, index -> {
             if (maybeClan.isEmpty()) {
@@ -237,13 +261,15 @@ public final class NemetonCommands implements TabExecutor {
             }
             switch (index) {
                 case 0 -> player.performCommand("clan info");
-                case 1 -> runSafely(player, () -> { claims.claim(ownClan(player), player.getUniqueId(), ChunkPos.of(player.getChunk())); player.sendMessage("§aChunk reivindicado."); });
-                case 2 -> runSafely(player, () -> { claims.unclaim(ownClan(player), player.getUniqueId(), ChunkPos.of(player.getChunk())); player.sendMessage("§eClaim removido."); });
-                case 3 -> clanInviteForm(player);
-                case 4 -> clanTrustMenu(player);
-                case 5 -> clanCofferMenu(player);
-                case 6 -> clanAllianceMenu(player);
-                case 7 -> confirm(player, "Sair do clã?", "Ao sair, você perde acesso aos claims do clã. Confirma?", () -> { clans.leave(player.getUniqueId()); player.sendMessage("§eVocê saiu do clã."); });
+                case 1 -> runSafely(player, () -> requireWand().giveWand(player, ClaimWandService.Mode.CLAN));
+                case 2 -> runSafely(player, () -> requireWand().confirmSelection(player));
+                case 3 -> runSafely(player, () -> requireWand().toggleBorder(player, ClaimWandService.Mode.CLAN));
+                case 4 -> runSafely(player, () -> { TerritoryBox removed = claims.removeClanAreaAt(ownClan(player), player.getUniqueId(), player.getLocation()); player.sendMessage("§eÁrea removida (" + removed.area() + " blocos²)."); });
+                case 5 -> clanInviteForm(player);
+                case 6 -> clanTrustMenu(player);
+                case 7 -> clanCofferMenu(player);
+                case 8 -> clanAllianceMenu(player);
+                case 9 -> confirm(player, "Sair do clã?", "Ao sair, você perde acesso aos claims do clã. Confirma?", () -> { clans.leave(player.getUniqueId()); player.sendMessage("§eVocê saiu do clã."); });
                 default -> { }
             }
         }, buttons.toArray(String[]::new));
@@ -321,19 +347,23 @@ public final class NemetonCommands implements TabExecutor {
     }
 
     private boolean openSanctuaryMenu(Player player) {
-        int owned = state.sanctuariesOf(player.getUniqueId()).size();
+        long used = claims.sanctuaryUsedBlocks(player.getUniqueId());
+        long max = claims.sanctuaryMaxBlocks();
+        int zones = state.sanctuaryAreasOf(player.getUniqueId()).size();
         return BedrockForms.sendSimple(plugin, player, "Santuário",
-                "Seu santuário pessoal protege até 4 chunks conectados com entrada bloqueada para não-confiados (sem PvP, sem TNT, sem roubo).\n\nChunks marcados: " + owned + "/4\nChunk atual: " + player.getChunk().getX() + ", " + player.getChunk().getZ(),
+                "Seu santuário protege até " + max + " blocos² conectados (entrada bloqueada para não-confiados, sem PvP e sem TNT).\n\nDeixe a mão vazia para pegar a Enxada de Demarcação.\nÁrea usada: " + used + "/" + max + " blocos² (" + zones + " zona(s))\nPosição atual: X " + player.getLocation().getBlockX() + ", Z " + player.getLocation().getBlockZ(),
                 index -> {
                     switch (index) {
-                        case 0 -> runSafely(player, () -> { claims.sanctuary(player.getUniqueId(), ChunkPos.of(player.getChunk())); player.sendMessage("§aChunk adicionado ao santuário."); });
-                        case 1 -> runSafely(player, () -> { claims.removeSanctuary(player.getUniqueId(), ChunkPos.of(player.getChunk())); player.sendMessage("§eChunk removido do santuário."); });
-                        case 2 -> trustForm(player, true);
-                        case 3 -> trustForm(player, false);
+                        case 0 -> runSafely(player, () -> requireWand().giveWand(player, ClaimWandService.Mode.SANCTUARY));
+                        case 1 -> runSafely(player, () -> requireWand().confirmSelection(player));
+                        case 2 -> runSafely(player, () -> requireWand().toggleBorder(player, ClaimWandService.Mode.SANCTUARY));
+                        case 3 -> runSafely(player, () -> { TerritoryBox removed = claims.removeSanctuaryAreaAt(player.getUniqueId(), player.getLocation()); player.sendMessage("§eÁrea removida (" + removed.area() + " blocos²)."); });
+                        case 4 -> trustForm(player, true);
+                        case 5 -> trustForm(player, false);
                         default -> { }
                     }
                 },
-                "Marcar/expandir chunk", "Remover chunk", "Confiar jogador", "Remover confiança", "Fechar");
+                "Pegar Enxada de Demarcação", "Confirmar demarcação", "Alternar borda (poeira)", "Remover área atual", "Confiar jogador", "Remover confiança", "Fechar");
     }
 
     private void trustForm(Player player, boolean add) {
@@ -391,8 +421,8 @@ public final class NemetonCommands implements TabExecutor {
 
     @Override public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length != 1) return List.of(); return switch (command.getName()) {
-            case "clan" -> List.of("ajuda", "criar", "convidar", "aceitar", "sair", "expulsar", "promover", "claim", "unclaim", "confiar", "desconfiar", "cofre", "aliar", "romper", "acesso", "chat", "info");
-            case "santuario" -> List.of("ajuda", "marcar", "expandir", "remover", "confiar", "desconfiar");
+            case "clan" -> List.of("ajuda", "criar", "convidar", "aceitar", "sair", "expulsar", "promover", "claim", "confirmar", "cancelar", "unclaim", "borda", "confiar", "desconfiar", "cofre", "aliar", "romper", "acesso", "chat", "info");
+            case "santuario" -> List.of("ajuda", "marcar", "expandir", "confirmar", "cancelar", "borda", "info", "remover", "confiar", "desconfiar");
             case "raid" -> List.of("ajuda", "declarar", "agendar", "status", "premio");
             case "cerco" -> List.of("status", "ajuda");
             case "menu", "painel" -> List.of("clan", "santuario", "mercado", "coroa", "apoiador", "troca", "mapa", "mochila", "mods");

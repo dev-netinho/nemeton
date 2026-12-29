@@ -57,7 +57,7 @@ public final class ClanService {
     public Clan accept(UUID player) {
         Invite invite = invites.remove(player); if (invite == null || invite.expiresAt().isBefore(Instant.now())) throw new IllegalArgumentException("Convite inexistente ou expirado.");
         Clan clan = state.clan(invite.clan()).orElseThrow(); clan.addMember(player, ClanRole.MEMBER); state.indexMember(player, clan.id()); repository.addMember(clan.id(), player, ClanRole.MEMBER);
-        regions.syncClanMembers(clan.claims(), claimAccessors(clan)); memberChangeHook.accept(clan); discord.syncClanIdentity(player, clan.discordRoleId(), ClanRole.MEMBER);
+        regions.syncClanMembers(clan.claimAreas(), claimAccessors(clan)); memberChangeHook.accept(clan); discord.syncClanIdentity(player, clan.discordRoleId(), ClanRole.MEMBER);
         discord.clanMessage(clan, "✅ **" + playerName(player) + "** entrou no clã como **membro**.");
         discord.leadersMessage("🛡️ **" + playerName(player) + "** agora faz parte do clã **" + clan.tag() + "**.");
         return clan;
@@ -66,7 +66,7 @@ public final class ClanService {
         Clan clan = state.clanOf(player).orElseThrow(() -> new IllegalArgumentException("Você não possui clã."));
         if (clan.owner().equals(player)) throw new IllegalArgumentException("O líder deve dissolver ou transferir o clã.");
         String name = playerName(player);
-        clan.removeMember(player); state.unindexMember(player); repository.removeMember(player); regions.syncClanMembers(clan.claims(), claimAccessors(clan)); memberChangeHook.accept(clan); discord.removeClanIdentity(player, clan.discordRoleId());
+        clan.removeMember(player); state.unindexMember(player); repository.removeMember(player); regions.syncClanMembers(clan.claimAreas(), claimAccessors(clan)); memberChangeHook.accept(clan); discord.removeClanIdentity(player, clan.discordRoleId());
         discord.clanMessage(clan, "🚪 **" + name + "** saiu do clã.");
         discord.leadersMessage("🚪 **" + name + "** saiu do clã **" + clan.tag() + "**.");
     }
@@ -80,7 +80,7 @@ public final class ClanService {
     public void kick(Clan clan, UUID actor, UUID player) {
         requireManager(clan, actor); if (!clan.contains(player) || clan.owner().equals(player)) throw new IllegalArgumentException("Membro inválido.");
         String name = playerName(player);
-        clan.removeMember(player); state.unindexMember(player); repository.removeMember(player); regions.syncClanMembers(clan.claims(), claimAccessors(clan)); memberChangeHook.accept(clan); discord.removeClanIdentity(player, clan.discordRoleId());
+        clan.removeMember(player); state.unindexMember(player); repository.removeMember(player); regions.syncClanMembers(clan.claimAreas(), claimAccessors(clan)); memberChangeHook.accept(clan); discord.removeClanIdentity(player, clan.discordRoleId());
         discord.clanMessage(clan, "⛔ **" + name + "** foi removido do clã por **" + playerName(actor) + "**.");
         discord.leadersMessage("⛔ **" + name + "** foi removido do clã **" + clan.tag() + "**.");
     }

@@ -36,7 +36,7 @@ public final class AllianceService {
     public Alliance breakAlliance(Clan source, Clan target, UUID actor) {
         clans.requireManager(source, actor); Alliance existing = state.alliance(source.id(), target.id()).orElseThrow(() -> new IllegalArgumentException("Não existe aliança."));
         Alliance truce = new Alliance(existing.clanA(), existing.clanB(), Alliance.Status.TRUCE, false, Instant.now().plus(settings.war().truce())); state.putAlliance(truce); repository.saveAlliance(truce);
-        regions.syncClanMembers(source.claims(), clans.claimAccessors(source)); regions.syncClanMembers(target.claims(), clans.claimAccessors(target));
+        regions.syncClanMembers(source.claimAreas(), clans.claimAccessors(source)); regions.syncClanMembers(target.claimAreas(), clans.claimAccessors(target));
         notifyPair(truce, "🕊️ Aliança rompida. Uma trégua automática começou e impede raids por 72 horas.");
         discord.alert("🕊️ **" + source.tag() + "** rompeu aliança com **" + target.tag() + "**. Trégua de 72h iniciada.");
         discord.leadersMessage("🕊️ Aliança rompida entre **" + source.tag() + "** e **" + target.tag() + "**. Trégua de 72h iniciada.");
@@ -46,7 +46,7 @@ public final class AllianceService {
         clans.requireManager(source, actor); Alliance existing = state.alliance(source.id(), target.id()).filter(a -> a.status() == Alliance.Status.ACTIVE).orElseThrow(() -> new IllegalArgumentException("Os clãs não possuem aliança ativa."));
         Alliance updated = new Alliance(existing.clanA(), existing.clanB(), existing.status(), allowed, null); state.putAlliance(updated); repository.saveAlliance(updated);
         java.util.Set<UUID> combined = clans.claimAccessors(source); combined.addAll(clans.claimAccessors(target));
-        regions.syncClanMembers(source.claims(), allowed ? combined : clans.claimAccessors(source)); regions.syncClanMembers(target.claims(), allowed ? combined : clans.claimAccessors(target));
+        regions.syncClanMembers(source.claimAreas(), allowed ? combined : clans.claimAccessors(source)); regions.syncClanMembers(target.claimAreas(), allowed ? combined : clans.claimAccessors(target));
         notifyPair(updated, allowed ? "🔓 Acesso aliado liberado nos territórios dos dois clãs." : "🔒 Acesso aliado removido dos territórios.");
         discord.leadersMessage((allowed ? "🔓" : "🔒") + " Acesso de território entre **" + tag(updated.clanA()) + "** e **" + tag(updated.clanB()) + "** foi " + (allowed ? "liberado." : "removido."));
         return updated;
@@ -56,7 +56,7 @@ public final class AllianceService {
     public void reconcileClan(Clan changed) {
         state.alliances().stream().filter(a -> a.includes(changed.id()) && a.status() == Alliance.Status.ACTIVE && a.accessGranted()).forEach(alliance -> {
             Clan first = state.clan(alliance.clanA()).orElse(null), second = state.clan(alliance.clanB()).orElse(null); if (first == null || second == null) return;
-            java.util.Set<UUID> combined = clans.claimAccessors(first); combined.addAll(clans.claimAccessors(second)); regions.syncClanMembers(first.claims(), combined); regions.syncClanMembers(second.claims(), combined);
+            java.util.Set<UUID> combined = clans.claimAccessors(first); combined.addAll(clans.claimAccessors(second)); regions.syncClanMembers(first.claimAreas(), combined); regions.syncClanMembers(second.claimAreas(), combined);
         });
     }
     public boolean blocksRaid(UUID first, UUID second) {

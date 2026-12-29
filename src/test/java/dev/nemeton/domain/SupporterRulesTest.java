@@ -136,8 +136,12 @@ class SupporterRulesTest {
                 SupporterService.TITLE_PARTICLES,
                 SupporterService.TITLE_JOIN_EFFECT,
                 SupporterService.TITLE_CLAN_COLOR,
+                SupporterService.TITLE_BORDER_COLOR,
                 ArmorStandPoseService.TITLE_POSES
         );
+        assertThat(SupporterCosmetics.BorderColor.DEFAULT.effectiveRgb(true)).isEqualTo(0x6EE7B7);
+        assertThat(SupporterCosmetics.BorderColor.DEFAULT.effectiveRgb(false)).isEqualTo(0x7DD3FC);
+        assertThat(SupporterCosmetics.BorderColor.AMETHYST.effectiveRgb(true)).isEqualTo(0xC084FC);
         assertThat(titles).allSatisfy(title -> assertThat(title.length())
                 .as("GUI title '%s' must fit within %d chars", title, SupporterRules.MAX_GUI_TITLE_LENGTH)
                 .isLessThanOrEqualTo(SupporterRules.MAX_GUI_TITLE_LENGTH));

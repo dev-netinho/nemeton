@@ -170,7 +170,7 @@ public final class SiegeService {
                     siege.activate();
                     repository.saveSiege(siege);
                 }
-                regions.createSiegeOverlay(siege.id(), defender.claims());
+                regions.createSiegeOverlay(siege.id(), defender.claimAreas());
             }
         }
     }
@@ -194,9 +194,8 @@ public final class SiegeService {
                     Block block = world.getBlockAt(cx + dx, cy + dy, cz + dz);
                     int threshold = reinforcedThreshold(block.getType(), cfg);
                     if (threshold <= 0) continue;
-                    ChunkPos chunk = ChunkPos.of(block.getChunk());
-                    if (!defender.claims().contains(chunk)) continue;
-                    if (state.sanctuaryOwner(chunk).isPresent() || claims.isHub(block.getLocation())) continue;
+                    if (!defender.containsBlock(world.getName(), block.getX(), block.getZ())) continue;
+                    if (state.sanctuaryOwnerAt(block.getLocation()).isPresent() || claims.isHub(block.getLocation())) continue;
 
                     SiegeBlastTracker.BlockKey key = new SiegeBlastTracker.BlockKey(world.getName(), block.getX(), block.getY(), block.getZ());
                     SiegeBlastTracker.HitResult result = blastTracker.recordHit(siege.id(), key, threshold);
@@ -290,7 +289,7 @@ public final class SiegeService {
     private void beginActiveSiege(Siege siege, Clan defender) {
         siege.activate();
         repository.saveSiege(siege);
-        regions.createSiegeOverlay(siege.id(), defender.claims());
+        regions.createSiegeOverlay(siege.id(), defender.claimAreas());
         announcedMarks.remove(siege.id());
 
         discord.alertSiegeUpdate(defender,
@@ -310,7 +309,7 @@ public final class SiegeService {
     private void completeSiege(Siege siege, Clan defender) {
         siege.complete();
         repository.saveSiege(siege);
-        regions.removeSiegeOverlay(siege.id(), defender.claims());
+        regions.removeSiegeOverlay(siege.id(), defender.claimAreas());
         blastTracker.clear(siege.id());
         announcedMarks.remove(siege.id());
 

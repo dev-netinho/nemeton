@@ -64,7 +64,7 @@ public final class DiscordCommands {
         try {
             if (command.equals("clan") && "status".equals(subcommand)) {
                 Clan clan = state.clanOf(player).orElseThrow(() -> new IllegalArgumentException("Você ainda não pertence a um clã."));
-                reply(event, "**" + clan.name() + " [" + clan.tag() + "]** — " + clan.members().size() + " membros, " + clan.claims().size() + "/" + clans.claimLimit(clan) + " claims, combate: ativo, cofre: " + clan.cofferDiamonds() + "♦"); return;
+                reply(event, "**" + clan.name() + " [" + clan.tag() + "]** — " + clan.members().size() + " membros, área: " + clan.claimedBlocks() + "/" + TerritoryRules.clanMaxBlocks(clans.claimLimit(clan)) + " blocos², combate: ativo, cofre: " + clan.cofferDiamonds() + "♦"); return;
             }
             if (command.equals("clan") && "recrutar".equals(subcommand)) {
                 Clan clan = state.clanOf(player).orElseThrow(() -> new IllegalArgumentException("Você ainda não pertence a um clã."));

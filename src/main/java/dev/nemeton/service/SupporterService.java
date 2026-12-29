@@ -45,6 +45,7 @@ public final class SupporterService implements Listener, TabExecutor {
     public static final String TITLE_PARTICLES = "Apoiador • Partículas";
     public static final String TITLE_JOIN_EFFECT = "Apoiador • Entrada";
     public static final String TITLE_CLAN_COLOR = "Apoiador • Cor do Clã";
+    public static final String TITLE_BORDER_COLOR = "Apoiador • Cor da Borda";
 
     private static final ZoneId ZONE = ZoneId.of("America/Belem");
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZONE);
@@ -62,6 +63,7 @@ public final class SupporterService implements Listener, TabExecutor {
     private final DiscordBridge discord;
     private final NamespacedKey muralKey;
     private final NamespacedKey backpackTokenKey;
+    private final NamespacedKey wandKey;
 
     private final Set<UUID> flyEnabled = ConcurrentHashMap.newKeySet();
     private final Map<UUID, Instant> fallProtectedUntil = new ConcurrentHashMap<>();
@@ -82,9 +84,16 @@ public final class SupporterService implements Listener, TabExecutor {
         this.discord = discord;
         this.muralKey = new NamespacedKey(plugin, "supporter_mural");
         this.backpackTokenKey = new NamespacedKey(plugin, "backpack_token");
+        this.wandKey = new NamespacedKey(plugin, "claim_wand_mode");
     }
 
     public NamespacedKey muralKey() { return muralKey; }
+
+    public SupporterCosmetics.BorderColor borderColorFor(UUID playerId) {
+        return activeSupporter(playerId)
+                .map(s -> SupporterCosmetics.BorderColor.resolve(s.borderColor()))
+                .orElse(SupporterCosmetics.BorderColor.DEFAULT);
+    }
 
     public Optional<Supporter> activeSupporter(UUID playerId) {
         if (!settings.supporter().enabled()) return Optional.empty();
@@ -209,9 +218,8 @@ public final class SupporterService implements Listener, TabExecutor {
             if (opt.isEmpty()) continue;
             SupporterCosmetics.ParticleStyle style = SupporterCosmetics.ParticleStyle.resolve(opt.get().particleStyle());
             if (style == SupporterCosmetics.ParticleStyle.NONE) continue;
-            ChunkPos chunk = ChunkPos.of(player.getChunk());
             boolean inCombat = teleports.isInCombat(player.getUniqueId());
-            boolean inSiegeOrRaid = isSiegeOrRaidAt(chunk);
+            boolean inSiegeOrRaid = isSiegeOrRaidAt(player.getLocation());
             boolean hidden = player.getGameMode() == GameMode.SPECTATOR
                     || player.isInvisible()
                     || player.hasPotionEffect(PotionEffectType.INVISIBILITY);
@@ -549,9 +557,8 @@ public final class SupporterService implements Listener, TabExecutor {
 
     private void openPortableWorkbench(Player player, PortableBench bench) {
         requireActiveSupporter(player);
-        ChunkPos chunk = ChunkPos.of(player.getChunk());
         boolean inCombat = teleports.isInCombat(player.getUniqueId());
-        boolean inSiegeOrRaid = isSiegeOrRaidAt(chunk);
+        boolean inSiegeOrRaid = isSiegeOrRaidAt(player.getLocation());
         if (!SupporterRules.canUsePortableWorkbench(true, inCombat, inSiegeOrRaid)) {
             if (inCombat) throw new IllegalArgumentException("Bancadas portáteis ficam bloqueadas em combate.");
             throw new IllegalArgumentException("Bancadas portáteis ficam bloqueadas durante Cerco ou Raid ativo.");
@@ -617,8 +624,7 @@ public final class SupporterService implements Listener, TabExecutor {
             }
         }
 
-        if (from.getWorld() == to.getWorld() && from.getChunk().equals(to.getChunk())) return;
-        handleTerritoryGreeting(player, ChunkPos.of(to.getChunk()));
+        handleTerritoryGreeting(player, to);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -685,6 +691,7 @@ public final class SupporterService implements Listener, TabExecutor {
             case PARTICLES -> handleParticleGuiClick(player, slot);
             case JOIN_EFFECT -> handleJoinEffectGuiClick(player, slot);
             case CLAN_COLOR -> handleClanColorGuiClick(player, slot);
+            case BORDER_COLOR -> handleBorderColorGuiClick(player, slot);
         }
     }
 
@@ -761,6 +768,13 @@ public final class SupporterService implements Listener, TabExecutor {
                 "§7Shift + Clique Direito no Armor Stand",
                 "§7ou use §f/armorstand §7no Santuário/Clã.",
                 "§8Proibido no Hub e terrenos alheios."));
+
+        SupporterCosmetics.BorderColor borderColor = SupporterCosmetics.BorderColor.resolve(supporter.borderColor());
+        inv.setItem(25, uiItem(Material.GLOWSTONE_DUST, "§aCor da Borda (Poeira)",
+                "§7Atual: " + borderColor.legacyCode() + borderColor.displayName(),
+                "§7Poeira leve nas bordas do Santuário/Clã.",
+                "§7Alterne com §f/santuario borda §7ou §f/clan borda§7.",
+                "§eClique para escolher"));
 
         inv.setItem(40, uiItem(Material.BARRIER, "§cFechar"));
         player.openInventory(inv);
@@ -916,6 +930,26 @@ public final class SupporterService implements Listener, TabExecutor {
         player.openInventory(inv);
     }
 
+    private void openBorderColorPicker(Player player, Supporter supporter) {
+        Inventory inv = Bukkit.createInventory(new SupporterHolder(View.BORDER_COLOR), 27, Component.text(TITLE_BORDER_COLOR));
+        fillPickerFrame(inv);
+        SupporterCosmetics.BorderColor current = SupporterCosmetics.BorderColor.resolve(supporter.borderColor());
+        Material[] icons = {
+                Material.GLOWSTONE_DUST, Material.LIME_DYE, Material.ORANGE_DYE,
+                Material.LIGHT_BLUE_DYE, Material.PURPLE_DYE, Material.PINK_DYE, Material.WHITE_DYE
+        };
+        SupporterCosmetics.BorderColor[] values = SupporterCosmetics.BorderColor.values();
+        for (int i = 0; i < values.length; i++) {
+            SupporterCosmetics.BorderColor color = values[i];
+            boolean selected = color == current;
+            inv.setItem(10 + i, uiItem(icons[i % icons.length], color.legacyCode() + color.displayName(),
+                    "§7Poeira fina que delimita seu Santuário/Clã.",
+                    selected ? "§a✓ Selecionado" : "§eClique para aplicar"));
+        }
+        inv.setItem(22, uiItem(Material.ARROW, "§e⬅ Voltar"));
+        player.openInventory(inv);
+    }
+
     private void handleMainGuiClick(Player player, int slot, ClickType click) {
         Optional<Supporter> opt = activeSupporter(player.getUniqueId());
         if (opt.isEmpty()) {
@@ -965,6 +999,7 @@ public final class SupporterService implements Listener, TabExecutor {
                 player.closeInventory();
                 player.sendMessage("§dPoses de Armor Stand: §7use §fShift + Clique Direito §7em um Suporte de Armaduras (ou §f/armorstand§7) dentro do seu Santuário ou Clã.");
             }
+            case 25 -> openBorderColorPicker(player, supporter);
             case 40 -> player.closeInventory();
             default -> { }
         }
@@ -1050,6 +1085,21 @@ public final class SupporterService implements Listener, TabExecutor {
         openJavaSupporterMenu(player, updated);
     }
 
+    private void handleBorderColorGuiClick(Player player, int slot) {
+        Optional<Supporter> opt = activeSupporter(player.getUniqueId());
+        if (opt.isEmpty()) { player.closeInventory(); return; }
+        if (slot == 22) { openJavaSupporterMenu(player, opt.get()); return; }
+        int index = slot - 10;
+        SupporterCosmetics.BorderColor[] values = SupporterCosmetics.BorderColor.values();
+        if (index < 0 || index >= values.length) return;
+        Supporter updated = opt.get().withBorderColor(values[index].name(), Instant.now());
+        repository.saveSupporter(updated);
+        state.putSupporter(updated);
+        player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.25f);
+        player.sendMessage("§aCor da poeira de borda atualizada para " + values[index].legacyCode() + values[index].displayName() + "§a.");
+        openJavaSupporterMenu(player, updated);
+    }
+
     private void openBedrockSupporterMenu(Player player, Supporter supporter) {
         String validity = supporter.expiresAt() == null
                 ? "Vitalício"
@@ -1060,6 +1110,7 @@ public final class SupporterService implements Listener, TabExecutor {
                 + "Título: " + SupporterCosmetics.TitlePreset.resolve(supporter.titleText()).displayName() + "\n"
                 + "Partículas: " + SupporterCosmetics.ParticleStyle.resolve(supporter.particleStyle()).displayName() + "\n"
                 + "Entrada: " + SupporterCosmetics.JoinEffect.resolve(supporter.joinEffect()).displayName() + "\n"
+                + "Borda: " + SupporterCosmetics.BorderColor.resolve(supporter.borderColor()).displayName() + "\n"
                 + "Mensagem: " + (supporter.territoryGreeting() == null ? "nenhuma" : supporter.territoryGreeting());
 
         BedrockForms.sendSimple(plugin, player, "✨ Painel do Apoiador", content, index -> {
@@ -1070,15 +1121,16 @@ public final class SupporterService implements Listener, TabExecutor {
                 case 3 -> openBedrockParticle(player, supporter);
                 case 4 -> openBedrockJoinEffect(player, supporter);
                 case 5 -> openBedrockClanColor(player, supporter);
-                case 6 -> openBedrockGreetingForm(player, supporter);
-                case 7 -> runSafely(player, () -> openPortableWorkbench(player, PortableBench.CRAFT));
-                case 8 -> runSafely(player, () -> openPortableWorkbench(player, PortableBench.LOOM));
-                case 9 -> runSafely(player, () -> openPortableWorkbench(player, PortableBench.STONECUTTER));
-                case 10 -> runSafely(player, () -> equipHat(player));
+                case 6 -> openBedrockBorderColor(player, supporter);
+                case 7 -> openBedrockGreetingForm(player, supporter);
+                case 8 -> runSafely(player, () -> openPortableWorkbench(player, PortableBench.CRAFT));
+                case 9 -> runSafely(player, () -> openPortableWorkbench(player, PortableBench.LOOM));
+                case 10 -> runSafely(player, () -> openPortableWorkbench(player, PortableBench.STONECUTTER));
+                case 11 -> runSafely(player, () -> equipHat(player));
                 default -> { }
             }
         }, "✈ Alternar /fly", "Cor / Gradiente do Nick", "Título Cosmético", "Partículas Sutis",
-                "Efeito de Entrada", "Cor da Tag do Clã", "Mensagem de Território",
+                "Efeito de Entrada", "Cor da Tag do Clã", "Cor da Borda (Poeira)", "Mensagem de Território",
                 "Abrir /craft", "Abrir /loom", "Abrir /stonecutter", "Equipar /hat", "Fechar");
     }
 
@@ -1148,6 +1200,18 @@ public final class SupporterService implements Listener, TabExecutor {
         }, buttons);
     }
 
+    private void openBedrockBorderColor(Player player, Supporter supporter) {
+        SupporterCosmetics.BorderColor[] values = SupporterCosmetics.BorderColor.values();
+        String[] buttons = Arrays.stream(values).map(SupporterCosmetics.BorderColor::displayName).toArray(String[]::new);
+        BedrockForms.sendSimple(plugin, player, "Cor da Borda (Poeira)", "Escolha a cor da poeira das bordas do seu Santuário/Clã:", index -> {
+            if (index < 0 || index >= values.length) return;
+            Supporter updated = supporter.withBorderColor(values[index].name(), Instant.now());
+            repository.saveSupporter(updated);
+            state.putSupporter(updated);
+            player.sendMessage("§aCor da poeira de borda atualizada para " + values[index].legacyCode() + values[index].displayName() + "§a.");
+        }, buttons);
+    }
+
     private void openBedrockGreetingForm(Player player, Supporter supporter) {
         String current = supporter.territoryGreeting() == null ? "" : supporter.territoryGreeting();
         BedrockForms.sendInput(plugin, player, "Mensagem de Território", values -> runSafely(player, () -> {
@@ -1162,8 +1226,8 @@ public final class SupporterService implements Listener, TabExecutor {
         }), new BedrockForms.Input("Boas-vindas (máx. 64 chars, vazio limpa)", "Bem-vindo ao nosso refúgio!", current));
     }
 
-    private void handleTerritoryGreeting(Player player, ChunkPos toChunk) {
-        Optional<UUID> sanctuaryOwner = state.sanctuaryOwner(toChunk);
+    private void handleTerritoryGreeting(Player player, Location toLocation) {
+        Optional<UUID> sanctuaryOwner = state.sanctuaryOwnerAt(toLocation);
         if (sanctuaryOwner.isPresent()) {
             UUID owner = sanctuaryOwner.get();
             String key = "S:" + owner;
@@ -1176,7 +1240,7 @@ public final class SupporterService implements Listener, TabExecutor {
             });
             return;
         }
-        Optional<Clan> clanOpt = state.clanAt(toChunk);
+        Optional<Clan> clanOpt = state.clanAt(toLocation);
         if (clanOpt.isPresent()) {
             Clan clan = clanOpt.get();
             String key = "C:" + clan.id();
@@ -1284,10 +1348,9 @@ public final class SupporterService implements Listener, TabExecutor {
     private boolean isLocationFlightAllowed(Player player, Location location, Instant now) {
         boolean active = state.activeSupporter(player.getUniqueId(), now).isPresent();
         boolean inHub = claims.isHub(location);
-        ChunkPos chunk = ChunkPos.of(location.getChunk());
-        boolean inOwnSanctuary = state.sanctuaryOwner(chunk).filter(owner -> owner.equals(player.getUniqueId())).isPresent();
+        boolean inOwnSanctuary = state.sanctuaryOwnerAt(location).filter(owner -> owner.equals(player.getUniqueId())).isPresent();
         boolean inCombat = teleports.isInCombat(player.getUniqueId());
-        boolean inSiegeOrRaid = isSiegeOrRaidAt(chunk);
+        boolean inSiegeOrRaid = isSiegeOrRaidAt(location);
         return SupporterRules.canFly(active, inHub, inOwnSanctuary, inCombat, inSiegeOrRaid);
     }
 
@@ -1298,14 +1361,14 @@ public final class SupporterService implements Listener, TabExecutor {
         if (teleports.isInCombat(player.getUniqueId())) {
             return "§c✈ Voo bloqueado enquanto você estiver em combate.";
         }
-        if (isSiegeOrRaidAt(ChunkPos.of(player.getChunk()))) {
+        if (isSiegeOrRaidAt(player.getLocation())) {
             return "§c✈ Voo bloqueado em área de Cerco ou Raid ativo.";
         }
         return "§e✈ O /fly do Apoiador funciona apenas na Clareira (Hub) e no seu próprio Santuário.";
     }
 
-    private boolean isSiegeOrRaidAt(ChunkPos chunk) {
-        return state.openSiegeAt(chunk).isPresent() || state.activeRaidAt(chunk).isPresent();
+    private boolean isSiegeOrRaidAt(Location location) {
+        return state.openSiegeAt(location).isPresent() || state.activeRaidAt(location).isPresent();
     }
 
     private boolean isCreativeOrSpectator(Player player) {
@@ -1315,7 +1378,9 @@ public final class SupporterService implements Listener, TabExecutor {
     private boolean isBlockedCustomHat(ItemStack item) {
         if (plus.isSiegeCharge(item)) return true;
         ItemMeta meta = item.getItemMeta();
-        return meta != null && meta.getPersistentDataContainer().has(backpackTokenKey, PersistentDataType.STRING);
+        if (meta == null) return false;
+        return meta.getPersistentDataContainer().has(backpackTokenKey, PersistentDataType.STRING)
+                || meta.getPersistentDataContainer().has(wandKey, PersistentDataType.STRING);
     }
 
     private void spawnSubtleParticle(Player player, SupporterCosmetics.ParticleStyle style) {
@@ -1335,8 +1400,7 @@ public final class SupporterService implements Listener, TabExecutor {
 
     private void playJoinEffect(Player player, SupporterCosmetics.JoinEffect effect) {
         if (effect == SupporterCosmetics.JoinEffect.NONE || !player.isOnline()) return;
-        ChunkPos chunk = ChunkPos.of(player.getChunk());
-        if (isSiegeOrRaidAt(chunk) || player.isInvisible() || player.getGameMode() == GameMode.SPECTATOR) return;
+        if (isSiegeOrRaidAt(player.getLocation()) || player.isInvisible() || player.getGameMode() == GameMode.SPECTATOR) return;
         Location loc = player.getLocation().add(0, 1.0, 0);
         switch (effect) {
             case CHIME -> {
@@ -1406,7 +1470,7 @@ public final class SupporterService implements Listener, TabExecutor {
     }
 
     private enum PortableBench { CRAFT, LOOM, STONECUTTER }
-    private enum View { MAIN, INFO, NICK_COLOR, TITLE, PARTICLES, JOIN_EFFECT, CLAN_COLOR }
+    private enum View { MAIN, INFO, NICK_COLOR, TITLE, PARTICLES, JOIN_EFFECT, CLAN_COLOR, BORDER_COLOR }
 
     private record SupporterHolder(View view) implements InventoryHolder {
         @Override public Inventory getInventory() { return null; }

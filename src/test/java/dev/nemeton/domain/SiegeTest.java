@@ -63,11 +63,11 @@ class SiegeTest {
         state.addSiege(siege);
 
         assertThat(state.openSiegeForClan(defender.id())).contains(siege);
-        assertThat(state.activeSiegeAt(claim)).isEmpty();
+        assertThat(state.activeSiegeAt("world", 192, -128)).isEmpty();
         assertThat(siege.secondsUntilActive(now)).isEqualTo(180);
 
         siege.activate();
-        assertThat(state.activeSiegeAt(claim)).contains(siege);
+        assertThat(state.activeSiegeAt("world", 192, -128)).contains(siege);
         siege.recordBreach();
         siege.recordCofferLoot(12);
         assertThat(siege.breaches()).isEqualTo(1);
@@ -76,7 +76,7 @@ class SiegeTest {
         siege.complete();
         state.setSiegeShield(defender.id(), shieldUntil);
         assertThat(state.openSiegeForClan(defender.id())).isEmpty();
-        assertThat(state.activeSiegeAt(claim)).isEmpty();
+        assertThat(state.activeSiegeAt("world", 192, -128)).isEmpty();
         assertThat(state.hasSiegeShield(defender.id(), endsAt.plusSeconds(60))).isTrue();
         assertThat(state.hasSiegeShield(defender.id(), shieldUntil.plusSeconds(1))).isFalse();
     }

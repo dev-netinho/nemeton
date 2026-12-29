@@ -1,28 +1,31 @@
 package dev.nemeton.integration;
 
 import com.sk89q.worldedit.bukkit.BukkitAdapter;
-import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.math.BlockVector2;
+import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.domains.DefaultDomain;
 import com.sk89q.worldguard.protection.flags.Flags;
 import com.sk89q.worldguard.protection.flags.RegionGroup;
 import com.sk89q.worldguard.protection.flags.StateFlag;
 import com.sk89q.worldguard.protection.managers.RegionManager;
-import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import com.sk89q.worldguard.protection.regions.ProtectedCuboidRegion;
 import com.sk89q.worldguard.protection.regions.ProtectedPolygonalRegion;
+import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import dev.nemeton.config.Settings;
-import dev.nemeton.domain.ChunkPos;
+import dev.nemeton.domain.TerritoryBox;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 
-import java.util.Collection;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public final class RegionGateway {
+    private static final Pattern LEGACY_CHUNK_REGION = Pattern.compile("^(sanctuary_[0-9a-f]{8}_-?\\d+_-?\\d+|clan_-?\\d+_-?\\d+)$");
+
     private final Settings settings;
     public RegionGateway(Settings settings) { this.settings = settings; }
 
@@ -80,10 +83,24 @@ public final class RegionGateway {
         manager.addRegion(region);
     }
 
-    public void createSanctuary(ChunkPos chunk, UUID owner, Collection<UUID> trusted) {
-        ProtectedCuboidRegion region = chunkRegion("sanctuary_" + owner.toString().substring(0, 8) + "_" + chunk.regionSuffix(), chunk, 50);
-        DefaultDomain owners = new DefaultDomain(); owners.addPlayer(owner); region.setOwners(owners);
-        DefaultDomain members = new DefaultDomain(); trusted.forEach(members::addPlayer); region.setMembers(members);
+    public void cleanupLegacyChunkRegions() {
+        World world = Bukkit.getWorld(settings.hub().world());
+        if (world == null) return;
+        RegionManager manager = manager(world);
+        List<String> stale = manager.getRegions().keySet().stream()
+                .filter(id -> LEGACY_CHUNK_REGION.matcher(id).matches())
+                .toList();
+        stale.forEach(manager::removeRegion);
+    }
+
+    public void createSanctuaryArea(TerritoryBox area, UUID owner, Collection<UUID> trusted) {
+        ProtectedCuboidRegion region = areaRegion(sanctuaryRegionId(owner, area), area, 50);
+        DefaultDomain owners = new DefaultDomain();
+        owners.addPlayer(owner);
+        region.setOwners(owners);
+        DefaultDomain members = new DefaultDomain();
+        trusted.forEach(members::addPlayer);
+        region.setMembers(members);
         region.setFlag(Flags.ENTRY, StateFlag.State.DENY);
         region.setFlag(Flags.ENTRY.getRegionGroupFlag(), RegionGroup.NON_MEMBERS);
         region.setFlag(Flags.ENTRY_DENY_MESSAGE, "§cEste Santuário é privado. Peça /santuario confiar ao dono.");
@@ -100,71 +117,90 @@ public final class RegionGateway {
         region.setFlag(Flags.TNT, StateFlag.State.DENY);
         region.setFlag(Flags.CREEPER_EXPLOSION, StateFlag.State.DENY);
         region.setFlag(Flags.OTHER_EXPLOSION, StateFlag.State.DENY);
-        manager(chunk).addRegion(region);
+        manager(area).addRegion(region);
     }
 
-    public void createClanClaim(ChunkPos chunk, Collection<UUID> members) {
-        ProtectedCuboidRegion region = chunkRegion(clanRegionId(chunk), chunk, 10);
-        DefaultDomain domain = new DefaultDomain(); members.forEach(domain::addPlayer); region.setMembers(domain);
+    public void createClanArea(TerritoryBox area, Collection<UUID> members) {
+        ProtectedCuboidRegion region = areaRegion(clanRegionId(area), area, 10);
+        DefaultDomain domain = new DefaultDomain();
+        members.forEach(domain::addPlayer);
+        region.setMembers(domain);
         region.setFlag(Flags.PVP, StateFlag.State.ALLOW);
         region.setFlag(Flags.TNT, StateFlag.State.DENY);
         region.setFlag(Flags.CREEPER_EXPLOSION, StateFlag.State.DENY);
         region.setFlag(Flags.OTHER_EXPLOSION, StateFlag.State.DENY);
-        manager(chunk).addRegion(region);
+        manager(area).addRegion(region);
     }
 
-    public void syncClanMembers(Collection<ChunkPos> claims, Collection<UUID> members) {
-        for (ChunkPos chunk : claims) {
-            ProtectedRegion region = manager(chunk).getRegion(clanRegionId(chunk));
-            if (region != null) { DefaultDomain domain = new DefaultDomain(); members.forEach(domain::addPlayer); region.setMembers(domain); }
+    public void syncClanMembers(Collection<TerritoryBox> areas, Collection<UUID> members) {
+        for (TerritoryBox area : areas) {
+            ProtectedRegion region = manager(area).getRegion(clanRegionId(area));
+            if (region != null) {
+                DefaultDomain domain = new DefaultDomain();
+                members.forEach(domain::addPlayer);
+                region.setMembers(domain);
+            }
         }
     }
 
-    public void createRaidOverlay(UUID raidId, Collection<ChunkPos> claims, Collection<UUID> participants) {
-        for (ChunkPos chunk : claims) {
-            ProtectedCuboidRegion region = chunkRegion(raidRegionId(raidId, chunk), chunk, 20);
-            DefaultDomain members = new DefaultDomain(); participants.forEach(members::addPlayer); region.setMembers(members);
+    public void createRaidOverlay(UUID raidId, Collection<TerritoryBox> areas, Collection<UUID> participants) {
+        for (TerritoryBox area : areas) {
+            ProtectedCuboidRegion region = areaRegion(raidRegionId(raidId, area), area, 20);
+            DefaultDomain members = new DefaultDomain();
+            participants.forEach(members::addPlayer);
+            region.setMembers(members);
             region.setFlag(Flags.BUILD, StateFlag.State.ALLOW);
             region.setFlag(Flags.PVP, StateFlag.State.ALLOW);
             region.setFlag(Flags.TNT, StateFlag.State.ALLOW);
             region.setFlag(Flags.OTHER_EXPLOSION, StateFlag.State.ALLOW);
-            manager(chunk).addRegion(region);
+            manager(area).addRegion(region);
         }
     }
 
-    public void removeRaidOverlay(UUID raidId, Collection<ChunkPos> claims) {
-        claims.forEach(chunk -> manager(chunk).removeRegion(raidRegionId(raidId, chunk)));
+    public void removeRaidOverlay(UUID raidId, Collection<TerritoryBox> areas) {
+        areas.forEach(area -> manager(area).removeRegion(raidRegionId(raidId, area)));
     }
 
-    public void createSiegeOverlay(UUID siegeId, Collection<ChunkPos> claims) {
-        for (ChunkPos chunk : claims) {
-            ProtectedCuboidRegion region = chunkRegion(siegeRegionId(siegeId, chunk), chunk, 25);
+    public void createSiegeOverlay(UUID siegeId, Collection<TerritoryBox> areas) {
+        for (TerritoryBox area : areas) {
+            ProtectedCuboidRegion region = areaRegion(siegeRegionId(siegeId, area), area, 25);
             region.setFlag(Flags.PVP, StateFlag.State.ALLOW);
             region.setFlag(Flags.TNT, StateFlag.State.ALLOW);
             region.setFlag(Flags.CREEPER_EXPLOSION, StateFlag.State.ALLOW);
             region.setFlag(Flags.OTHER_EXPLOSION, StateFlag.State.ALLOW);
             region.setFlag(Flags.CHEST_ACCESS, StateFlag.State.ALLOW);
             region.setFlag(Flags.USE, StateFlag.State.ALLOW);
-            manager(chunk).addRegion(region);
+            manager(area).addRegion(region);
         }
     }
 
-    public void removeSiegeOverlay(UUID siegeId, Collection<ChunkPos> claims) {
-        claims.forEach(chunk -> manager(chunk).removeRegion(siegeRegionId(siegeId, chunk)));
+    public void removeSiegeOverlay(UUID siegeId, Collection<TerritoryBox> areas) {
+        areas.forEach(area -> manager(area).removeRegion(siegeRegionId(siegeId, area)));
     }
 
-    public void removeClanClaim(ChunkPos chunk) { manager(chunk).removeRegion(clanRegionId(chunk)); }
-    public void removeSanctuary(ChunkPos chunk, UUID owner) { manager(chunk).removeRegion("sanctuary_" + owner.toString().substring(0, 8) + "_" + chunk.regionSuffix()); }
-
-    private ProtectedCuboidRegion chunkRegion(String id, ChunkPos chunk, int priority) {
-        World world = requireWorld(chunk.world()); int minX = chunk.x() << 4; int minZ = chunk.z() << 4;
-        ProtectedCuboidRegion region = new ProtectedCuboidRegion(id, BlockVector3.at(minX, world.getMinHeight(), minZ), BlockVector3.at(minX + 15, world.getMaxHeight(), minZ + 15));
-        region.setPriority(priority); return region;
+    public void removeClanArea(TerritoryBox area) {
+        manager(area).removeRegion(clanRegionId(area));
     }
-    private RegionManager manager(ChunkPos chunk) { return manager(requireWorld(chunk.world())); }
+
+    public void removeSanctuaryArea(TerritoryBox area, UUID owner) {
+        manager(area).removeRegion(sanctuaryRegionId(owner, area));
+    }
+
+    private ProtectedCuboidRegion areaRegion(String id, TerritoryBox area, int priority) {
+        World world = requireWorld(area.world());
+        ProtectedCuboidRegion region = new ProtectedCuboidRegion(
+                id,
+                BlockVector3.at(area.minX(), world.getMinHeight(), area.minZ()),
+                BlockVector3.at(area.maxX(), world.getMaxHeight(), area.maxZ()));
+        region.setPriority(priority);
+        return region;
+    }
+
+    private RegionManager manager(TerritoryBox area) { return manager(requireWorld(area.world())); }
     private RegionManager manager(World world) { return WorldGuard.getInstance().getPlatform().getRegionContainer().get(BukkitAdapter.adapt(world)); }
     private World requireWorld(String name) { World world = Bukkit.getWorld(name); if (world == null) throw new IllegalStateException("Mundo não carregado: " + name); return world; }
-    private String clanRegionId(ChunkPos chunk) { return "clan_" + chunk.regionSuffix(); }
-    private String raidRegionId(UUID raid, ChunkPos chunk) { return "raid_" + raid.toString().substring(0, 8) + "_" + chunk.regionSuffix(); }
-    private String siegeRegionId(UUID siege, ChunkPos chunk) { return "siege_" + siege.toString().substring(0, 8) + "_" + chunk.regionSuffix(); }
+    private String sanctuaryRegionId(UUID owner, TerritoryBox area) { return "sanctuary_area_" + owner.toString().substring(0, 8) + "_" + area.shortId(); }
+    private String clanRegionId(TerritoryBox area) { return "clan_area_" + area.shortId(); }
+    private String raidRegionId(UUID raid, TerritoryBox area) { return "raid_" + raid.toString().substring(0, 8) + "_" + area.shortId(); }
+    private String siegeRegionId(UUID siege, TerritoryBox area) { return "siege_" + siege.toString().substring(0, 8) + "_" + area.shortId(); }
 }

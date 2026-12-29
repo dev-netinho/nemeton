@@ -32,15 +32,32 @@ public final class NemetonRepository {
                     if (clan != null) clan.addMember(UUID.fromString(rs.getString("player_uuid")), ClanRole.valueOf(rs.getString("role")));
                 }
             }
-            try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM clan_claims"); ResultSet rs = statement.executeQuery()) {
+            try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM clan_claim_areas"); ResultSet rs = statement.executeQuery()) {
                 while (rs.next()) {
                     Clan clan = clans.get(UUID.fromString(rs.getString("clan_id")));
-                    if (clan != null) clan.addClaim(new ChunkPos(rs.getString("world_name"), rs.getInt("chunk_x"), rs.getInt("chunk_z")));
+                    if (clan != null) {
+                        clan.addClaimArea(new TerritoryBox(
+                                UUID.fromString(rs.getString("id")),
+                                rs.getString("world_name"),
+                                rs.getInt("min_x"),
+                                rs.getInt("min_z"),
+                                rs.getInt("max_x"),
+                                rs.getInt("max_z")));
+                    }
                 }
             }
             clans.values().forEach(state::addClan);
-            try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM sanctuaries"); ResultSet rs = statement.executeQuery()) {
-                while (rs.next()) state.addSanctuary(new ChunkPos(rs.getString("world_name"), rs.getInt("chunk_x"), rs.getInt("chunk_z")), UUID.fromString(rs.getString("owner_uuid")));
+            try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM sanctuary_areas"); ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    TerritoryBox area = new TerritoryBox(
+                            UUID.fromString(rs.getString("id")),
+                            rs.getString("world_name"),
+                            rs.getInt("min_x"),
+                            rs.getInt("min_z"),
+                            rs.getInt("max_x"),
+                            rs.getInt("max_z"));
+                    state.addSanctuaryArea(area, UUID.fromString(rs.getString("owner_uuid")));
+                }
             }
             try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM sanctuary_trust"); ResultSet rs = statement.executeQuery()) {
                 while (rs.next()) state.trustSanctuary(UUID.fromString(rs.getString("owner_uuid")), UUID.fromString(rs.getString("trusted_uuid")));
@@ -143,10 +160,16 @@ public final class NemetonRepository {
     public void addMember(UUID clan, UUID player, ClanRole role) { update("INSERT INTO clan_members(clan_id,player_uuid,role) VALUES(?,?,?)", clan.toString(), player.toString(), role.name()); }
     public void removeMember(UUID player) { update("DELETE FROM clan_members WHERE player_uuid=?", player.toString()); }
     public void setRole(UUID player, ClanRole role) { update("UPDATE clan_members SET role=? WHERE player_uuid=?", role.name(), player.toString()); }
-    public void addClaim(UUID clan, ChunkPos pos) { update("INSERT INTO clan_claims(clan_id,world_name,chunk_x,chunk_z) VALUES(?,?,?,?)", clan.toString(), pos.world(), pos.x(), pos.z()); }
-    public void removeClaim(ChunkPos pos) { update("DELETE FROM clan_claims WHERE world_name=? AND chunk_x=? AND chunk_z=?", pos.world(), pos.x(), pos.z()); }
-    public void addSanctuary(UUID owner, ChunkPos pos) { update("INSERT INTO sanctuaries(owner_uuid,world_name,chunk_x,chunk_z) VALUES(?,?,?,?)", owner.toString(), pos.world(), pos.x(), pos.z()); }
-    public void removeSanctuary(ChunkPos pos) { update("DELETE FROM sanctuaries WHERE world_name=? AND chunk_x=? AND chunk_z=?", pos.world(), pos.x(), pos.z()); }
+    public void addClaimArea(UUID clan, TerritoryBox area) {
+        update("INSERT INTO clan_claim_areas(id,clan_id,world_name,min_x,min_z,max_x,max_z) VALUES(?,?,?,?,?,?,?)",
+                area.id().toString(), clan.toString(), area.world(), area.minX(), area.minZ(), area.maxX(), area.maxZ());
+    }
+    public void removeClaimArea(UUID areaId) { update("DELETE FROM clan_claim_areas WHERE id=?", areaId.toString()); }
+    public void addSanctuaryArea(UUID owner, TerritoryBox area) {
+        update("INSERT INTO sanctuary_areas(id,owner_uuid,world_name,min_x,min_z,max_x,max_z) VALUES(?,?,?,?,?,?,?)",
+                area.id().toString(), owner.toString(), area.world(), area.minX(), area.minZ(), area.maxX(), area.maxZ());
+    }
+    public void removeSanctuaryArea(UUID areaId) { update("DELETE FROM sanctuary_areas WHERE id=?", areaId.toString()); }
     public void trustSanctuary(UUID owner, UUID trusted) { update("INSERT IGNORE INTO sanctuary_trust(owner_uuid,trusted_uuid) VALUES(?,?)", owner.toString(), trusted.toString()); }
     public void untrustSanctuary(UUID owner, UUID trusted) { update("DELETE FROM sanctuary_trust WHERE owner_uuid=? AND trusted_uuid=?", owner.toString(), trusted.toString()); }
     public void trustClan(UUID clan, UUID trusted) { update("INSERT IGNORE INTO clan_trust(clan_id,trusted_uuid) VALUES(?,?)", clan.toString(), trusted.toString()); }
@@ -471,20 +494,20 @@ public final class NemetonRepository {
     }
 
     public void saveSupporter(Supporter supporter) {
-        update("INSERT INTO supporters(player_uuid,player_name,discord_id,tier,status,started_at,expires_at,payment_provider,external_payment_id,nick_color,title_text,particle_style,join_effect,clan_tag_color,territory_greeting,updated_at) "
-                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+        update("INSERT INTO supporters(player_uuid,player_name,discord_id,tier,status,started_at,expires_at,payment_provider,external_payment_id,nick_color,title_text,particle_style,join_effect,clan_tag_color,territory_greeting,border_color,updated_at) "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                         + "ON DUPLICATE KEY UPDATE player_name=VALUES(player_name), discord_id=VALUES(discord_id), tier=VALUES(tier), "
                         + "status=VALUES(status), started_at=VALUES(started_at), expires_at=VALUES(expires_at), "
                         + "payment_provider=VALUES(payment_provider), external_payment_id=VALUES(external_payment_id), "
                         + "nick_color=VALUES(nick_color), title_text=VALUES(title_text), particle_style=VALUES(particle_style), "
                         + "join_effect=VALUES(join_effect), clan_tag_color=VALUES(clan_tag_color), "
-                        + "territory_greeting=VALUES(territory_greeting), updated_at=VALUES(updated_at)",
+                        + "territory_greeting=VALUES(territory_greeting), border_color=VALUES(border_color), updated_at=VALUES(updated_at)",
                 supporter.playerId().toString(), supporter.playerName(), supporter.discordId(),
                 supporter.tier().name(), supporter.status().name(), timestamp(supporter.startedAt()),
                 timestamp(supporter.expiresAt()), supporter.paymentProvider().name(), supporter.externalPaymentId(),
                 supporter.nickColor(), supporter.titleText(), supporter.particleStyle(),
                 supporter.joinEffect(), supporter.clanTagColor(), supporter.territoryGreeting(),
-                timestamp(supporter.updatedAt()));
+                supporter.borderColor(), timestamp(supporter.updatedAt()));
     }
 
     public Optional<Supporter> findSupporterByExternalPaymentId(String externalPaymentId) {
@@ -516,6 +539,7 @@ public final class NemetonRepository {
                 rs.getString("join_effect"),
                 rs.getString("clan_tag_color"),
                 rs.getString("territory_greeting"),
+                rs.getString("border_color"),
                 rs.getTimestamp("updated_at").toInstant());
     }
 
