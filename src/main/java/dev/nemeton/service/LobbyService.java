@@ -146,6 +146,7 @@ public final class LobbyService implements Listener, CommandExecutor {
         } else {
             player.sendActionBar(Component.text("⚔ Terras selvagens — proteja sua base com /santuario", NamedTextColor.GOLD));
             player.playSound(player.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, 0.35f, 1.4f);
+            if (tutorial != null) tutorial.onEnteredWilds(player);
         }
     }
 
@@ -186,12 +187,11 @@ public final class LobbyService implements Listener, CommandExecutor {
 
     private boolean handleNpcRole(Player player, String role) {
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_YES, 0.8f, 1.1f);
-        if (tutorial != null) tutorial.onNpcInteracted(player, role);
         if (sendNpcForm(player, role)) return true;
         switch (role) {
             case "guide" -> npcCard(player, "§a§lEira, Guia do Nemeton",
                     "§7Aqui é a zona segura da Clareira.",
-                    "§f/tutorial §7inicia o §atour visual guiado §7com caixinhas flutuantes e toasts!",
+                    "§f/tutorial §7abre os §aCapítulos & Dioramas 3D §7da Jornada do Nemeton!",
                     "§f/guia §7abre o livro, §f/kit §7entrega o kit inicial e §f/coroa §7mostra o ranking.",
                     "§f/apoiador §7mostra os cosméticos 0% Pay-to-Win e o §eMural §7na praça Sul-Leste.",
                     "§f/mapa §7abre o mapa ao vivo Java/Bedrock.");
@@ -229,8 +229,8 @@ public final class LobbyService implements Listener, CommandExecutor {
         switch (role) {
             case "guide" -> {
                 title = "Eira • Guia";
-                content = "Zona segura do Nemeton.\n\n/tutorial: tour visual guiado pela Clareira\n/guia: livro completo · /kit: kit inicial\n/coroa: ranking mensal · /apoiador: 0% P2W\n/mapa: mapa ao vivo";
-                buttons = new String[]{"✦ Iniciar /tutorial", "Receber /guia", "Pegar /kit", "Coroa da Clareira", "✨ Apoiador (0% P2W)", "Abrir /mapa", "Fechar"};
+                content = "Zona segura do Nemeton.\n\n/tutorial: Capítulos & Dioramas 3D da Jornada\n/guia: livro completo · /kit: kit inicial\n/coroa: ranking mensal · /apoiador: 0% P2W\n/mapa: mapa ao vivo";
+                buttons = new String[]{"✦ Abrir /tutorial", "Receber /guia", "Pegar /kit", "Coroa da Clareira", "✨ Apoiador (0% P2W)", "Abrir /mapa", "Fechar"};
             }
             case "clans" -> {
                 title = "Borin • Clãs, Cerco e Coroa";

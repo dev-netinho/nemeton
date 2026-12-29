@@ -54,10 +54,12 @@ public final class NemetonPlugin extends JavaPlugin {
             ClaimWandService claimWand = new ClaimWandService(this, state, claims, clans, teleports, supporters);
             this.claimWandService = claimWand;
             commands.setClaimWandService(claimWand);
-            TutorialService tutorial = new TutorialService(this, settings, claims);
+            TutorialService tutorial = new TutorialService(this, settings, state, claims, teleports, market, plus, crown, supporters);
             this.tutorialService = tutorial;
             tutorial.registerAdvancements();
             experience.setTutorialService(tutorial);
+            claimWand.setSanctuaryClaimedHook(tutorial::onSanctuaryClaimed);
+            plus.setEssenceFoundHook(tutorial::onEssenceFound);
             ArmorStandPoseService armorStands = new ArmorStandPoseService(this, state, claims, supporters);
             clans.setTagColorProvider(supporters::clanTagColorCode);
             crown.setVisualRefreshHook(supporters::refreshVisual);
@@ -104,7 +106,7 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getScheduler().runTaskTimer(this, supplyDrops::tick, 20L, 20L);
             Bukkit.getScheduler().runTaskTimer(this, supporters::tickFlightGuard, 10L, 10L);
             Bukkit.getScheduler().runTaskTimer(this, claimWand::tickBorders, 10L, 10L);
-            Bukkit.getScheduler().runTaskTimer(this, tutorial::tick, 8L, 8L);
+            Bukkit.getScheduler().runTaskTimer(this, tutorial::tick, 1L, 1L);
             Bukkit.getScheduler().runTaskTimer(this, supporters::tickParticles, settings.supporter().particleIntervalTicks(), settings.supporter().particleIntervalTicks());
             Bukkit.getScheduler().runTaskTimer(this, trophies::tickScoring, 1200L, 1200L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, crown::checkMonthlyRollover, 600L, 6000L);

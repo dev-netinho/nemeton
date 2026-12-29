@@ -65,12 +65,21 @@ public final class NemetonPlusService implements Listener, TabExecutor {
     private final NamespacedKey itemKey;
     private final NamespacedKey trophyBossKey;
     private final Random random = new Random();
+    private java.util.function.Consumer<Player> essenceFoundHook;
 
     public NemetonPlusService(JavaPlugin plugin) {
         this.plugin = plugin;
         this.itemKey = new NamespacedKey(plugin, "plus_item");
         this.trophyBossKey = new NamespacedKey(plugin, "trophy_boss");
         registerRecipes();
+    }
+
+    public void setEssenceFoundHook(java.util.function.Consumer<Player> hook) {
+        this.essenceFoundHook = hook;
+    }
+
+    public List<ItemStack> showcaseRelics() {
+        return List.of(axe(), chestplate(), tidalTrident(), echoBoots());
     }
 
     @Override
@@ -126,6 +135,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
         if (random.nextDouble() > chance) return;
         event.getBlock().getWorld().dropItemNaturally(event.getBlock().getLocation(), essence(1));
         event.getPlayer().sendActionBar(Component.text("✦ Você encontrou uma Essência do Nemeton.", NamedTextColor.LIGHT_PURPLE));
+        if (essenceFoundHook != null) essenceFoundHook.accept(event.getPlayer());
     }
 
     @EventHandler
@@ -792,7 +802,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
         }
     }
 
-    private String plusId(ItemStack item) {
+    public String plusId(ItemStack item) {
         if (item == null || item.getType() == Material.AIR || !item.hasItemMeta()) return null;
         ItemMeta meta = item.getItemMeta();
         String tagged = meta.getPersistentDataContainer().get(itemKey, PersistentDataType.STRING);

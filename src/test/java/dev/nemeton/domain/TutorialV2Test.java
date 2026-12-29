@@ -1,0 +1,139 @@
+package dev.nemeton.domain;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dev.nemeton.service.LobbyBlueprint;
+import org.junit.jupiter.api.Test;
+
+import java.util.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class TutorialV2Test {
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    @Test
+    void definesSixDistinctChaptersWithCompactGuiMetadata() {
+        assertThat(TutorialChapter.GUI_TITLE.length()).isLessThanOrEqualTo(26);
+        assertThat(TutorialChapter.GUI_SIZE).isEqualTo(27);
+
+        TutorialChapter[] chapters = TutorialChapter.values();
+        assertThat(chapters).hasSize(6);
+
+        Set<Integer> reservedSlots = Set.of(
+                TutorialChapter.PROGRESS_SLOT,
+                TutorialChapter.MUTE_SLOT,
+                TutorialChapter.CLOSE_SLOT,
+                TutorialChapter.RESET_SLOT
+        );
+        Set<Integer> usedSlots = new HashSet<>();
+        Set<String> keys = new HashSet<>();
+
+        for (int i = 0; i < chapters.length; i++) {
+            TutorialChapter chapter = chapters[i];
+            assertThat(chapter.index()).isEqualTo(i);
+            assertThat(keys.add(chapter.key())).isTrue();
+            assertThat(chapter.guiSlot()).isBetween(0, TutorialChapter.GUI_SIZE - 1);
+            assertThat(reservedSlots).doesNotContain(chapter.guiSlot());
+            assertThat(usedSlots.add(chapter.guiSlot())).isTrue();
+            assertThat(chapter.iconId()).startsWith("minecraft:");
+            assertThat(chapter.loreLines()).hasSizeBetween(1, 3);
+            for (String line : chapter.loreLines()) {
+                assertThat(line.length()).isLessThanOrEqualTo(52);
+            }
+            assertThat(TutorialChapter.byKey(chapter.key())).contains(chapter);
+            assertThat(TutorialChapter.byGuiSlot(chapter.guiSlot())).contains(chapter);
+        }
+
+        assertThat(TutorialChapter.byKey("clan")).contains(TutorialChapter.CLANS_SIEGE);
+        assertThat(TutorialChapter.byKey("reliquias")).contains(TutorialChapter.BOSSES_PLUS);
+        assertThat(TutorialChapter.byKey("apoiador")).contains(TutorialChapter.CROWN_SUPPORTER);
+        assertThat(TutorialChapter.byKey("inexistente")).isEmpty();
+    }
+
+    @Test
+    void buildsValidPaper263AdvancementTreeAndMasteryRules() throws Exception {
+        JsonNode root = JSON.readTree(JourneyMilestone.rootAdvancementJson());
+        assertThat(root.path("display").path("icon").path("id").asText()).startsWith("minecraft:");
+        assertThat(root.path("display").path("show_toast").asBoolean()).isFalse();
+
+        Set<String> validParents = new HashSet<>();
+        validParents.add("nemeton:tutorial/root");
+        for (JourneyMilestone milestone : JourneyMilestone.values()) {
+            validParents.add("nemeton:" + milestone.advancementPath());
+        }
+
+        Set<String> keys = new HashSet<>();
+        for (JourneyMilestone milestone : JourneyMilestone.values()) {
+            assertThat(keys.add(milestone.key())).isTrue();
+            assertThat(validParents).contains(milestone.parentKey());
+            assertThat(milestone.parentKey()).isNotEqualTo("nemeton:" + milestone.advancementPath());
+
+            JsonNode node = JSON.readTree(milestone.toAdvancementJson());
+            assertThat(node.path("parent").asText()).isEqualTo(milestone.parentKey());
+            assertThat(node.path("display").path("icon").path("id").asText()).startsWith("minecraft:");
+            assertThat(node.path("display").path("show_toast").asBoolean()).isTrue();
+            assertThat(node.path("display").path("announce_to_chat").asBoolean()).isFalse();
+            assertThat(node.path("display").path("frame").asText()).isIn(List.of("task", "goal", "challenge"));
+            assertThat(node.path("criteria").path("done").path("trigger").asText()).isEqualTo("minecraft:impossible");
+            assertThat(milestone.toastTitle().length()).isLessThanOrEqualTo(32);
+            assertThat(milestone.toastDescription().length()).isLessThanOrEqualTo(68);
+        }
+
+        Set<JourneyMilestone> partial = EnumSet.of(
+                JourneyMilestone.ENTERED_WILDS,
+                JourneyMilestone.FIRST_SANCTUARY,
+                JourneyMilestone.FIRST_CURRENCY,
+                JourneyMilestone.FIRST_ESSENCE
+        );
+        assertThat(JourneyMilestone.qualifiesForMastery(partial)).isFalse();
+
+        partial.add(JourneyMilestone.WAR_AND_CROWN);
+        assertThat(JourneyMilestone.qualifiesForMastery(partial)).isTrue();
+
+        assertThat(JourneyMilestone.forCommand("mercado")).contains(JourneyMilestone.FIRST_CURRENCY);
+        assertThat(JourneyMilestone.forCommand("mods")).contains(JourneyMilestone.FIRST_ESSENCE);
+        assertThat(JourneyMilestone.forCommand("cerco")).contains(JourneyMilestone.WAR_AND_CROWN);
+        assertThat(JourneyMilestone.forCommand("coroa")).contains(JourneyMilestone.WAR_AND_CROWN);
+        assertThat(JourneyMilestone.forCommand("help")).isEmpty();
+    }
+
+    @Test
+    void cinematicPathHasSmoothFiniteCameraPosesAndZeroCollisionsWithLobbyBlueprint() {
+        Map<Long, String> blueprint = LobbyBlueprint.generate();
+        assertThat(CinematicPath.acts()).hasSize(4);
+
+        for (int tick = 0; tick < CinematicPath.TOTAL_TICKS; tick++) {
+            CinematicPath.CameraPose pose = CinematicPath.sampleJava(tick);
+            assertFiniteAndClear(pose, blueprint, "java tick " + tick);
+        }
+
+        for (int act = 0; act < CinematicPath.acts().size(); act++) {
+            CinematicPath.CameraPose pose = CinematicPath.sampleBedrockAct(act);
+            assertFiniteAndClear(pose, blueprint, "bedrock act " + act);
+        }
+
+        CinematicPath.CameraPose landing = CinematicPath.sampleJava(CinematicPath.TOTAL_TICKS - 1);
+        assertThat(landing.dx()).isBetween(-0.5, 0.5);
+        assertThat(landing.dy()).isBetween(0.8, 1.5);
+        assertThat(landing.dz()).isBetween(15.5, 16.5);
+    }
+
+    private void assertFiniteAndClear(CinematicPath.CameraPose pose, Map<Long, String> blueprint, String label) {
+        assertThat(Double.isFinite(pose.dx())).as(label + " dx").isTrue();
+        assertThat(Double.isFinite(pose.dy())).as(label + " dy").isTrue();
+        assertThat(Double.isFinite(pose.dz())).as(label + " dz").isTrue();
+        assertThat(Float.isFinite(pose.yaw())).as(label + " yaw").isTrue();
+        assertThat(Float.isFinite(pose.pitch())).as(label + " pitch").isTrue();
+        assertThat(pose.pitch()).as(label + " pitch").isBetween(-85f, 85f);
+        assertThat(pose.dy()).as(label + " above ground").isGreaterThanOrEqualTo(1.0);
+
+        int bx = (int) Math.floor(pose.dx());
+        int by = (int) Math.floor(pose.dy());
+        int bz = (int) Math.floor(pose.dz());
+        String footBlock = blueprint.getOrDefault(LobbyBlueprint.pack(bx, by, bz), "minecraft:air");
+        String eyeBlock = blueprint.getOrDefault(LobbyBlueprint.pack(bx, by + 1, bz), "minecraft:air");
+        assertThat(footBlock).as(label + " foot clear at (" + bx + "," + by + "," + bz + ")").isEqualTo("minecraft:air");
+        assertThat(eyeBlock).as(label + " eye clear at (" + bx + "," + (by + 1) + "," + bz + ")").isEqualTo("minecraft:air");
+    }
+}

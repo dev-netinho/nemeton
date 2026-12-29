@@ -42,6 +42,7 @@ public final class ClaimWandService implements Listener {
     private final TeleportService teleports;
     private final SupporterService supporters;
     private final NamespacedKey wandKey;
+    private java.util.function.Consumer<Player> sanctuaryClaimedHook;
 
     private final Map<UUID, SelectionSession> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, Long> clickCooldown = new ConcurrentHashMap<>();
@@ -57,6 +58,10 @@ public final class ClaimWandService implements Listener {
         this.teleports = teleports;
         this.supporters = supporters;
         this.wandKey = new NamespacedKey(plugin, "claim_wand_mode");
+    }
+
+    public void setSanctuaryClaimedHook(java.util.function.Consumer<Player> hook) {
+        this.sanctuaryClaimedHook = hook;
     }
 
     public boolean isWand(ItemStack item) {
@@ -144,6 +149,7 @@ public final class ClaimWandService implements Listener {
             player.sendMessage("§a✦ Santuário demarcado com sucesso: §f" + created.width() + "×" + created.depth()
                     + " (" + created.area() + " blocos²). §7Total: §e" + used + "/" + max + " blocos²§7.");
             player.sendMessage("§7Borda em poeira ativada automaticamente! Use §f/santuario borda §7para ligar/desligar quando quiser.");
+            if (sanctuaryClaimedHook != null) sanctuaryClaimedHook.accept(player);
         } else {
             Clan clan = state.clanOf(player.getUniqueId())
                     .orElseThrow(() -> new IllegalArgumentException("Você não pertence a um clã."));

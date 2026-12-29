@@ -1,9 +1,10 @@
 package dev.nemeton.service;
 
 import dev.nemeton.config.Settings;
-import dev.nemeton.domain.TutorialStep;
+import dev.nemeton.domain.JourneyMilestone;
+import dev.nemeton.domain.TutorialChapter;
 import dev.nemeton.integration.BedrockForms;
-import net.kyori.adventure.bossbar.BossBar;
+import dev.nemeton.state.ServerState;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -12,199 +13,151 @@ import org.bukkit.*;
 import org.bukkit.advancement.Advancement;
 import org.bukkit.advancement.AdvancementProgress;
 import org.bukkit.command.*;
-import org.bukkit.entity.*;
+import org.bukkit.entity.Player;
 import org.bukkit.event.*;
-import org.bukkit.event.player.PlayerCommandPreprocessEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.util.Transformation;
-import org.joml.AxisAngle4f;
-import org.joml.Vector3f;
 
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 public final class TutorialService implements Listener, TabExecutor {
-    private static final double PROXIMITY_RADIUS_SQ = 5.5 * 5.5;
-    private static final double TRAIL_MAX_DISTANCE = 18.0;
-    private static final Color TRAIL_COLOR = Color.fromRGB(0x4ADE80);
-    private static final Color TRAIL_ACCENT = Color.fromRGB(0xF5B349);
+    private static final Set<Material> SHELTER_BLOCKS = EnumSet.of(
+            Material.CHEST, Material.TRAPPED_CHEST, Material.BARREL,
+            Material.FURNACE, Material.BLAST_FURNACE, Material.SMOKER
+    );
+    private static final Set<Material> CURRENCY_ITEMS = EnumSet.of(
+            Material.EMERALD, Material.EMERALD_BLOCK,
+            Material.DIAMOND, Material.DIAMOND_BLOCK
+    );
 
     private final JavaPlugin plugin;
-    private final Settings settings;
+    private final ServerState state;
     private final ClaimService claims;
-    private final NamespacedKey calloutKey;
-    private final NamespacedKey savedStepKey;
-    private final NamespacedKey completedKey;
-    private final NamespacedKey rewardedKey;
+    private final MarketService market;
+    private final NemetonPlusService plus;
+    private final CrownService crown;
+    private final SupporterService supporters;
+    private final TutorialCinematicRunner cinematic;
+    private final TutorialDioramaRunner dioramas;
+
+    private final NamespacedKey mutedKey;
     private final NamespacedKey rootAdvancementKey;
-
-    private final Map<UUID, TutorialSession> sessions = new ConcurrentHashMap<>();
-    private final Map<TutorialStep, NamespacedKey> stepAdvancementKeys = new EnumMap<>(TutorialStep.class);
+    private final Map<JourneyMilestone, NamespacedKey> milestoneAdvancementKeys = new EnumMap<>(JourneyMilestone.class);
+    private final Map<JourneyMilestone, NamespacedKey> milestoneFlagKeys = new EnumMap<>(JourneyMilestone.class);
     private volatile boolean advancementsLoaded;
-    private long tickCounter;
 
-    public TutorialService(JavaPlugin plugin, Settings settings, ClaimService claims) {
+    public TutorialService(JavaPlugin plugin, Settings settings, ServerState state, ClaimService claims,
+                           TeleportService teleports, MarketService market, NemetonPlusService plus,
+                           CrownService crown, SupporterService supporters) {
         this.plugin = plugin;
-        this.settings = settings;
+        this.state = state;
         this.claims = claims;
-        this.calloutKey = new NamespacedKey(plugin, "tutorial_callout");
-        this.savedStepKey = new NamespacedKey(plugin, "tutorial_step");
-        this.completedKey = new NamespacedKey(plugin, "tutorial_completed");
-        this.rewardedKey = new NamespacedKey(plugin, "tutorial_rewarded");
+        this.market = market;
+        this.plus = plus;
+        this.crown = crown;
+        this.supporters = supporters;
+        this.cinematic = new TutorialCinematicRunner(plugin, settings, claims, teleports);
+        this.dioramas = new TutorialDioramaRunner(plugin, plus, teleports);
+        this.mutedKey = new NamespacedKey(plugin, "tutorial_tips_muted");
         this.rootAdvancementKey = new NamespacedKey("nemeton", "tutorial/root");
-        for (TutorialStep step : TutorialStep.values()) {
-            stepAdvancementKeys.put(step, new NamespacedKey("nemeton", step.advancementPath()));
+        for (JourneyMilestone milestone : JourneyMilestone.values()) {
+            milestoneAdvancementKeys.put(milestone, new NamespacedKey("nemeton", milestone.advancementPath()));
+            milestoneFlagKeys.put(milestone, new NamespacedKey(plugin, milestone.pdcFlagKey()));
         }
     }
-
-    public NamespacedKey calloutKey() { return calloutKey; }
 
     @SuppressWarnings("deprecation")
     public void registerAdvancements() {
         try {
             if (Bukkit.getAdvancement(rootAdvancementKey) == null) {
-                Bukkit.getUnsafe().loadAdvancement(rootAdvancementKey, TutorialStep.rootAdvancementJson());
+                Bukkit.getUnsafe().loadAdvancement(rootAdvancementKey, JourneyMilestone.rootAdvancementJson());
             }
-            for (TutorialStep step : TutorialStep.values()) {
-                NamespacedKey key = stepAdvancementKeys.get(step);
+            for (JourneyMilestone milestone : JourneyMilestone.values()) {
+                NamespacedKey key = milestoneAdvancementKeys.get(milestone);
                 if (Bukkit.getAdvancement(key) == null) {
-                    Bukkit.getUnsafe().loadAdvancement(key, step.toAdvancementJson());
+                    Bukkit.getUnsafe().loadAdvancement(key, milestone.toAdvancementJson());
                 }
             }
             advancementsLoaded = true;
-            plugin.getLogger().info("Toasts do Tutorial Interativo carregados (" + TutorialStep.totalSteps() + " passos).");
+            plugin.getLogger().info("Jornada do Nemeton carregada (" + JourneyMilestone.values().length + " marcos, "
+                    + TutorialChapter.values().length + " capítulos).");
         } catch (Throwable error) {
             advancementsLoaded = false;
-            plugin.getLogger().log(Level.WARNING, "Toasts nativos indisponíveis; usando fallback de Title/BossBar.", error);
+            plugin.getLogger().log(Level.WARNING, "Toasts nativos indisponíveis; usando fallback de Title/ActionBar.", error);
         }
     }
 
-    public void startOrResume(Player player, boolean quietStart) {
-        if (sessions.containsKey(player.getUniqueId())) {
-            TutorialSession active = sessions.get(player.getUniqueId());
-            if (!quietStart) {
-                player.sendMessage("§a✦ Tour em andamento — §fPasso " + active.step().displayNumber()
-                        + "/" + TutorialStep.totalSteps() + ": §e" + active.step().bossBarGoal()
-                        + " §8(use /tutorial pular para sair)");
-            }
-            refreshCallout(player, active);
+    public void queueFirstJoinIntro(Player player) {
+        if (hasMilestone(player, JourneyMilestone.INTRO_WATCHED)) return;
+        cinematic.queueFirstJoinIntro(player, this::onIntroCompleted);
+    }
+
+    public void startIntro(Player player, boolean firstJoin) {
+        dioramas.stop(player.getUniqueId());
+        cinematic.start(player, firstJoin, this::onIntroCompleted);
+    }
+
+    public void openChaptersMenu(Player player) {
+        if (cinematic.isActive(player.getUniqueId())) {
+            cinematic.skip(player, true);
             return;
         }
-
-        int saved = player.getPersistentDataContainer().getOrDefault(savedStepKey, PersistentDataType.INTEGER, 0);
-        boolean alreadyCompleted = player.getPersistentDataContainer().has(completedKey, PersistentDataType.BYTE);
-        TutorialStep startStep = alreadyCompleted
-                ? TutorialStep.EIRA
-                : TutorialStep.byIndex(saved).orElse(TutorialStep.EIRA);
-
-        if (alreadyCompleted) {
-            revokeTutorialAdvancements(player);
-            player.getPersistentDataContainer().set(savedStepKey, PersistentDataType.INTEGER, 0);
+        if (BedrockForms.isBedrock(player)) {
+            if (openBedrockMenu(player)) return;
         }
-        grantAdvancement(player, rootAdvancementKey);
-
-        BossBar bar = BossBar.bossBar(
-                bossBarTitle(player, startStep),
-                progressFor(startStep),
-                BossBar.Color.GREEN,
-                BossBar.Overlay.NOTCHED_6);
-        player.showBossBar(bar);
-
-        TutorialSession session = new TutorialSession(startStep, bar, null);
-        sessions.put(player.getUniqueId(), session);
-        refreshCallout(player, session);
-
-        if (!quietStart) {
-            player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.25f);
-            player.sendMessage("§a✦ Tour Guiado da Clareira iniciado! §7Siga a §apoeira no chão §7e a §ecaixinha flutuante §7(§f/tutorial pular §7para encerrar).");
-        } else {
-            player.sendMessage("§a✦ Tour guiado ativado! §7Siga a poeira luminosa na Clareira (§f/tutorial pular §7para fechar).");
-        }
+        openJavaMenu(player);
     }
 
-    public void restart(Player player) {
-        stop(player, false);
-        player.getPersistentDataContainer().set(savedStepKey, PersistentDataType.INTEGER, 0);
-        revokeTutorialAdvancements(player);
-        startOrResume(player, false);
-    }
-
-    public void stop(Player player, boolean notify) {
-        TutorialSession session = sessions.remove(player.getUniqueId());
-        if (session == null) {
-            if (notify) player.sendMessage("§7Você não está no tour guiado agora. Use §f/tutorial §7para começar.");
+    public void playChapterDemo(Player player, TutorialChapter chapter) {
+        if (chapter == TutorialChapter.INTRO) {
+            startIntro(player, false);
             return;
         }
-        player.hideBossBar(session.bossBar());
-        removeCallout(session);
-        if (notify) {
-            player.sendMessage("§eTour guiado pausado. Retome quando quiser com §f/tutorial§e.");
+        if (cinematic.isActive(player.getUniqueId())) {
+            cinematic.skip(player, false);
         }
+        dioramas.start(player, chapter);
     }
 
-    public void skipCurrentStep(Player player) {
-        TutorialSession session = sessions.get(player.getUniqueId());
-        if (session == null) {
-            player.sendMessage("§7Inicie primeiro com §f/tutorial§7.");
-            return;
-        }
-        completeStep(player, session.step());
+    public void onEnteredWilds(Player player) {
+        if (cinematic.isActive(player.getUniqueId())) return;
+        grantMilestone(player, JourneyMilestone.ENTERED_WILDS, true);
     }
 
-    public void onNpcInteracted(Player player, String npcRole) {
-        TutorialStep matched = TutorialStep.forNpcRole(npcRole).orElse(null);
-        if (matched == null) return;
-        TutorialSession session = sessions.get(player.getUniqueId());
-        if (session != null && session.step() == matched) {
-            completeStep(player, matched);
-        }
+    public void onSanctuaryClaimed(Player player) {
+        markMilestoneQuiet(player, JourneyMilestone.BASE_EXPOSED_HINT);
+        grantMilestone(player, JourneyMilestone.FIRST_SANCTUARY, true);
+    }
+
+    public void onEssenceFound(Player player) {
+        grantMilestone(player, JourneyMilestone.FIRST_ESSENCE, true);
     }
 
     public void tick() {
-        tickCounter++;
-        double bob = Math.sin(tickCounter * 0.45) * 0.14;
-        for (Map.Entry<UUID, TutorialSession> entry : new ArrayList<>(sessions.entrySet())) {
-            Player player = Bukkit.getPlayer(entry.getKey());
-            TutorialSession session = entry.getValue();
-            if (player == null || !player.isOnline()) {
-                removeCallout(session);
-                sessions.remove(entry.getKey());
-                continue;
-            }
-            TutorialStep step = session.step();
-            Location target = stationLocation(step);
-            if (target == null) continue;
-
-            boolean inHub = claims.isHub(player.getLocation());
-            session.bossBar().name(bossBarTitle(player, step));
-
-            if (!inHub || player.getWorld() != target.getWorld()) {
-                removeCallout(session);
-                continue;
-            }
-
-            if (step.proximityTrigger() && horizontalDistanceSq(player.getLocation(), target) <= PROXIMITY_RADIUS_SQ) {
-                completeStep(player, step);
-                continue;
-            }
-
-            ensureAndBobCallout(player, session, target, bob);
-            renderGuideTrail(player, target);
+        if (cinematic.hasActiveWork()) {
+            cinematic.tick();
+        }
+        if (dioramas.hasActiveWork()) {
+            dioramas.tick();
         }
     }
 
     public void shutdown() {
-        for (Map.Entry<UUID, TutorialSession> entry : sessions.entrySet()) {
-            Player player = Bukkit.getPlayer(entry.getKey());
-            if (player != null) player.hideBossBar(entry.getValue().bossBar());
-            removeCallout(entry.getValue());
-        }
-        sessions.clear();
+        cinematic.shutdown();
+        dioramas.shutdown();
     }
 
     @Override
@@ -214,211 +167,418 @@ public final class TutorialService implements Listener, TabExecutor {
             return true;
         }
         if (args.length == 0) {
-            if (BedrockForms.isBedrock(player) && sessions.containsKey(player.getUniqueId())) {
-                TutorialSession active = sessions.get(player.getUniqueId());
-                BedrockForms.sendSimple(plugin, player, "✦ Tour do Nemeton",
-                        "Passo atual (" + active.step().displayNumber() + "/" + TutorialStep.totalSteps() + "):\n"
-                                + active.step().bossBarGoal() + "\n" + active.step().calloutDetail(),
-                        idx -> {
-                            if (idx == 0) skipCurrentStep(player);
-                            else if (idx == 1) restart(player);
-                            else if (idx == 2) stop(player, true);
-                        },
-                        "Avançar passo", "Reiniciar tour", "Pausar / sair", "Continuar");
-                return true;
-            }
-            startOrResume(player, false);
+            openChaptersMenu(player);
             return true;
         }
-        switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "proximo", "avancar", "avançar", "next" -> skipCurrentStep(player);
-            case "pular", "sair", "parar", "cancelar", "skip" -> stop(player, true);
-            case "reiniciar", "reset", "recomecar", "recomeçar" -> restart(player);
-            default -> player.sendMessage("§eUse §f/tutorial §7(iniciar/retomar) · §f/tutorial proximo §7· §f/tutorial pular §7· §f/tutorial reiniciar");
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "intro", "voo", "cinematica", "cena" -> startIntro(player, false);
+            case "demo", "ver", "diorama" -> {
+                if (args.length < 2) {
+                    openChaptersMenu(player);
+                    return true;
+                }
+                TutorialChapter chapter = TutorialChapter.byKey(args[1]).orElse(null);
+                if (chapter == null) {
+                    player.sendMessage("§eCapítulos disponíveis: §fintro, santuario, mercado, cerco, bosses, coroa");
+                    return true;
+                }
+                playChapterDemo(player, chapter);
+            }
+            case "pular", "sair", "parar", "skip", "cancelar" -> {
+                boolean stoppedCinematic = cinematic.skip(player, true);
+                boolean stoppedDiorama = dioramas.isActive(player.getUniqueId());
+                if (stoppedDiorama) dioramas.stop(player.getUniqueId());
+                if (!stoppedCinematic && !stoppedDiorama) {
+                    player.sendMessage("§7Nenhuma cena ou diorama ativo agora. Abra os capítulos com §f/tutorial§7.");
+                }
+            }
+            case "silenciar", "mudo", "mute", "dicas" -> toggleMuted(player);
+            case "reiniciar", "reset", "recomecar", "recomeçar" -> resetProgress(player);
+            default -> {
+                Optional<TutorialChapter> direct = TutorialChapter.byKey(sub);
+                if (direct.isPresent()) {
+                    playChapterDemo(player, direct.get());
+                } else {
+                    player.sendMessage("§eUse §f/tutorial §7(capítulos) · §f/tutorial intro §7· §f/tutorial demo <capítulo> §7· §f/tutorial silenciar §7· §f/tutorial reiniciar");
+                }
+            }
         }
         return true;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args.length != 1) return List.of();
-        return List.of("proximo", "pular", "reiniciar").stream()
-                .filter(opt -> opt.startsWith(args[0].toLowerCase(Locale.ROOT)))
-                .toList();
+        if (args.length == 1) {
+            return List.of("intro", "demo", "pular", "silenciar", "reiniciar").stream()
+                    .filter(opt -> opt.startsWith(args[0].toLowerCase(Locale.ROOT)))
+                    .toList();
+        }
+        if (args.length == 2 && List.of("demo", "ver", "diorama").contains(args[0].toLowerCase(Locale.ROOT))) {
+            return Arrays.stream(TutorialChapter.values())
+                    .map(TutorialChapter::key)
+                    .filter(opt -> opt.startsWith(args[1].toLowerCase(Locale.ROOT)))
+                    .toList();
+        }
+        return List.of();
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        cinematic.recoverIfInterrupted(event.getPlayer());
+    }
+
+    @EventHandler
+    public void onInput(PlayerInputEvent event) {
+        if (!cinematic.isActive(event.getPlayer().getUniqueId())) return;
+        if (event.getInput().isSneak()) {
+            cinematic.handleSneakInput(event.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onToggleSneak(PlayerToggleSneakEvent event) {
+        if (event.isSneaking() && cinematic.isActive(event.getPlayer().getUniqueId())) {
+            cinematic.handleSneakInput(event.getPlayer());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        if (cinematic.isActive(id) && !cinematic.isAuthorizedTransition(id)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onGameModeChange(PlayerGameModeChangeEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        if (cinematic.isActive(id) && !cinematic.isAuthorizedTransition(id)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCommandPreprocess(PlayerCommandPreprocessEvent event) {
+        Player player = event.getPlayer();
+        String raw = event.getMessage().trim();
+        if (!raw.startsWith("/")) return;
+        String[] parts = raw.substring(1).split("\\s+");
+        String base = parts[0].toLowerCase(Locale.ROOT);
+        int colon = base.indexOf(':');
+        if (colon >= 0) base = base.substring(colon + 1);
+
+        if (cinematic.isActive(player.getUniqueId())) {
+            boolean isSkip = List.of("tutorial", "jornada", "aprender", "tour").contains(base)
+                    && parts.length >= 2
+                    && List.of("pular", "sair", "parar", "skip", "cancelar").contains(parts[1].toLowerCase(Locale.ROOT));
+            if (!isSkip) {
+                event.setCancelled(true);
+                player.sendActionBar(Component.text("Segure Shift ou use /tutorial pular para sair da cena.", NamedTextColor.YELLOW));
+            }
+            return;
+        }
+
+        JourneyMilestone.forCommand(base).ifPresent(milestone ->
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (player.isOnline()) grantMilestone(player, milestone, true);
+                }, 10L));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onCommandPreprocess(PlayerCommandPreprocessEvent event) {
+    public void onBlockPlace(BlockPlaceEvent event) {
         Player player = event.getPlayer();
-        TutorialSession session = sessions.get(player.getUniqueId());
-        if (session == null) return;
-        String raw = event.getMessage().trim();
-        if (!raw.startsWith("/")) return;
-        String base = raw.substring(1).split("\\s+")[0];
-        int colon = base.indexOf(':');
-        if (colon >= 0) base = base.substring(colon + 1);
-        TutorialStep matched = TutorialStep.forCommand(base).orElse(null);
-        if (matched == session.step()) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (player.isOnline()) completeStep(player, matched);
-            }, 12L);
+        if (player.getGameMode() == GameMode.CREATIVE || cinematic.isActive(player.getUniqueId())) return;
+        if (hasMilestone(player, JourneyMilestone.BASE_EXPOSED_HINT)
+                || hasMilestone(player, JourneyMilestone.FIRST_SANCTUARY)
+                || isMuted(player)) {
+            return;
+        }
+        Material type = event.getBlockPlaced().getType();
+        if (!SHELTER_BLOCKS.contains(type) && !type.name().endsWith("_BED")) return;
+
+        Location loc = event.getBlockPlaced().getLocation();
+        if (claims.isHub(loc)) return;
+        if (claims.sanctuaryUsedBlocks(player.getUniqueId()) > 0) return;
+        if (state.sanctuaryOwnerAt(loc.getWorld().getName(), loc.getBlockX(), loc.getBlockZ()).isPresent()) return;
+        if (state.clanAt(loc).isPresent()) return;
+
+        grantMilestone(player, JourneyMilestone.BASE_EXPOSED_HINT, true);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPickupItem(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (cinematic.isActive(player.getUniqueId())) return;
+        ItemStack stack = event.getItem().getItemStack();
+        if (CURRENCY_ITEMS.contains(stack.getType())) {
+            grantMilestone(player, JourneyMilestone.FIRST_CURRENCY, true);
+        } else if (NemetonPlusService.ROOT_ESSENCE.equals(plus.plusId(stack))) {
+            grantMilestone(player, JourneyMilestone.FIRST_ESSENCE, true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInventoryDrag(InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof ChapterMenuHolder) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof ChapterMenuHolder)) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+
+        int raw = event.getRawSlot();
+        if (raw == TutorialChapter.CLOSE_SLOT) {
+            player.closeInventory();
+            return;
+        }
+        if (raw == TutorialChapter.MUTE_SLOT) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 1.15f);
+            toggleMuted(player);
+            openJavaMenu(player);
+            return;
+        }
+        if (raw == TutorialChapter.RESET_SLOT) {
+            player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.7f, 0.95f);
+            resetProgress(player);
+            openJavaMenu(player);
+            return;
+        }
+
+        Optional<TutorialChapter> clicked = TutorialChapter.byGuiSlot(raw);
+        if (clicked.isEmpty()) return;
+        TutorialChapter chapter = clicked.get();
+        player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 0.75f, 1.2f);
+        player.closeInventory();
+
+        if (event.isRightClick()) {
+            executeChapterAction(player, chapter, event.isShiftClick());
+        } else {
+            playChapterDemo(player, chapter);
         }
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        stop(event.getPlayer(), false);
+        cinematic.abortOnExit(event.getPlayer());
+        dioramas.stop(event.getPlayer().getUniqueId());
     }
 
-    private void completeStep(Player player, TutorialStep completed) {
-        TutorialSession session = sessions.get(player.getUniqueId());
-        if (session == null || session.step() != completed) return;
+    @EventHandler
+    public void onKick(PlayerKickEvent event) {
+        cinematic.abortOnExit(event.getPlayer());
+        dioramas.stop(event.getPlayer().getUniqueId());
+    }
 
-        grantAdvancement(player, stepAdvancementKeys.get(completed));
+    @EventHandler
+    public void onDeath(PlayerDeathEvent event) {
+        cinematic.abortOnExit(event.getEntity());
+        dioramas.stop(event.getEntity().getUniqueId());
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        cinematic.abortOnExit(event.getPlayer());
+        dioramas.stop(event.getPlayer().getUniqueId());
+    }
+
+    private void onIntroCompleted(Player player) {
+        boolean firstTime = !hasMilestone(player, JourneyMilestone.INTRO_WATCHED);
+        grantMilestone(player, JourneyMilestone.INTRO_WATCHED, false);
+        if (firstTime) {
+            player.sendMessage("§a✦ Bem-vindo ao §eNemeton§a! §7Você está livre: atravesse qualquer portão para jogar ou abra §f/tutorial §7quando quiser ver Dioramas 3D dos sistemas.");
+        }
+    }
+
+    private void openJavaMenu(Player player) {
+        Inventory inv = Bukkit.createInventory(new ChapterMenuHolder(), TutorialChapter.GUI_SIZE,
+                Component.text(TutorialChapter.GUI_TITLE, TextColor.color(0x4ADE80)));
+
+        ItemStack filler = panelGlass();
+        for (int i = 0; i < TutorialChapter.GUI_SIZE; i++) {
+            inv.setItem(i, filler);
+        }
+
+        Set<JourneyMilestone> done = completedMilestones(player);
+        boolean master = done.contains(JourneyMilestone.MASTER_OF_CLEARING);
+        inv.setItem(TutorialChapter.PROGRESS_SLOT, progressBadge(done.size(), JourneyMilestone.values().length, master, isMuted(player)));
+
+        for (TutorialChapter chapter : TutorialChapter.values()) {
+            boolean completed = done.contains(chapter.linkedMilestone());
+            inv.setItem(chapter.guiSlot(), chapterIcon(chapter, completed));
+        }
+
+        inv.setItem(TutorialChapter.MUTE_SLOT, muteButton(isMuted(player)));
+        inv.setItem(TutorialChapter.CLOSE_SLOT, simpleButton(Material.BARRIER, "§cFechar", List.of("§7Voltar ao jogo.")));
+        inv.setItem(TutorialChapter.RESET_SLOT, simpleButton(Material.RECOVERY_COMPASS, "§eReiniciar Conquistas",
+                List.of("§7Limpa os marcos da Jornada", "§7para rever os Toasts novamente.")));
+
+        player.openInventory(inv);
+    }
+
+    private boolean openBedrockMenu(Player player) {
+        Set<JourneyMilestone> done = completedMilestones(player);
+        boolean muted = isMuted(player);
+        String header = "Progresso: " + done.size() + "/" + JourneyMilestone.values().length + " marcos\n"
+                + "Dicas orgânicas no survival: " + (muted ? "Silenciadas" : "Ativas")
+                + "\nEscolha um capítulo para ver o Diorama 3D ou abrir o sistema:";
+
+        TutorialChapter[] chapters = TutorialChapter.values();
+        String[] buttons = new String[chapters.length + 2];
+        for (int i = 0; i < chapters.length; i++) {
+            String mark = done.contains(chapters[i].linkedMilestone()) ? "✓ " : "◇ ";
+            buttons[i] = mark + chapters[i].title();
+        }
+        buttons[chapters.length] = muted ? "🔔 Reativar dicas orgânicas" : "🔕 Silenciar dicas orgânicas";
+        buttons[chapters.length + 1] = "🔄 Reiniciar conquistas";
+
+        return BedrockForms.sendSimple(plugin, player, TutorialChapter.GUI_TITLE, header, idx -> {
+            if (idx >= 0 && idx < chapters.length) {
+                openBedrockChapterDetail(player, chapters[idx]);
+            } else if (idx == chapters.length) {
+                toggleMuted(player);
+            } else if (idx == chapters.length + 1) {
+                resetProgress(player);
+            }
+        }, buttons);
+    }
+
+    private void openBedrockChapterDetail(Player player, TutorialChapter chapter) {
+        String content = chapter.subtitle() + "\n\n" + String.join("\n", chapter.loreLines());
+        if (chapter == TutorialChapter.CROWN_SUPPORTER) {
+            BedrockForms.sendSimple(plugin, player, "✦ " + chapter.title(), content, idx -> {
+                if (idx == 0) playChapterDemo(player, chapter);
+                else if (idx == 1) supporters.openSupporterPanel(player);
+                else if (idx == 2) crown.showRanking(player);
+                else if (idx == 3) openBedrockMenu(player);
+            }, "▶ " + chapter.demoLabel(), "✨ Abrir /apoiador", "👑 Ver /coroa", "← Voltar");
+            return;
+        }
+        BedrockForms.sendSimple(plugin, player, "✦ " + chapter.title(), content, idx -> {
+            if (idx == 0) playChapterDemo(player, chapter);
+            else if (idx == 1) executeChapterAction(player, chapter, false);
+            else if (idx == 2) openBedrockMenu(player);
+        }, "▶ " + chapter.demoLabel(), "✦ " + chapter.actionLabel(), "← Voltar");
+    }
+
+    private void executeChapterAction(Player player, TutorialChapter chapter, boolean secondary) {
+        switch (chapter) {
+            case INTRO -> {
+                if (claims.isHub(player.getLocation())) startIntro(player, false);
+                else player.performCommand("nemeton");
+            }
+            case SANCTUARY -> {
+                if (!claims.isHub(player.getLocation()) && player.getInventory().getItemInMainHand().getType().isAir()) {
+                    player.performCommand("santuario marcar");
+                } else {
+                    player.performCommand("santuario ajuda");
+                }
+            }
+            case MARKET -> market.openMarket(player);
+            case CLANS_SIEGE -> player.performCommand("cerco ajuda");
+            case BOSSES_PLUS -> plus.openItemsCatalog(player);
+            case CROWN_SUPPORTER -> {
+                if (secondary) crown.showRanking(player);
+                else supporters.openSupporterPanel(player);
+            }
+        }
+    }
+
+    private void grantMilestone(Player player, JourneyMilestone milestone, boolean notifyTip) {
+        if (hasMilestone(player, milestone)) return;
+
+        markMilestoneQuiet(player, milestone);
+        grantAdvancement(player, rootAdvancementKey);
+        grantAdvancement(player, milestoneAdvancementKeys.get(milestone));
+
         if (!advancementsLoaded) {
             player.showTitle(Title.title(
-                    Component.text("✦ " + completed.toastTitle(), NamedTextColor.GREEN),
-                    Component.text(completed.toastDescription(), NamedTextColor.GRAY),
-                    Title.Times.times(Duration.ofMillis(150), Duration.ofSeconds(2), Duration.ofMillis(350))));
+                    Component.text("✦ " + milestone.toastTitle(), NamedTextColor.GREEN),
+                    Component.text(milestone.toastDescription(), NamedTextColor.GRAY),
+                    Title.Times.times(Duration.ofMillis(150), Duration.ofSeconds(2), Duration.ofMillis(300))));
         }
 
-        player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.35f);
-        player.spawnParticle(Particle.HAPPY_VILLAGER, player.getLocation().add(0, 1.2, 0), 10, 0.45, 0.4, 0.45, 0.02);
+        playMilestoneCelebration(player, milestone);
 
-        Optional<TutorialStep> nextOpt = completed.next();
-        if (nextOpt.isEmpty()) {
-            finishTutorial(player, session);
-            return;
+        if (notifyTip && !isMuted(player) && !milestone.chatTip().isBlank()) {
+            player.sendMessage(milestone.chatTip());
         }
 
-        TutorialStep next = nextOpt.get();
-        player.getPersistentDataContainer().set(savedStepKey, PersistentDataType.INTEGER, next.index());
-        session.setStep(next);
-        session.bossBar().progress(progressFor(next));
-        session.bossBar().name(bossBarTitle(player, next));
-        refreshCallout(player, session);
-        player.sendActionBar(Component.text("✓ " + completed.toastTitle() + " · Próximo: " + next.bossBarGoal(), NamedTextColor.GREEN));
-    }
-
-    private void finishTutorial(Player player, TutorialSession session) {
-        sessions.remove(player.getUniqueId());
-        player.hideBossBar(session.bossBar());
-        removeCallout(session);
-
-        player.getPersistentDataContainer().set(savedStepKey, PersistentDataType.INTEGER, 0);
-        player.getPersistentDataContainer().set(completedKey, PersistentDataType.BYTE, (byte) 1);
-
-        boolean firstCompletion = !player.getPersistentDataContainer().has(rewardedKey, PersistentDataType.BYTE);
-        if (firstCompletion) {
-            player.getPersistentDataContainer().set(rewardedKey, PersistentDataType.BYTE, (byte) 1);
-            giveItem(player, new ItemStack(Material.BREAD, 8));
-            giveItem(player, new ItemStack(Material.TORCH, 16));
-            giveItem(player, new ItemStack(Material.EMERALD, 1));
-        }
-
-        player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.85f, 1.1f);
-        player.spawnParticle(Particle.FIREWORK, player.getLocation().add(0, 1.6, 0), 18, 0.6, 0.6, 0.6, 0.04);
-        player.sendMessage("§a§l🌟 Tour da Clareira concluído! §7Você já domina Santuário, Enxada, Mercado, Clãs, 4 Bosses, Coroa e Apoiador.");
-        if (firstCompletion) {
-            player.sendMessage("§7Lembrança de boas-vindas entregue: §f8 Pães, 16 Tochas e 1 Esmeralda§7. Bom jogo!");
+        if (milestone != JourneyMilestone.MASTER_OF_CLEARING
+                && !hasMilestone(player, JourneyMilestone.MASTER_OF_CLEARING)
+                && JourneyMilestone.qualifiesForMastery(completedMilestones(player))) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (player.isOnline()) {
+                    grantMilestone(player, JourneyMilestone.MASTER_OF_CLEARING, true);
+                }
+            }, 30L);
         }
     }
 
-    private void refreshCallout(Player player, TutorialSession session) {
-        removeCallout(session);
-        Location target = stationLocation(session.step());
-        if (target == null || !claims.isHub(player.getLocation()) || player.getWorld() != target.getWorld()) return;
-        ensureAndBobCallout(player, session, target, 0.0);
-    }
-
-    private void ensureAndBobCallout(Player player, TutorialSession session, Location target, double bobY) {
-        TutorialStep step = session.step();
-        Location desired = target.clone().add(0, step.calloutHeightOffset() + bobY, 0);
-        TextDisplay current = session.callout();
-        if (current != null && current.isValid() && current.getWorld() == desired.getWorld()) {
-            current.teleport(desired);
-            return;
-        }
-        removeCallout(session);
-        desired.getChunk().load();
-        TextDisplay spawned = desired.getWorld().spawn(desired, TextDisplay.class, display -> {
-            display.setVisibleByDefault(false);
-            display.setPersistent(false);
-            display.getPersistentDataContainer().set(calloutKey, PersistentDataType.STRING, player.getUniqueId().toString());
-            display.text(calloutComponent(step));
-            display.setBillboard(Display.Billboard.CENTER);
-            display.setShadowed(true);
-            display.setSeeThrough(true);
-            display.setLineWidth(230);
-            display.setViewRange(4.0f);
-            display.setBackgroundColor(Color.fromARGB(205, 11, 22, 17));
-            display.setTransformation(new Transformation(
-                    new Vector3f(0, 0, 0), new AxisAngle4f(),
-                    new Vector3f(1.25f, 1.25f, 1.25f), new AxisAngle4f()));
-        });
-        player.showEntity(plugin, spawned);
-        session.setCallout(spawned);
-    }
-
-    private void removeCallout(TutorialSession session) {
-        TextDisplay display = session.callout();
-        session.setCallout(null);
-        if (display != null && display.isValid()) {
-            display.remove();
+    private void playMilestoneCelebration(Player player, JourneyMilestone milestone) {
+        Location loc = player.getLocation().add(0, 1.2, 0);
+        switch (milestone.frame()) {
+            case "challenge" -> {
+                player.playSound(loc, Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.85f, 1.1f);
+                player.spawnParticle(Particle.TOTEM_OF_UNDYING, loc, 28, 0.65, 0.65, 0.65, 0.08);
+                player.spawnParticle(Particle.END_ROD, loc, 18, 0.55, 0.6, 0.55, 0.04);
+            }
+            case "goal" -> {
+                player.playSound(loc, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.85f, 1.25f);
+                player.playSound(loc, Sound.ENTITY_PLAYER_LEVELUP, 0.55f, 1.35f);
+                player.spawnParticle(Particle.END_ROD, loc, 16, 0.5, 0.5, 0.5, 0.03);
+                player.spawnParticle(Particle.HAPPY_VILLAGER, loc, 12, 0.5, 0.4, 0.5, 0.02);
+            }
+            default -> {
+                player.playSound(loc, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.3f);
+                player.spawnParticle(Particle.HAPPY_VILLAGER, loc, 8, 0.4, 0.35, 0.4, 0.02);
+            }
         }
     }
 
-    private void renderGuideTrail(Player player, Location target) {
-        Location start = player.getLocation();
-        double dx = target.getX() - start.getX();
-        double dz = target.getZ() - start.getZ();
-        double dist = Math.hypot(dx, dz);
-        if (dist < 2.2) return;
+    private void markMilestoneQuiet(Player player, JourneyMilestone milestone) {
+        player.getPersistentDataContainer().set(milestoneFlagKeys.get(milestone), PersistentDataType.BYTE, (byte) 1);
+    }
 
-        double maxDraw = Math.min(dist - 1.2, TRAIL_MAX_DISTANCE);
-        double ux = dx / dist;
-        double uz = dz / dist;
-        double phase = (tickCounter % 4) * 0.35;
-        Particle.DustOptions primary = new Particle.DustOptions(TRAIL_COLOR, 0.72f);
-        Particle.DustOptions accent = new Particle.DustOptions(TRAIL_ACCENT, 0.85f);
-        double baseY = settings.hub().y() + 0.25;
+    private boolean hasMilestone(Player player, JourneyMilestone milestone) {
+        return player.getPersistentDataContainer().has(milestoneFlagKeys.get(milestone), PersistentDataType.BYTE);
+    }
 
-        int i = 0;
-        for (double d = 1.4 + phase; d <= maxDraw; d += 1.4) {
-            double px = start.getX() + ux * d;
-            double pz = start.getZ() + uz * d;
-            double py = Math.max(baseY, start.getY() + 0.25);
-            player.spawnParticle(Particle.DUST, px, py, pz, 1, 0, 0, 0, 0, (i++ % 3 == 0) ? accent : primary);
+    private Set<JourneyMilestone> completedMilestones(Player player) {
+        Set<JourneyMilestone> done = EnumSet.noneOf(JourneyMilestone.class);
+        for (JourneyMilestone milestone : JourneyMilestone.values()) {
+            if (hasMilestone(player, milestone)) {
+                done.add(milestone);
+            }
+        }
+        return done;
+    }
+
+    private boolean isMuted(Player player) {
+        return player.getPersistentDataContainer().has(mutedKey, PersistentDataType.BYTE);
+    }
+
+    private void toggleMuted(Player player) {
+        if (isMuted(player)) {
+            player.getPersistentDataContainer().remove(mutedKey);
+            player.sendMessage("§a✦ Dicas orgânicas no survival REATIVADAS.");
+        } else {
+            player.getPersistentDataContainer().set(mutedKey, PersistentDataType.BYTE, (byte) 1);
+            player.sendMessage("§e🔕 Dicas orgânicas silenciadas. Os Capítulos e Dioramas 3D continuam disponíveis em §f/tutorial§e.");
         }
     }
 
-    private Component bossBarTitle(Player player, TutorialStep step) {
-        String prefix = "✦ Tour (" + step.displayNumber() + "/" + TutorialStep.totalSteps() + ") • ";
-        if (!claims.isHub(player.getLocation())) {
-            return Component.text(prefix + "Volte à Clareira (/nemeton) ou " + step.bossBarGoal(), NamedTextColor.YELLOW);
+    private void resetProgress(Player player) {
+        for (JourneyMilestone milestone : JourneyMilestone.values()) {
+            player.getPersistentDataContainer().remove(milestoneFlagKeys.get(milestone));
+            revokeAdvancement(player, milestoneAdvancementKeys.get(milestone));
         }
-        return Component.text(prefix, TextColor.color(0xF5B349))
-                .append(Component.text(step.bossBarGoal(), NamedTextColor.WHITE));
-    }
-
-    private Component calloutComponent(TutorialStep step) {
-        return Component.text("⬇ PASSO " + step.displayNumber() + "/" + TutorialStep.totalSteps() + " • "
-                        + step.toastTitle().toUpperCase(Locale.ROOT) + " ⬇\n", TextColor.color(0xF5B349))
-                .append(Component.text(step.calloutAction() + "\n", TextColor.color(0x4ADE80)))
-                .append(Component.text(step.calloutDetail(), NamedTextColor.GRAY));
-    }
-
-    private float progressFor(TutorialStep step) {
-        return Math.max(0.05f, Math.min(1.0f, (float) step.displayNumber() / TutorialStep.totalSteps()));
-    }
-
-    private Location stationLocation(TutorialStep step) {
-        World world = Bukkit.getWorld(settings.hub().world());
-        if (world == null) return null;
-        int cx = (int) Math.floor(settings.hub().centerX());
-        int cz = (int) Math.floor(settings.hub().centerZ());
-        int baseY = (int) Math.floor(settings.hub().y()) - 1;
-        return new Location(world, cx + step.dx() + 0.5, baseY + 1.0, cz + step.dz() + 0.5);
+        player.sendMessage("§a✦ Conquistas da Jornada reiniciadas! Os marcos e Toasts serão exibidos novamente conforme você jogar.");
     }
 
     private void grantAdvancement(Player player, NamespacedKey key) {
@@ -431,44 +591,88 @@ public final class TutorialService implements Listener, TabExecutor {
         }
     }
 
-    private void revokeTutorialAdvancements(Player player) {
+    private void revokeAdvancement(Player player, NamespacedKey key) {
         if (!advancementsLoaded) return;
-        for (NamespacedKey key : stepAdvancementKeys.values()) {
-            Advancement adv = Bukkit.getAdvancement(key);
-            if (adv == null) continue;
-            AdvancementProgress progress = player.getAdvancementProgress(adv);
-            for (String criterion : List.copyOf(progress.getAwardedCriteria())) {
-                progress.revokeCriteria(criterion);
-            }
+        Advancement adv = Bukkit.getAdvancement(key);
+        if (adv == null) return;
+        AdvancementProgress progress = player.getAdvancementProgress(adv);
+        for (String criterion : List.copyOf(progress.getAwardedCriteria())) {
+            progress.revokeCriteria(criterion);
         }
     }
 
-    private double horizontalDistanceSq(Location a, Location b) {
-        double dx = a.getX() - b.getX();
-        double dz = a.getZ() - b.getZ();
-        return dx * dx + dz * dz;
-    }
-
-    private void giveItem(Player player, ItemStack item) {
-        player.getInventory().addItem(item).values()
-                .forEach(left -> player.getWorld().dropItemNaturally(player.getLocation(), left));
-    }
-
-    private static final class TutorialSession {
-        private TutorialStep step;
-        private final BossBar bossBar;
-        private TextDisplay callout;
-
-        private TutorialSession(TutorialStep step, BossBar bossBar, TextDisplay callout) {
-            this.step = step;
-            this.bossBar = bossBar;
-            this.callout = callout;
+    private ItemStack chapterIcon(TutorialChapter chapter, boolean completed) {
+        Material mat = Material.matchMaterial(chapter.materialName());
+        ItemStack stack = new ItemStack(mat != null ? mat : Material.BOOK);
+        ItemMeta meta = stack.getItemMeta();
+        String badge = completed ? "§a✓ " : "§e◇ ";
+        meta.displayName(Component.text(badge + chapter.title(), TextColor.color(chapter.accentHex())));
+        List<Component> lore = new ArrayList<>();
+        for (String line : chapter.loreLines()) {
+            lore.add(Component.text("§7" + line));
         }
+        lore.add(Component.empty());
+        lore.add(Component.text("§a▶ Clique Esq.: §f" + chapter.demoLabel()));
+        lore.add(Component.text("§e✦ Clique Dir.: §f" + chapter.actionLabel()));
+        if (chapter == TutorialChapter.CROWN_SUPPORTER) {
+            lore.add(Component.text("§6👑 Shift + Dir.: §fVer ranking /coroa"));
+        }
+        meta.lore(lore);
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+        if (completed) {
+            meta.setEnchantmentGlintOverride(true);
+        }
+        stack.setItemMeta(meta);
+        return stack;
+    }
 
-        private TutorialStep step() { return step; }
-        private void setStep(TutorialStep step) { this.step = step; }
-        private BossBar bossBar() { return bossBar; }
-        private TextDisplay callout() { return callout; }
-        private void setCallout(TextDisplay callout) { this.callout = callout; }
+    private ItemStack progressBadge(int done, int total, boolean master, boolean muted) {
+        ItemStack stack = new ItemStack(master ? Material.NETHER_STAR : Material.COMPASS);
+        ItemMeta meta = stack.getItemMeta();
+        meta.displayName(Component.text(master ? "§6✦ Mestre da Clareira" : "§a✦ Sua Jornada no Nemeton"));
+        meta.lore(List.of(
+                Component.text("§7Marcos orgânicos: §f" + done + "/" + total),
+                Component.text("§7Dicas no survival: " + (muted ? "§eSilenciadas" : "§aAtivas")),
+                Component.empty(),
+                Component.text("§7Escolha qualquer capítulo ao lado"),
+                Component.text("§7para ver um §aDiorama 3D §7ou abrir o sistema.")
+        ));
+        if (master) meta.setEnchantmentGlintOverride(true);
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    private ItemStack muteButton(boolean muted) {
+        return simpleButton(
+                muted ? Material.GRAY_DYE : Material.BELL,
+                muted ? "§e🔕 Dicas Silenciadas" : "§a🔔 Dicas Orgânicas: Ativas",
+                List.of(muted ? "§7Clique para reativar dicas no survival."
+                        : "§7Clique para silenciar dicas automáticas.")
+        );
+    }
+
+    private ItemStack simpleButton(Material material, String name, List<String> lines) {
+        ItemStack stack = new ItemStack(material);
+        ItemMeta meta = stack.getItemMeta();
+        meta.displayName(Component.text(name));
+        meta.lore(lines.stream().map(Component::text).toList());
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    private ItemStack panelGlass() {
+        ItemStack pane = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+        ItemMeta meta = pane.getItemMeta();
+        meta.displayName(Component.text(" "));
+        pane.setItemMeta(meta);
+        return pane;
+    }
+
+    private static final class ChapterMenuHolder implements InventoryHolder {
+        @Override
+        public Inventory getInventory() {
+            return Bukkit.createInventory(this, TutorialChapter.GUI_SIZE);
+        }
     }
 }
