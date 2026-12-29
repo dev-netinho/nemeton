@@ -13,8 +13,8 @@ Especificação oficial do redesign completo do sistema de onboarding in-game do
   2. **Paz no Santuário (`4–8.5s`):** espiral panorâmica externa revelando a Árvore Ancestral inteira, a muralha octogonal e as 5 casinhas.
   3. **Guerra nos Clãs · 4 Bosses (`8.5–13s`):** passagem sobre o Portão Norte mirando as planícies do mundo aberto com pulso dourado e trovão suave.
   4. **Pouso no Spawn (`13–15s`):** desce até o ponto de chegada olhando o Coração Cristalino e devolve controle total.
-- **Crossplay:** Java/Horizon usam trajetória Catmull-Rom a 20 TPS (sem `setSpectatorTarget`); Bedrock usa 4 enquadramentos panorâmicos limpos com fade de `Title` (zero stutter no Geyser).
-- **Cancelamento & Fail-Safe:** `Shift` (`PlayerInputEvent#isSneak`) ou `/tutorial pular` sai instantaneamente; estado salvo em `PDC` (`tutorial_cinematic_return`) garante restauração para `SURVIVAL` mesmo em quit, kick, mudança de mundo, shutdown ou crash.
+- **Crossplay & Fluidez:** Java/Horizon usam rig de câmera `ItemDisplay` invisível per-player com `setTeleportDuration(3)` + `player.setSpectatorTarget(rig)` (interpolação nativa de posição e rotação na GPU do cliente a 1200+ FPS, passo a cada 2 ticks, sem `ClientboundPlayerPositionPacket` por tick e sem salto de `yaw` em `±180°`); Bedrock usa 4 enquadramentos panorâmicos limpos com fade de `Title` (zero stutter no Geyser). Títulos curtos (`<= 14` chars) e subtítulos (`<= 34` chars) garantem zero corte horizontal em qualquer GUI Scale.
+- **Cancelamento & Fail-Safe:** `Shift` (`PlayerStopSpectatingEntityEvent` + `PlayerInputEvent#isSneak`) ou `/tutorial pular` sai instantaneamente e remove o rig; estado salvo em `PDC` (`tutorial_cinematic_return`) garante restauração para `SURVIVAL` mesmo em quit, kick, mudança de mundo, shutdown ou crash.
 
 ### Pilar 2 — Marcos Orgânicos Silenciosos no Survival (`JourneyMilestone`)
 - Tela limpa (sem `BossBar` fixa). Cada marco dispara 1× com **Toast nativo** (`nemeton:tutorial/*`), som/partículas e 1 linha cirúrgica (silenciável via `/tutorial silenciar`), sem entregar itens:

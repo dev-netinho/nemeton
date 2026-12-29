@@ -1,5 +1,6 @@
 package dev.nemeton.service;
 
+import com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent;
 import dev.nemeton.config.Settings;
 import dev.nemeton.domain.JourneyMilestone;
 import dev.nemeton.domain.TutorialChapter;
@@ -240,6 +241,17 @@ public final class TutorialService implements Listener, TabExecutor {
     public void onToggleSneak(PlayerToggleSneakEvent event) {
         if (event.isSneaking() && cinematic.isActive(event.getPlayer().getUniqueId())) {
             cinematic.handleSneakInput(event.getPlayer());
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onStopSpectating(PlayerStopSpectatingEntityEvent event) {
+        Player player = event.getPlayer();
+        UUID id = player.getUniqueId();
+        if (!cinematic.isActive(id) || cinematic.isAuthorizedTransition(id)) return;
+        event.setCancelled(true);
+        if (!cinematic.isWithinSkipGrace(id)) {
+            cinematic.handleSneakInput(player);
         }
     }
 

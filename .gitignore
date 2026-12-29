@@ -2,7 +2,7 @@
 .vscode/
 .cache/
 target/
-data/
+/data/
 backups/
 runtime/
 .env

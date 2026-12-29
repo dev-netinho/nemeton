@@ -34,26 +34,29 @@ public final class CinematicPath {
         }
     }
 
+    public static final int MAX_TITLE_LENGTH = 14;
+    public static final int MAX_SUBTITLE_LENGTH = 34;
+
     private static final List<Act> ACTS = List.of(
             new Act(
                     0, 0, 80,
                     "NEMETON",
-                    "Um mapa. Dois contratos.",
+                    "Um mapa · Dois contratos",
                     List.of(
-                            new Vec3(-2.6, 5.4, 13.8),
-                            new Vec3(0.0, 5.8, 12.2),
-                            new Vec3(8.0, 11.2, 15.8),
-                            new Vec3(15.5, 17.0, 22.5)
+                            new Vec3(0.8, 5.4, 13.8),
+                            new Vec3(3.2, 6.2, 12.6),
+                            new Vec3(9.2, 11.4, 16.0),
+                            new Vec3(16.0, 17.2, 22.5)
                     ),
                     new Vec3(0.0, 5.0, 0.0),
                     new Vec3(0.0, 9.0, 0.0),
-                    new Vec3(0.0, 5.6, 12.8),
+                    new Vec3(0.8, 5.6, 12.8),
                     new Vec3(0.0, 5.2, 0.0)
             ),
             new Act(
                     1, 80, 170,
-                    "PAZ NO SANTUÁRIO",
-                    "Base pessoal 100% impenetrável · Enxada bloco a bloco",
+                    "SANTUÁRIO",
+                    "Base pessoal 100% protegida",
                     List.of(
                             new Vec3(24.0, 26.0, 34.0),
                             new Vec3(40.5, 38.0, 15.0),
@@ -67,32 +70,32 @@ public final class CinematicPath {
             ),
             new Act(
                     2, 170, 255,
-                    "GUERRA NOS CLÃS · 4 BOSSES",
-                    "Cerco 24/7, Relíquias Vanilla+ e Economia Física",
+                    "CLÃS & BOSSES",
+                    "Cerco 24/7 · Relíquias · Mercado",
                     List.of(
                             new Vec3(9.0, 24.5, -33.0),
-                            new Vec3(0.0, 18.0, -29.0),
-                            new Vec3(0.0, 15.0, -36.5),
-                            new Vec3(0.0, 14.0, -44.0)
+                            new Vec3(2.4, 18.0, -29.0),
+                            new Vec3(0.8, 15.0, -36.5),
+                            new Vec3(0.4, 14.0, -44.0)
                     ),
                     new Vec3(0.0, 9.5, -85.0),
                     new Vec3(0.0, 8.5, -120.0),
-                    new Vec3(0.0, 15.5, -35.0),
+                    new Vec3(0.6, 15.5, -35.0),
                     new Vec3(0.0, 9.0, -110.0)
             ),
             new Act(
                     3, 255, TOTAL_TICKS,
-                    "SUA JORNADA COMEÇA",
-                    "Atravesse os portões ou abra /tutorial quando quiser",
+                    "SUA JORNADA",
+                    "Explore ou abra /tutorial",
                     List.of(
-                            new Vec3(0.0, 7.6, 24.5),
-                            new Vec3(0.0, 4.2, 20.5),
-                            new Vec3(0.0, 2.0, 17.6),
-                            new Vec3(0.0, 1.0, 16.0)
+                            new Vec3(0.4, 7.6, 24.5),
+                            new Vec3(0.3, 4.2, 20.5),
+                            new Vec3(0.2, 2.0, 17.6),
+                            new Vec3(0.1, 1.0, 16.0)
                     ),
                     new Vec3(0.0, 6.2, 0.0),
                     new Vec3(0.0, 4.8, 0.0),
-                    new Vec3(0.0, 3.2, 19.5),
+                    new Vec3(0.4, 3.2, 19.5),
                     new Vec3(0.0, 5.2, 0.0)
             )
     );

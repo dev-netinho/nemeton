@@ -103,6 +103,26 @@ class TutorialV2Test {
         Map<Long, String> blueprint = LobbyBlueprint.generate();
         assertThat(CinematicPath.acts()).hasSize(4);
 
+        for (CinematicPath.Act act : CinematicPath.acts()) {
+            assertThat(act.title().length())
+                    .as("act %d title length (%s)", act.index(), act.title())
+                    .isLessThanOrEqualTo(CinematicPath.MAX_TITLE_LENGTH);
+            assertThat(act.subtitle().length())
+                    .as("act %d subtitle length (%s)", act.index(), act.subtitle())
+                    .isLessThanOrEqualTo(CinematicPath.MAX_SUBTITLE_LENGTH);
+
+            float previousYaw = Float.NaN;
+            for (int t = act.startTick(); t < act.endTick(); t++) {
+                float yaw = CinematicPath.sampleJava(t).yaw();
+                if (!Float.isNaN(previousYaw)) {
+                    assertThat(Math.abs(yaw - previousYaw))
+                            .as("act %d continuous yaw at tick %d", act.index(), t)
+                            .isLessThan(15.0f);
+                }
+                previousYaw = yaw;
+            }
+        }
+
         for (int tick = 0; tick < CinematicPath.TOTAL_TICKS; tick++) {
             CinematicPath.CameraPose pose = CinematicPath.sampleJava(tick);
             assertFiniteAndClear(pose, blueprint, "java tick " + tick);

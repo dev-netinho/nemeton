@@ -5,25 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Nemeton — Survival Vanilla+ persistente com cross-play entre Minecraft Java (26.3/26.4.1), Bedrock (26.40–26.71) e Horizon. 0$ pay-to-win."
+      content="Nemeton — Survival Vanilla+ persistente com cross-play entre Minecraft Java (26.3/26.4.1), Bedrock (26.40–26.71) e Horizon. 0% pay-to-win, Santuário bloco a bloco, Cerco 24/7, Mercado Físico e 4 Grandes Bosses."
     />
     <meta name="theme-color" content="#0b100e" />
     <link rel="canonical" href="https://nemeton.olua.me/" />
     <link rel="icon" type="image/png" href="assets/plates/brand-emblem.png" />
     <title>Nemeton — Servidor Minecraft Vanilla+ (Java, Bedrock e Horizon)</title>
-    <script type="module" crossorigin src="./assets/index-C2q06cLL.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/three-CYv6mhRn.js">
+    <script type="module" crossorigin src="./assets/index-Cz8h47tJ.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-DAzIc2CX.js">
     <link rel="modulepreload" crossorigin href="./assets/voxels-DTvOHt26.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-DeJyIB02.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-8R_vsFRq.css">
   </head>
   <body>
     <a class="skip-link" href="#mundo">Pular para o conteúdo</a>
 
-    <section class="hero-stage" id="inicio" aria-label="Maquete 3D do Santuário Nemeton">
+    <section class="hero-stage" id="inicio" aria-label="Maquete 3D da Clareira do Nemeton">
       <div class="celestial-backdrop" aria-hidden="true"></div>
 
       <div class="webgl-viewport" id="sanctuary-stage-wrap">
-        <canvas id="sanctuary-canvas" aria-label="Maquete 3D interativa do Santuário do Nemeton"></canvas>
+        <canvas id="sanctuary-canvas" aria-label="Maquete 3D interativa da Clareira do Nemeton"></canvas>
         <svg class="tether-layer" id="tether-layer" aria-hidden="true">
           <path id="tether-java" class="tether-line tether-line--java" d="" />
           <rect id="dot-java" class="tether-dot tether-dot--java" x="0" y="0" width="7" height="7" />
@@ -33,7 +33,7 @@
           <rect id="dot-horizon" class="tether-dot tether-dot--horizon" x="0" y="0" width="7" height="7" />
         </svg>
         <div class="webgl-fallback" id="webgl-fallback" hidden>
-          <p>Visualização 3D indisponível neste navegador — todos os endereços, mapa ao vivo e comandos seguem ativos.</p>
+          <p>Visualização 3D indisponível neste navegador — todos os endereços, tutoriais, mapa ao vivo e comandos seguem ativos.</p>
         </div>
       </div>
 
@@ -54,9 +54,9 @@
         <nav class="nav-links" aria-label="Navegação principal">
           <a href="#mundo">O Mundo</a>
           <span class="nav-sep" aria-hidden="true">·</span>
-          <a href="https://mapa-nemeton.olua.me/?world=minecraft_overworld&zoom=5&x=1340&z=1460" target="_blank" rel="noreferrer">Mapa ao Vivo</a>
+          <a href="#tutoriais">Tutoriais</a>
           <span class="nav-sep" aria-hidden="true">·</span>
-          <a href="#moradores">Moradores</a>
+          <a href="https://mapa-nemeton.olua.me/?world=minecraft_overworld&zoom=5&x=1340&z=1460" target="_blank" rel="noreferrer">Mapa ao Vivo</a>
           <span class="nav-sep" aria-hidden="true">·</span>
           <a href="#comandos">Comandos</a>
         </nav>
@@ -76,8 +76,8 @@
           Bedrock 26.40–26.71 e Horizon
         </p>
         <div class="hero-meta-pills" aria-label="Características do servidor">
-          <span class="meta-pill">0$ pay-to-win</span>
-          <span class="meta-pill">12 vagas</span>
+          <span class="meta-pill">0% pay-to-win</span>
+          <span class="meta-pill">Zero moeda virtual</span>
           <span class="meta-pill meta-pill--mono">X 1340 · Y 72 · Z 1460</span>
         </div>
       </div>
@@ -184,46 +184,66 @@
         </button>
       </div>
 
-      <article class="resident-spotlight" id="resident-spotlight" hidden aria-live="polite">
+      <article class="tutorial-spotlight" id="tutorial-spotlight" hidden aria-live="polite">
         <div class="spotlight-head">
-          <img id="spotlight-portrait" src="assets/npcs/eira-head.png" alt="" width="38" height="38" />
+          <span class="spotlight-badge" id="spotlight-num">01</span>
           <div class="spotlight-title">
-            <strong id="spotlight-name">Eira</strong>
-            <span id="spotlight-role">Guia do Nemeton</span>
+            <strong id="spotlight-name">Chegada, Vínculo & /tutorial</strong>
+            <span id="spotlight-role">Voo cinematográfico, Dioramas 3D e marcos</span>
           </div>
           <button type="button" class="spotlight-close" id="spotlight-close" aria-label="Voltar para a visão geral da Clareira">
-            <span>Clareira inteira</span>
+            <span>Clareira</span>
             <svg class="icon-inline" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
             </svg>
           </button>
         </div>
-        <blockquote class="spotlight-quote" id="spotlight-quote"></blockquote>
-        <p class="spotlight-tip" id="spotlight-tip"></p>
-        <div class="spotlight-commands" id="spotlight-commands"></div>
+        <p class="spotlight-summary" id="spotlight-summary"></p>
+        <ol class="spotlight-steps" id="spotlight-steps"></ol>
+        <div class="spotlight-foot">
+          <div class="spotlight-commands" id="spotlight-commands"></div>
+          <a class="spotlight-more" href="#tutoriais" id="spotlight-more">Guia completo</a>
+        </div>
       </article>
 
-      <div class="resident-bar-wrap">
-        <div class="resident-bar" role="tablist" aria-label="Inspecionar moradores no Santuário 3D">
-          <button class="resident-pill" type="button" role="tab" aria-selected="false" data-resident-focus="eira">
-            <img src="assets/npcs/eira-head.png" alt="" width="22" height="22" />
-            <span><strong>Eira</strong> · Guia</span>
+      <div class="tutorial-bar-wrap">
+        <div class="tutorial-bar" role="tablist" aria-label="Explorar tutoriais na Clareira 3D">
+          <button class="tutorial-pill" type="button" role="tab" aria-selected="false" data-tutorial-focus="despertar">
+            <svg class="tutorial-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2 10 6l4 2-4 2-2 4-2-4-4-2 4-2 2-4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span><strong>01</strong> Primeiros Passos</span>
           </button>
-          <button class="resident-pill" type="button" role="tab" aria-selected="false" data-resident-focus="mara">
-            <img src="assets/npcs/mara-head.png" alt="" width="22" height="22" />
-            <span><strong>Mara</strong> · Trocas</span>
+          <button class="tutorial-pill" type="button" role="tab" aria-selected="false" data-tutorial-focus="santuario">
+            <svg class="tutorial-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2 13 4v4c0 3.1-2.1 5.1-5 6-2.9-.9-5-2.9-5-6V4l5-2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span><strong>02</strong> Santuário</span>
           </button>
-          <button class="resident-pill" type="button" role="tab" aria-selected="false" data-resident-focus="borin">
-            <img src="assets/npcs/borin-head.png" alt="" width="22" height="22" />
-            <span><strong>Borin</strong> · Clãs</span>
+          <button class="tutorial-pill" type="button" role="tab" aria-selected="false" data-tutorial-focus="mercado">
+            <svg class="tutorial-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2 13 6l-5 8-5-8 5-4Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span><strong>03</strong> Mercado</span>
           </button>
-          <button class="resident-pill" type="button" role="tab" aria-selected="false" data-resident-focus="tarin">
-            <img src="assets/npcs/tarin-head.png" alt="" width="22" height="22" />
-            <span><strong>Tarin</strong> · Exploração</span>
+          <button class="tutorial-pill" type="button" role="tab" aria-selected="false" data-tutorial-focus="cerco">
+            <svg class="tutorial-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="3" y="4" width="10" height="9" rx="1" stroke="currentColor" stroke-width="1.4" />
+              <path d="M3 8.5h10M8 2v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+            <span><strong>04</strong> Cerco 24/7</span>
           </button>
-          <button class="resident-pill" type="button" role="tab" aria-selected="false" data-resident-focus="nara">
-            <img src="assets/npcs/nara-head.png" alt="" width="22" height="22" />
-            <span><strong>Nara</strong> · Nemeton+</span>
+          <button class="tutorial-pill" type="button" role="tab" aria-selected="false" data-tutorial-focus="bosses">
+            <svg class="tutorial-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2v12M5 3v3a3 3 0 0 0 6 0V3M6 12h4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span><strong>05</strong> 4 Bosses</span>
+          </button>
+          <button class="tutorial-pill" type="button" role="tab" aria-selected="false" data-tutorial-focus="coroa">
+            <svg class="tutorial-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2.5 12V5l3.2 2.8L8 3.5l2.3 4.3L13.5 5v7h-11Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+            </svg>
+            <span><strong>06</strong> Coroa & 0% P2W</span>
           </button>
         </div>
       </div>
@@ -236,22 +256,27 @@
         <div class="container">
           <div class="bilateral-grid">
             <article class="path-chamber path-chamber--peace reveal-item">
-              <h2 id="mundo-heading"><span class="chamber-num">01</span> SANTUÁRIO <span class="chamber-sub">· Caminho da Paz</span></h2>
+              <h2 id="mundo-heading"><span class="chamber-num">01</span> SANTUÁRIO <span class="chamber-sub">· Paz Absoluta</span></h2>
               <p class="chamber-lead">
-                Zonas seguras de convivência e construção permanente. Proteja até <strong>4 chunks conectados</strong>
-                contra invasão, roubo ou grife e decida exatamente quem recebe a chave para construir junto.
+                Sua base pessoal com <strong>entrada bloqueada (<code>ENTRY=DENY</code>)</strong>. Demarque bloco a
+                bloco até <strong>1.024 blocos² conectados</strong> com a <strong>Enxada de Demarcação</strong> e
+                visualize o perímetro real em poeira leve.
               </p>
               <ul class="chamber-facts">
-                <li>Construção segura e persistente sem reset artificial</li>
-                <li>Convite e revogação instantânea de pessoas de confiança</li>
-                <li>Lápide automática no último ponto de morte via <code>/lapide</code></li>
+                <li>Sem PvP, sem TNT/explosões e bloqueio físico para quem não está confiado</li>
+                <li>Seleção livre bloco a bloco (mín. 5×5) sem ficar preso a chunks rígidos</li>
+                <li>Lápide privada protegida no ponto de morte via <code>/lapide</code></li>
               </ul>
               <div class="chamber-commands">
                 <button type="button" class="inline-cmd" data-copy="/santuario marcar">
                   <code>/santuario marcar</code>
                   <span>copiar</span>
                 </button>
-                <button type="button" class="inline-cmd" data-copy="/santuario confiar <jogador>">
+                <button type="button" class="inline-cmd" data-copy="/santuario borda">
+                  <code>/santuario borda</code>
+                  <span>copiar</span>
+                </button>
+                <button type="button" class="inline-cmd" data-copy="/santuario confiar <nick>">
                   <code>/santuario confiar</code>
                   <span>copiar</span>
                 </button>
@@ -259,23 +284,28 @@
             </article>
 
             <article class="path-chamber path-chamber--risk reveal-item">
-              <h2><span class="chamber-num">02</span> CLÃS <span class="chamber-sub">· Caminho do Risco</span></h2>
+              <h2><span class="chamber-num">02</span> CLÃS <span class="chamber-sub">· Cerco 24/7 & Coroa</span></h2>
               <p class="chamber-lead">
-                Territórios disputados com diplomacia e regras claras. Reivindique <strong>claims conectados</strong> e
-                participe de <strong>raids com hora marcada</strong> e restauração automática da arena.
+                Guerra real com risco permanente. Demarque até <strong>12.800 blocos²</strong> com <strong>PvP aberto
+                24/7</strong>, defenda o Cofre e os <strong>4 Troféus físicos de Boss</strong> e dispute a
+                <strong>Coroa da Clareira</strong> todo mês.
               </p>
               <ul class="chamber-facts">
-                <li>Conflitos agendados com regras claras — nunca grife sem aviso</li>
-                <li>Restauração automática de blocos após o encerramento da raid</li>
-                <li>Economia 100% entre jogadores via escambo seguro <code>/troca</code></li>
+                <li><strong>Carga de Cerco</strong> dispara DM urgente no Discord → 3m preparo → 30m cerco TNT</li>
+                <li>Obsidiana quebra com <strong>5 TNTs</strong> (Crying Obsidian / Anchor = 6) sem vaporizar baús</li>
+                <li>Saque de baús, 50% do Cofre e roubo físico de Troféus → 12h de escudo</li>
               </ul>
               <div class="chamber-commands">
                 <button type="button" class="inline-cmd" data-copy="/clan criar <nome> <tag>">
                   <code>/clan criar</code>
                   <span>copiar</span>
                 </button>
-                <button type="button" class="inline-cmd" data-copy="/raid declarar">
-                  <code>/raid declarar</code>
+                <button type="button" class="inline-cmd" data-copy="/cerco ajuda">
+                  <code>/cerco ajuda</code>
+                  <span>copiar</span>
+                </button>
+                <button type="button" class="inline-cmd" data-copy="/coroa">
+                  <code>/coroa</code>
                   <span>copiar</span>
                 </button>
               </div>
@@ -289,7 +319,7 @@
                 <code>nemeton.olua.me</code>
                 <span>COPIAR</span>
               </button>
-              <p>Acesso protegido por <code>/register</code> e <code>/login</code> via AuthMe.</p>
+              <p>Protegido por <code>/register</code>, <code>/login</code> e vínculo obrigatório via DM no Discord.</p>
             </div>
 
             <div class="rail-cell">
@@ -298,7 +328,7 @@
                 <code>b.nemeton.olua.me:59460</code>
                 <span>COPIAR</span>
               </button>
-              <p>Login automático sem senha via Floodgate/FloodPass e menus nativos.</p>
+              <p>Login automático sem senha via Floodgate/FloodPass e formulários nativos em <code>/tutorial</code> e <code>/mercado</code>.</p>
             </div>
 
             <div class="rail-cell">
@@ -307,7 +337,70 @@
                 <code>nemeton.olua.me</code>
                 <span>COPIAR</span>
               </button>
-              <p>Conecta no mesmo mundo persistente com <code>/register</code> e <code>/login</code>.</p>
+              <p>Mesmo mundo persistente com <code>/register</code>, <code>/login</code>, GUIs compactas e Dioramas 3D.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tutorials-hub-section" id="tutoriais" aria-labelledby="tutoriais-heading">
+        <div class="container">
+          <div class="section-header reveal-item">
+            <h2 id="tutoriais-heading">Tutoriais da Jornada do Nemeton</h2>
+            <p>
+              Todos os 6 sistemas do servidor explicados passo a passo — os mesmos capítulos que você pode assistir em
+              <strong>Dioramas 3D animados</strong> dentro do jogo usando <code>/tutorial</code> (ou <code>/jornada</code>).
+            </p>
+          </div>
+
+          <div class="tutorial-console observatory-frame reveal-item">
+            <div class="tutorial-tabs" role="tablist" aria-label="Capítulos dos tutoriais" id="tutorial-tabs"></div>
+
+            <div class="tutorial-panel" id="tutorial-panel" role="tabpanel" aria-live="polite">
+              <div class="tutorial-panel-head">
+                <div class="tutorial-panel-title-group">
+                  <span class="tutorial-num-chip" id="panel-num">01</span>
+                  <div>
+                    <h3 id="panel-title">Chegada, Vínculo & /tutorial</h3>
+                    <span class="tutorial-panel-sub" id="panel-subtitle"></span>
+                  </div>
+                </div>
+                <div class="tutorial-panel-actions">
+                  <button type="button" class="demo-copy-btn" id="panel-demo-cmd" data-copy="/tutorial intro">
+                    <code id="panel-demo-text">/tutorial intro</code>
+                    <span>COPIAR DEMO</span>
+                  </button>
+                  <button type="button" class="inspect-3d-btn" id="panel-inspect-3d">
+                    <svg class="icon-orbit" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+                      <path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="1.1" opacity="0.55" />
+                      <rect x="8.2" y="8.2" width="3.6" height="3.6" fill="currentColor" />
+                    </svg>
+                    <span>Ver na Clareira 3D</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="tutorial-summary" id="panel-summary"></p>
+
+              <div class="tutorial-body-grid">
+                <div class="tutorial-steps-col">
+                  <h4 class="tutorial-col-title">Passo a passo</h4>
+                  <ol class="tutorial-steps-list" id="panel-steps"></ol>
+                </div>
+
+                <div class="tutorial-specs-col">
+                  <h4 class="tutorial-col-title">Regras & números exatos</h4>
+                  <dl class="tutorial-facts-grid" id="panel-facts"></dl>
+
+                  <div class="tutorial-extra" id="panel-extra" hidden></div>
+
+                  <div class="tutorial-commands-wrap">
+                    <span class="tutorial-commands-label">Comandos deste capítulo</span>
+                    <div class="tutorial-commands" id="panel-commands"></div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -335,14 +428,14 @@
             <div class="observatory-copy">
               <h2 id="mapa-heading">Mapa ao Vivo da Clareira</h2>
               <p>
-                Explore o mundo em tempo real no <code>squaremap</code> centralizado direto no Santuário
-                (<code>sunflower_plains</code>, zona segura). Acompanhe estradas, fronteiras de clãs e biomas antes
-                mesmo de abrir o portão.
+                Explore o mundo em tempo real no <code>squaremap</code> centralizado direto no spawn seguro
+                (<code>sunflower_plains</code>). Planeje onde fincar seu Santuário bloco a bloco, encontre biomas
+                para rituais de Boss e acompanhe fronteiras de Clãs antes de abrir o portão.
               </p>
               <div class="observatory-specs">
                 <span class="spec-chip">SPAWN · X 1340 · Y 72 · Z 1460</span>
-                <span class="spec-chip">12 vagas simultâneas</span>
-                <span class="spec-chip">0$ pay-to-win · NemetonCore</span>
+                <span class="spec-chip">0% pay-to-win</span>
+                <span class="spec-chip">Zero moeda virtual · NemetonCore</span>
               </div>
             </div>
 
@@ -369,75 +462,13 @@
         </div>
       </section>
 
-      <section class="residents-archive-section" id="moradores" aria-labelledby="moradores-heading">
-        <div class="container">
-          <div class="section-header reveal-item">
-            <h2 id="moradores-heading">Os Moradores da Clareira</h2>
-            <p>
-              Cada NPC vive na própria casinha dentro do Santuário e aponta um sistema do servidor. Selecione um morador
-              para ler sua orientação ou abra o zoom direto na casinha dele no diorama 3D.
-            </p>
-          </div>
-
-          <div class="archive-console observatory-frame reveal-item">
-            <div class="archive-tabs" role="tablist" aria-label="Moradores do Nemeton">
-              <button class="archive-tab is-active" type="button" role="tab" aria-selected="true" data-archive-resident="eira">
-                <img src="assets/npcs/eira-head.png" alt="" width="28" height="28" />
-                <span><strong>Eira</strong><small>Guia</small></span>
-              </button>
-              <button class="archive-tab" type="button" role="tab" aria-selected="false" data-archive-resident="mara">
-                <img src="assets/npcs/mara-head.png" alt="" width="28" height="28" />
-                <span><strong>Mara</strong><small>Trocas</small></span>
-              </button>
-              <button class="archive-tab" type="button" role="tab" aria-selected="false" data-archive-resident="borin">
-                <img src="assets/npcs/borin-head.png" alt="" width="28" height="28" />
-                <span><strong>Borin</strong><small>Clãs</small></span>
-              </button>
-              <button class="archive-tab" type="button" role="tab" aria-selected="false" data-archive-resident="tarin">
-                <img src="assets/npcs/tarin-head.png" alt="" width="28" height="28" />
-                <span><strong>Tarin</strong><small>Exploração</small></span>
-              </button>
-              <button class="archive-tab" type="button" role="tab" aria-selected="false" data-archive-resident="nara">
-                <img src="assets/npcs/nara-head.png" alt="" width="28" height="28" />
-                <span><strong>Nara</strong><small>Nemeton+</small></span>
-              </button>
-            </div>
-
-            <div class="archive-panel" id="archive-panel" role="tabpanel" aria-live="polite">
-              <div class="archive-portrait-frame">
-                <img id="archive-avatar" src="assets/npcs/eira.png" alt="Eira, Guia do Nemeton" width="60" height="120" />
-              </div>
-              <div class="archive-body">
-                <div class="archive-title-row">
-                  <div>
-                    <h3 id="archive-name">Eira</h3>
-                    <span class="archive-role" id="archive-role">Guia do Nemeton</span>
-                  </div>
-                  <button type="button" class="inspect-3d-btn" id="archive-inspect-3d">
-                    <svg class="icon-orbit" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                      <ellipse cx="10" cy="10" rx="7.5" ry="3.2" stroke="currentColor" stroke-width="1.3" />
-                      <ellipse cx="10" cy="10" rx="3.2" ry="7.5" stroke="currentColor" stroke-width="1.3" />
-                      <circle cx="10" cy="10" r="1.4" fill="currentColor" />
-                    </svg>
-                    <span>Ver casinha no 3D</span>
-                  </button>
-                </div>
-                <blockquote class="archive-quote" id="archive-quote"></blockquote>
-                <p class="archive-tip" id="archive-tip"></p>
-                <div class="archive-commands" id="archive-commands"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section class="commands-book-section" id="comandos" aria-labelledby="comandos-heading">
         <div class="container">
           <div class="section-header reveal-item">
             <h2 id="comandos-heading">Livro de Comandos</h2>
             <p>
-              Todos os comandos essenciais do <code>NemetonCore</code> em linguagem direta. Clique em qualquer linha
-              para copiar pronto para o chat do jogo.
+              Referência completa do <code>NemetonCore</code> organizada por sistema. Clique em qualquer linha para
+              copiar o comando pronto para o chat do Minecraft ou Discord.
             </p>
           </div>
 
@@ -454,8 +485,9 @@
             <div class="closing-copy">
               <h2 id="closing-heading">A Clareira Espera no Portão</h2>
               <p>
-                Entre no Discord para vincular sua conta, acompanhar eventos de boss e combinar expedições com a
-                comunidade — sem loja paga, sem vantagens compradas.
+                Entre no Discord para concluir o vínculo obrigatório (código de 4 dígitos por DM), receber alarmes
+                urgentes de Cerco 24/7, acompanhar os 4 Grandes Bosses, Supply Drops diários e o placar mensal de
+                <code>/coroa</code>.
               </p>
             </div>
             <div class="closing-actions">

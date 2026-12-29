@@ -1,10 +1,12 @@
 import "./styles/main.css";
 import {
+  BOSS_HIGHLIGHTS,
   COMMAND_GROUPS,
   EDITIONS,
-  RESIDENTS,
+  SIEGE_PHASES,
+  TUTORIALS,
   type EditionId,
-  type ResidentId,
+  type TutorialId,
 } from "./data/nemeton";
 import { SanctuaryScene, type AnchorScreenCoords } from "./scene/SanctuaryScene";
 
@@ -212,6 +214,71 @@ function initCommandBook(): void {
   selectGroup(activeGroupId);
 }
 
+function renderTutorialExtra(container: HTMLElement, id: TutorialId): void {
+  if (id === "cerco") {
+    container.hidden = false;
+    const heading = document.createElement("div");
+    heading.className = "extra-heading";
+    heading.textContent = "Linha do tempo do Cerco 24/7";
+
+    const rail = document.createElement("div");
+    rail.className = "siege-timeline";
+    for (const phase of SIEGE_PHASES) {
+      const node = document.createElement("div");
+      node.className = "siege-phase";
+      const num = document.createElement("span");
+      num.className = "siege-phase-step";
+      num.textContent = phase.step;
+      const title = document.createElement("strong");
+      title.textContent = phase.title;
+      const detail = document.createElement("p");
+      detail.textContent = phase.detail;
+      node.append(num, title, detail);
+      rail.append(node);
+    }
+    container.replaceChildren(heading, rail);
+    return;
+  }
+
+  if (id === "bosses") {
+    container.hidden = false;
+    const heading = document.createElement("div");
+    heading.className = "extra-heading";
+    heading.textContent = "Os 4 Grandes Bosses, Relíquias e Rituais";
+
+    const grid = document.createElement("div");
+    grid.className = "boss-matrix";
+    for (const boss of BOSS_HIGHLIGHTS) {
+      const row = document.createElement("div");
+      row.className = "boss-row";
+      row.style.setProperty("--boss-accent", boss.accentHex);
+
+      const head = document.createElement("div");
+      head.className = "boss-row-head";
+      const dot = document.createElement("span");
+      dot.className = "boss-dot";
+      const name = document.createElement("strong");
+      name.textContent = boss.name;
+      const relic = document.createElement("span");
+      relic.className = "boss-relic";
+      relic.textContent = boss.relic;
+      head.append(dot, name, relic);
+
+      const meta = document.createElement("div");
+      meta.className = "boss-meta";
+      meta.textContent = `${boss.drop} · ${boss.ritual}`;
+
+      row.append(head, meta);
+      grid.append(row);
+    }
+    container.replaceChildren(heading, grid);
+    return;
+  }
+
+  container.hidden = true;
+  container.replaceChildren();
+}
+
 function bootstrap(): void {
   initScrollReveals();
   initCopyFeedback();
@@ -225,15 +292,15 @@ function bootstrap(): void {
   const dragHintText = document.getElementById("drag-hint-text");
 
   let scene: SanctuaryScene | null = null;
-  let activeResidentFocus: ResidentId | null = null;
-  let activeArchiveResident: ResidentId = "eira";
+  let activeTutorialFocus: TutorialId | null = null;
+  let activePanelTutorial: TutorialId = "despertar";
   let cameraDirty = false;
 
   const syncCameraButton = (): void => {
-    const showReset = activeResidentFocus !== null || cameraDirty;
+    const showReset = activeTutorialFocus !== null || cameraDirty;
     resetBtn?.classList.toggle("is-dirty", showReset);
     if (dragHintText) {
-      if (activeResidentFocus !== null) {
+      if (activeTutorialFocus !== null) {
         dragHintText.textContent = "Voltar à Clareira";
       } else if (cameraDirty) {
         dragHintText.textContent = "Centralizar 3D";
@@ -325,42 +392,99 @@ function bootstrap(): void {
     row.addEventListener("mouseleave", () => setEditionHover(null));
   });
 
-  const archiveAvatar = document.getElementById("archive-avatar");
-  const archiveName = document.getElementById("archive-name");
-  const archiveRole = document.getElementById("archive-role");
-  const archiveQuote = document.getElementById("archive-quote");
-  const archiveTip = document.getElementById("archive-tip");
-  const archiveCommands = document.getElementById("archive-commands");
+  const tutorialTabsRoot = document.getElementById("tutorial-tabs");
+  const panelNum = document.getElementById("panel-num");
+  const panelTitle = document.getElementById("panel-title");
+  const panelSubtitle = document.getElementById("panel-subtitle");
+  const panelSummary = document.getElementById("panel-summary");
+  const panelDemoBtn = document.getElementById("panel-demo-cmd");
+  const panelDemoText = document.getElementById("panel-demo-text");
+  const panelSteps = document.getElementById("panel-steps");
+  const panelFacts = document.getElementById("panel-facts");
+  const panelExtra = document.getElementById("panel-extra");
+  const panelCommands = document.getElementById("panel-commands");
+  const panelRoot = document.getElementById("tutorial-panel");
 
-  const renderArchiveResident = (id: ResidentId): void => {
-    const spec = RESIDENTS.find((r) => r.id === id);
+  const renderTutorialPanel = (id: TutorialId): void => {
+    const spec = TUTORIALS.find((t) => t.id === id);
     if (!spec) {
       return;
     }
-    activeArchiveResident = id;
-    document.querySelectorAll<HTMLButtonElement>("[data-archive-resident]").forEach((tab) => {
-      const active = tab.dataset.archiveResident === id;
+    activePanelTutorial = id;
+    if (panelRoot) {
+      panelRoot.style.setProperty("--chapter-accent", spec.accentHex);
+    }
+
+    tutorialTabsRoot?.querySelectorAll<HTMLButtonElement>(".tutorial-tab").forEach((tab) => {
+      const active = tab.dataset.tutorialTab === id;
       tab.classList.toggle("is-active", active);
       tab.setAttribute("aria-selected", active ? "true" : "false");
     });
-    if (archiveAvatar instanceof HTMLImageElement) {
-      archiveAvatar.src = spec.fullSprite;
-      archiveAvatar.alt = `${spec.name}, ${spec.role}`;
+
+    if (panelNum) {
+      panelNum.textContent = spec.num;
     }
-    if (archiveName) {
-      archiveName.textContent = spec.name;
+    if (panelTitle) {
+      panelTitle.textContent = spec.title;
     }
-    if (archiveRole) {
-      archiveRole.textContent = spec.role;
+    if (panelSubtitle) {
+      panelSubtitle.textContent = spec.subtitle;
     }
-    if (archiveQuote) {
-      archiveQuote.textContent = spec.quote;
+    if (panelSummary) {
+      panelSummary.textContent = spec.summary;
     }
-    if (archiveTip) {
-      archiveTip.textContent = spec.tip;
+    if (panelDemoBtn) {
+      panelDemoBtn.dataset.copy = spec.inGameDemo;
     }
-    if (archiveCommands) {
-      archiveCommands.replaceChildren(
+    if (panelDemoText) {
+      panelDemoText.textContent = spec.inGameDemo;
+    }
+
+    if (panelSteps) {
+      panelSteps.replaceChildren(
+        ...spec.steps.map((step, idx) => {
+          const li = document.createElement("li");
+          li.className = "tutorial-step-item";
+
+          const indexBadge = document.createElement("span");
+          indexBadge.className = "step-index";
+          indexBadge.textContent = String(idx + 1).padStart(2, "0");
+
+          const body = document.createElement("div");
+          body.className = "step-body";
+          const strong = document.createElement("strong");
+          strong.textContent = step.title;
+          const p = document.createElement("p");
+          p.textContent = step.detail;
+          body.append(strong, p);
+
+          li.append(indexBadge, body);
+          return li;
+        }),
+      );
+    }
+
+    if (panelFacts) {
+      panelFacts.replaceChildren(
+        ...spec.facts.map((fact) => {
+          const cell = document.createElement("div");
+          cell.className = "fact-cell";
+          const dt = document.createElement("dt");
+          dt.textContent = fact.label;
+          const dd = document.createElement("dd");
+          dd.textContent = fact.value;
+          cell.append(dt, dd);
+          return cell;
+        }),
+      );
+    }
+
+    if (panelExtra) {
+      renderTutorialExtra(panelExtra, id);
+    }
+
+    if (panelCommands) {
+      panelCommands.replaceChildren(
         ...spec.commands.map((cmd) => {
           const btn = document.createElement("button");
           btn.type = "button";
@@ -377,23 +501,61 @@ function bootstrap(): void {
     }
   };
 
-  const spotlight = document.getElementById("resident-spotlight");
-  const spotlightPortrait = document.getElementById("spotlight-portrait");
+  if (tutorialTabsRoot) {
+    const buttons = TUTORIALS.map((chapter) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tutorial-tab";
+      btn.role = "tab";
+      btn.dataset.tutorialTab = chapter.id;
+      btn.style.setProperty("--tab-accent", chapter.accentHex);
+
+      const num = document.createElement("span");
+      num.className = "tutorial-tab-num";
+      num.textContent = chapter.num;
+
+      const label = document.createElement("strong");
+      label.textContent = chapter.shortLabel;
+
+      btn.append(num, label);
+      btn.addEventListener("click", () => renderTutorialPanel(chapter.id));
+      btn.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+          return;
+        }
+        const idx = TUTORIALS.findIndex((t) => t.id === chapter.id);
+        const delta = event.key === "ArrowRight" ? 1 : -1;
+        const next = TUTORIALS[(idx + delta + TUTORIALS.length) % TUTORIALS.length];
+        if (!next) {
+          return;
+        }
+        event.preventDefault();
+        renderTutorialPanel(next.id);
+        tutorialTabsRoot.querySelector<HTMLButtonElement>(`[data-tutorial-tab="${next.id}"]`)?.focus();
+      });
+      return btn;
+    });
+    tutorialTabsRoot.replaceChildren(...buttons);
+  }
+
+  const spotlight = document.getElementById("tutorial-spotlight");
+  const spotlightNum = document.getElementById("spotlight-num");
   const spotlightName = document.getElementById("spotlight-name");
   const spotlightRole = document.getElementById("spotlight-role");
-  const spotlightQuote = document.getElementById("spotlight-quote");
-  const spotlightTip = document.getElementById("spotlight-tip");
+  const spotlightSummary = document.getElementById("spotlight-summary");
+  const spotlightSteps = document.getElementById("spotlight-steps");
   const spotlightCommands = document.getElementById("spotlight-commands");
   const spotlightClose = document.getElementById("spotlight-close");
+  const spotlightMore = document.getElementById("spotlight-more");
 
-  const setResidentFocus = (id: ResidentId | null, toggleOff = true): void => {
-    const nextId = toggleOff && activeResidentFocus === id ? null : id;
-    activeResidentFocus = nextId;
-    scene?.focusResident(nextId);
+  const setTutorialFocus = (id: TutorialId | null, toggleOff = true): void => {
+    const nextId = toggleOff && activeTutorialFocus === id ? null : id;
+    activeTutorialFocus = nextId;
+    scene?.focusTutorial(nextId);
     heroStage?.classList.toggle("is-inspecting", nextId !== null);
 
     if (nextId) {
-      renderArchiveResident(nextId);
+      renderTutorialPanel(nextId);
     }
 
     const dimmed = nextId !== null;
@@ -407,8 +569,8 @@ function bootstrap(): void {
       editionCallout.hidden = true;
     }
 
-    document.querySelectorAll<HTMLButtonElement>("[data-resident-focus]").forEach((btn) => {
-      const active = btn.dataset.residentFocus === nextId;
+    document.querySelectorAll<HTMLButtonElement>("[data-tutorial-focus]").forEach((btn) => {
+      const active = btn.dataset.tutorialFocus === nextId;
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
@@ -424,31 +586,40 @@ function bootstrap(): void {
       return;
     }
 
-    const spec = RESIDENTS.find((r) => r.id === nextId);
+    const spec = TUTORIALS.find((t) => t.id === nextId);
     if (!spec) {
       spotlight.hidden = true;
       return;
     }
 
-    if (spotlightPortrait instanceof HTMLImageElement) {
-      spotlightPortrait.src = spec.headPortrait;
-      spotlightPortrait.alt = `${spec.name}, ${spec.role}`;
+    spotlight.style.setProperty("--spotlight-accent", spec.accentHex);
+
+    if (spotlightNum) {
+      spotlightNum.textContent = spec.num;
     }
     if (spotlightName) {
-      spotlightName.textContent = spec.name;
+      spotlightName.textContent = spec.title;
     }
     if (spotlightRole) {
-      spotlightRole.textContent = spec.role;
+      spotlightRole.textContent = spec.subtitle;
     }
-    if (spotlightQuote) {
-      spotlightQuote.textContent = spec.quote;
+    if (spotlightSummary) {
+      spotlightSummary.textContent = spec.summary;
     }
-    if (spotlightTip) {
-      spotlightTip.textContent = spec.tip;
+    if (spotlightSteps) {
+      spotlightSteps.replaceChildren(
+        ...spec.steps.slice(0, 3).map((step) => {
+          const li = document.createElement("li");
+          const strong = document.createElement("strong");
+          strong.textContent = step.title;
+          li.append(strong);
+          return li;
+        }),
+      );
     }
     if (spotlightCommands) {
       spotlightCommands.replaceChildren(
-        ...spec.commands.map((cmd) => {
+        ...spec.commands.slice(0, 3).map((cmd) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "spotlight-cmd-btn";
@@ -461,31 +632,29 @@ function bootstrap(): void {
     spotlight.hidden = false;
   };
 
-  document.querySelectorAll<HTMLButtonElement>("[data-resident-focus]").forEach((btn) => {
-    const id = btn.dataset.residentFocus as ResidentId | undefined;
+  document.querySelectorAll<HTMLButtonElement>("[data-tutorial-focus]").forEach((btn) => {
+    const id = btn.dataset.tutorialFocus as TutorialId | undefined;
     if (!id) {
       return;
     }
-    btn.addEventListener("click", () => setResidentFocus(id));
+    btn.addEventListener("click", () => setTutorialFocus(id));
   });
 
-  document.querySelectorAll<HTMLButtonElement>("[data-archive-resident]").forEach((tab) => {
-    const id = tab.dataset.archiveResident as ResidentId | undefined;
-    if (!id) {
-      return;
-    }
-    tab.addEventListener("click", () => renderArchiveResident(id));
-  });
-
-  document.getElementById("archive-inspect-3d")?.addEventListener("click", () => {
-    setResidentFocus(activeArchiveResident, false);
+  document.getElementById("panel-inspect-3d")?.addEventListener("click", () => {
+    setTutorialFocus(activePanelTutorial, false);
     document.getElementById("inicio")?.scrollIntoView({ behavior: "smooth" });
   });
 
-  spotlightClose?.addEventListener("click", () => setResidentFocus(null));
+  spotlightMore?.addEventListener("click", () => {
+    if (activeTutorialFocus) {
+      renderTutorialPanel(activeTutorialFocus);
+    }
+  });
+
+  spotlightClose?.addEventListener("click", () => setTutorialFocus(null));
   resetBtn?.addEventListener("click", () => {
-    if (activeResidentFocus !== null) {
-      setResidentFocus(null);
+    if (activeTutorialFocus !== null) {
+      setTutorialFocus(null);
     } else {
       scene?.resetView();
     }
@@ -498,12 +667,12 @@ function bootstrap(): void {
   });
 
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && activeResidentFocus !== null) {
-      setResidentFocus(null);
+    if (event.key === "Escape" && activeTutorialFocus !== null) {
+      setTutorialFocus(null);
     }
   });
 
-  renderArchiveResident("eira");
+  renderTutorialPanel("despertar");
 }
 
 bootstrap();

@@ -1,8 +1,15 @@
 import * as THREE from "three";
 
 export const ATLAS_GRID = 8;
-const TILE_SIZE = 16;
-const ATLAS_SIZE = ATLAS_GRID * TILE_SIZE;
+const CORE_PIXELS = 16;
+const PIXEL_SCALE = 2;
+const CORE_SIZE = CORE_PIXELS * PIXEL_SCALE;
+const GUTTER = 16;
+const CELL_SIZE = CORE_SIZE + GUTTER * 2;
+const ATLAS_SIZE = ATLAS_GRID * CELL_SIZE;
+
+export const ATLAS_UV_CELL = 1 / ATLAS_GRID;
+export const ATLAS_UV_INSET = (GUTTER + 0.35) / ATLAS_SIZE;
 
 export const TILE = {
   GRASS_TOP: 0,
@@ -55,14 +62,61 @@ function drawTile(
   tileIndex: number,
   paint: (px: (x: number, y: number, color: string) => void, rand: () => number) => void,
 ): void {
-  const tx = (tileIndex % ATLAS_GRID) * TILE_SIZE;
-  const ty = Math.floor(tileIndex / ATLAS_GRID) * TILE_SIZE;
+  const cellX = (tileIndex % ATLAS_GRID) * CELL_SIZE;
+  const cellY = Math.floor(tileIndex / ATLAS_GRID) * CELL_SIZE;
+  const pixels: string[] = new Array<string>(CORE_PIXELS * CORE_PIXELS).fill("#808080");
   const rand = makeRng(1337 + tileIndex * 7919);
+
   const px = (x: number, y: number, color: string): void => {
-    ctx.fillStyle = color;
-    ctx.fillRect(tx + x, ty + y, 1, 1);
+    if (x < 0 || x >= CORE_PIXELS || y < 0 || y >= CORE_PIXELS) {
+      return;
+    }
+    pixels[y * CORE_PIXELS + x] = color;
   };
   paint(px, rand);
+
+  const colorAt = (x: number, y: number): string => {
+    const cx = Math.max(0, Math.min(CORE_PIXELS - 1, x));
+    const cy = Math.max(0, Math.min(CORE_PIXELS - 1, y));
+    return pixels[cy * CORE_PIXELS + cx] ?? "#808080";
+  };
+
+  for (let y = 0; y < CORE_PIXELS; y += 1) {
+    for (let x = 0; x < CORE_PIXELS; x += 1) {
+      ctx.fillStyle = colorAt(x, y);
+      ctx.fillRect(
+        cellX + GUTTER + x * PIXEL_SCALE,
+        cellY + GUTTER + y * PIXEL_SCALE,
+        PIXEL_SCALE,
+        PIXEL_SCALE,
+      );
+    }
+  }
+
+  for (let x = 0; x < CORE_PIXELS; x += 1) {
+    const gx = cellX + GUTTER + x * PIXEL_SCALE;
+    ctx.fillStyle = colorAt(x, 0);
+    ctx.fillRect(gx, cellY, PIXEL_SCALE, GUTTER);
+    ctx.fillStyle = colorAt(x, CORE_PIXELS - 1);
+    ctx.fillRect(gx, cellY + GUTTER + CORE_SIZE, PIXEL_SCALE, GUTTER);
+  }
+
+  for (let y = 0; y < CORE_PIXELS; y += 1) {
+    const gy = cellY + GUTTER + y * PIXEL_SCALE;
+    ctx.fillStyle = colorAt(0, y);
+    ctx.fillRect(cellX, gy, GUTTER, PIXEL_SCALE);
+    ctx.fillStyle = colorAt(CORE_PIXELS - 1, y);
+    ctx.fillRect(cellX + GUTTER + CORE_SIZE, gy, GUTTER, PIXEL_SCALE);
+  }
+
+  ctx.fillStyle = colorAt(0, 0);
+  ctx.fillRect(cellX, cellY, GUTTER, GUTTER);
+  ctx.fillStyle = colorAt(CORE_PIXELS - 1, 0);
+  ctx.fillRect(cellX + GUTTER + CORE_SIZE, cellY, GUTTER, GUTTER);
+  ctx.fillStyle = colorAt(0, CORE_PIXELS - 1);
+  ctx.fillRect(cellX, cellY + GUTTER + CORE_SIZE, GUTTER, GUTTER);
+  ctx.fillStyle = colorAt(CORE_PIXELS - 1, CORE_PIXELS - 1);
+  ctx.fillRect(cellX + GUTTER + CORE_SIZE, cellY + GUTTER + CORE_SIZE, GUTTER, GUTTER);
 }
 
 function pick<T>(arr: readonly T[], r: number): T {
@@ -81,13 +135,14 @@ function fillNoise(
   }
 }
 
-export function createMinecraftBlockAtlas(): THREE.CanvasTexture {
+export function createMinecraftBlockAtlas(maxAnisotropy = 8): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = ATLAS_SIZE;
   canvas.height = ATLAS_SIZE;
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#808080";
     ctx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
 
@@ -426,8 +481,9 @@ export function createMinecraftBlockAtlas(): THREE.CanvasTexture {
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = Math.max(1, Math.min(16, maxAnisotropy));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
   return texture;

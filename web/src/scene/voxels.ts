@@ -1,6 +1,13 @@
 import * as THREE from "three";
 import { SANCTUARY_VOXELS_B64 } from "../data/sanctuaryVoxelsData";
-import { ATLAS_GRID, createMinecraftBlockAtlas, TILE, type TileIndex } from "./textures";
+import {
+  ATLAS_GRID,
+  ATLAS_UV_CELL,
+  ATLAS_UV_INSET,
+  createMinecraftBlockAtlas,
+  TILE,
+  type TileIndex,
+} from "./textures";
 
 interface BlockVisual {
   readonly bucket: "opaque" | "warm" | "crystal" | "water";
@@ -142,7 +149,7 @@ export interface VoxelsHandle {
   dispose(): void;
 }
 
-export function buildSanctuaryVoxels(): VoxelsHandle {
+export function buildSanctuaryVoxels(maxAnisotropy = 8): VoxelsHandle {
   const bytes = decodeBase64ToBytes(SANCTUARY_VOXELS_B64);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const count = view.getUint32(0, true);
@@ -206,8 +213,8 @@ export function buildSanctuaryVoxels(): VoxelsHandle {
     water: createAccumulator(),
   };
 
-  const tileSpan = 1 / ATLAS_GRID;
-  const pad = 0.0012;
+  const tileSpan = ATLAS_UV_CELL;
+  const pad = ATLAS_UV_INSET;
 
   for (let i = 0; i < count; i += 1) {
     const x = xs[i] ?? 0;
@@ -308,7 +315,7 @@ export function buildSanctuaryVoxels(): VoxelsHandle {
     }
   }
 
-  const atlas = createMinecraftBlockAtlas();
+  const atlas = createMinecraftBlockAtlas(maxAnisotropy);
   const group = new THREE.Group();
   group.name = "SanctuaryVoxels";
   const disposables: Array<{ dispose: () => void }> = [atlas];

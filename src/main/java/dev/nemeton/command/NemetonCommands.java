@@ -207,9 +207,9 @@ public final class NemetonCommands implements TabExecutor {
                         default -> { }
                     }
                 },
-                "✦ Tour Visual (/tutorial)", "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "✨ Apoiador (0% P2W)", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
+                "✦ Jornada (/tutorial)", "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "✨ Apoiador (0% P2W)", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
             player.sendMessage("§6Painel do Nemeton");
-            player.sendMessage("§7Use: §a/tutorial§7 (tour visual), §f/guia§7, §f/mercado§7, §f/coroa§7, §f/apoiador§7, §f/santuario§7, §f/clan§7, §f/cerco§7, §f/mods itens§7, §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
+            player.sendMessage("§7Use: §a/tutorial§7 (Jornada & Dioramas 3D), §f/guia§7, §f/mercado§7, §f/coroa§7, §f/apoiador§7, §f/santuario§7, §f/clan§7, §f/cerco§7, §f/mods itens§7, §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
             return true;
         }
         return true;
