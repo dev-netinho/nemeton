@@ -9,3 +9,10 @@ runtime/
 *.iml
 *.log
 conversa-base.txt
+web/node_modules/
+.impeccable/config.local.json
+.impeccable/review/
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/reference/
+.impeccable/build/

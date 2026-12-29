@@ -14,8 +14,11 @@ Servidor SMP comunitário crossplay **Minecraft Java + Bedrock** hospedado em in
 - **Runtime Docker (`compose.yml`)**:
   - `database` (`mariadb:11.7`)
   - `minecraft` (`itzg/minecraft-server:java25`, `TYPE=PAPER`, `MODRINTH_PROJECTS` + plugins montados de `./runtime/plugins`)
-  - `site` (`nginx` servindo `./site` para `nemeton.olua.me`)
+  - `site` (`nginxinc/nginx-unprivileged:1.27-alpine`, `read_only`, `64M` RAM, servindo `./site` para `nemeton.olua.me`)
   - Conectividade pública de jogo: Playit (TCP Java via SRV `_minecraft._tcp.nemeton.olua.me` e UDP Bedrock via CNAME `b.nemeton.olua.me`), mapa web (`squaremap` em `127.0.0.1:8100`).
+- **Site Público 3D (`web/` → `site/`, `PRODUCT.md`, `DESIGN.md`)**:
+  - Projeto estático **Vite + TypeScript (`strict: true`) + Three.js + WebGL2/GLSL** em `web/`, compilando para arquivos estáticos puros em `site/` (sem Node.js no runtime da VPS).
+  - Geometria voxel face-culled com Per-Vertex Baked AO gerada dos `77.842` blocos reais do `LobbyBlueprint.java` (`35.295` voxels expostos em `web/src/data/sanctuaryVoxelsData.ts`), 3 anéis armilares de latão PBR (`Java`, `Bedrock`, `Horizon`), feixe GLSL ciano→ametista, 5 moradores 3D clicáveis com câmera fly-to e fontes auto-hospedadas (`Wittgenstein`, `Hanken Grotesk`, `JetBrains Mono`) em `site/fonts/`.
 - **Conteúdo e Packs (`scripts/`, `resourcepacks/`, `ops/`)**:
   - `scripts/fetch-content.sh`: baixa e valida por SHA-256 o datapack `Vanilla+ Structures` e `Citizens.jar`.
   - `scripts/build-resource-packs.py`: mescla Faithful 32x Java/Bedrock com o overlay autoral do Nemeton e gera `resourcepacks/dist/Nemeton-Java.zip`, `.sha1`, `Nemeton-Bedrock.mcpack` e `resourcepacks/geyser/nemeton-items.json`.

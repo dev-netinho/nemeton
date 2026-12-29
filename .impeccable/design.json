@@ -1,0 +1,748 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-29T00:41:00Z",
+  "title": "Design System: Nemeton",
+  "extensions": {
+    "colorMeta": {
+      "champagne-brass": {
+        "role": "primary",
+        "displayName": "Champagne Brass",
+        "canonical": "oklch(81.4% 0.0767 82.2)",
+        "tonalRamp": [
+          "oklch(16% 0.0269 82.2)",
+          "oklch(26% 0.0445 82.2)",
+          "oklch(38% 0.0614 82.2)",
+          "oklch(50% 0.0737 82.2)",
+          "oklch(62% 0.0767 82.2)",
+          "oklch(74% 0.0691 82.2)",
+          "oklch(85% 0.0476 82.2)",
+          "oklch(94% 0.0215 82.2)"
+        ]
+      },
+      "brass-engraved": {
+        "role": "primary",
+        "displayName": "Engraved Armillary Brass",
+        "canonical": "oklch(81.6% 0.0927 83.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0324 83.3)",
+          "oklch(26% 0.0538 83.3)",
+          "oklch(38% 0.0742 83.3)",
+          "oklch(50% 0.0890 83.3)",
+          "oklch(62% 0.0927 83.3)",
+          "oklch(74% 0.0834 83.3)",
+          "oklch(85% 0.0575 83.3)",
+          "oklch(94% 0.0260 83.3)"
+        ]
+      },
+      "brass-bright": {
+        "role": "primary",
+        "displayName": "Illuminated Brass",
+        "canonical": "oklch(88.2% 0.0803 85.8)",
+        "tonalRamp": [
+          "oklch(16% 0.0281 85.8)",
+          "oklch(26% 0.0466 85.8)",
+          "oklch(38% 0.0643 85.8)",
+          "oklch(50% 0.0771 85.8)",
+          "oklch(62% 0.0803 85.8)",
+          "oklch(74% 0.0723 85.8)",
+          "oklch(85% 0.0498 85.8)",
+          "oklch(94% 0.0225 85.8)"
+        ]
+      },
+      "amber-lantern-top": {
+        "role": "primary",
+        "displayName": "Lantern Amber Highlight",
+        "canonical": "oklch(83.4% 0.1058 77.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0370 77.5)",
+          "oklch(26% 0.0613 77.5)",
+          "oklch(38% 0.0846 77.5)",
+          "oklch(50% 0.1015 77.5)",
+          "oklch(62% 0.1058 77.5)",
+          "oklch(74% 0.0952 77.5)",
+          "oklch(85% 0.0656 77.5)",
+          "oklch(94% 0.0296 77.5)"
+        ]
+      },
+      "amber-lantern-deep": {
+        "role": "primary",
+        "displayName": "Lantern Amber Base",
+        "canonical": "oklch(75.6% 0.1172 71.7)",
+        "tonalRamp": [
+          "oklch(16% 0.0410 71.7)",
+          "oklch(26% 0.0680 71.7)",
+          "oklch(38% 0.0937 71.7)",
+          "oklch(50% 0.1125 71.7)",
+          "oklch(62% 0.1172 71.7)",
+          "oklch(74% 0.1054 71.7)",
+          "oklch(85% 0.0726 71.7)",
+          "oklch(94% 0.0328 71.7)"
+        ]
+      },
+      "amber-warm-glow": {
+        "role": "primary",
+        "displayName": "Cottage Hearth Amber",
+        "canonical": "oklch(80.9% 0.1303 72.2)",
+        "tonalRamp": [
+          "oklch(16% 0.0456 72.2)",
+          "oklch(26% 0.0756 72.2)",
+          "oklch(38% 0.1042 72.2)",
+          "oklch(50% 0.1251 72.2)",
+          "oklch(62% 0.1303 72.2)",
+          "oklch(74% 0.1173 72.2)",
+          "oklch(85% 0.0808 72.2)",
+          "oklch(94% 0.0365 72.2)"
+        ]
+      },
+      "amber-ink": {
+        "role": "neutral",
+        "displayName": "Obsidian Brass Ink",
+        "canonical": "oklch(20.5% 0.0234 265.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0082 265.5)",
+          "oklch(26% 0.0136 265.5)",
+          "oklch(38% 0.0187 265.5)",
+          "oklch(50% 0.0224 265.5)",
+          "oklch(62% 0.0234 265.5)",
+          "oklch(74% 0.0210 265.5)",
+          "oklch(85% 0.0145 265.5)",
+          "oklch(94% 0.0065 265.5)"
+        ]
+      },
+      "beacon-cyan": {
+        "role": "secondary",
+        "displayName": "Beacon Cyan",
+        "canonical": "oklch(86.1% 0.1233 210.9)",
+        "tonalRamp": [
+          "oklch(16% 0.0431 210.9)",
+          "oklch(26% 0.0715 210.9)",
+          "oklch(38% 0.0986 210.9)",
+          "oklch(50% 0.1183 210.9)",
+          "oklch(62% 0.1233 210.9)",
+          "oklch(74% 0.1109 210.9)",
+          "oklch(85% 0.0764 210.9)",
+          "oklch(94% 0.0345 210.9)"
+        ]
+      },
+      "beacon-amethyst": {
+        "role": "secondary",
+        "displayName": "Beacon Amethyst",
+        "canonical": "oklch(66.4% 0.2045 296.9)",
+        "tonalRamp": [
+          "oklch(16% 0.0716 296.9)",
+          "oklch(26% 0.1186 296.9)",
+          "oklch(38% 0.1636 296.9)",
+          "oklch(50% 0.1963 296.9)",
+          "oklch(62% 0.2045 296.9)",
+          "oklch(74% 0.1841 296.9)",
+          "oklch(85% 0.1268 296.9)",
+          "oklch(94% 0.0573 296.9)"
+        ]
+      },
+      "sanctuary-moss": {
+        "role": "tertiary",
+        "displayName": "Sanctuary Canopy Moss",
+        "canonical": "oklch(58.8% 0.1132 140.7)",
+        "tonalRamp": [
+          "oklch(16% 0.0396 140.7)",
+          "oklch(26% 0.0657 140.7)",
+          "oklch(38% 0.0906 140.7)",
+          "oklch(50% 0.1087 140.7)",
+          "oklch(62% 0.1132 140.7)",
+          "oklch(74% 0.1019 140.7)",
+          "oklch(85% 0.0702 140.7)",
+          "oklch(94% 0.0317 140.7)"
+        ]
+      },
+      "clan-crimson": {
+        "role": "tertiary",
+        "displayName": "Clan Banner Crimson",
+        "canonical": "oklch(59.3% 0.1530 25.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0536 25.3)",
+          "oklch(26% 0.0888 25.3)",
+          "oklch(38% 0.1224 25.3)",
+          "oklch(50% 0.1469 25.3)",
+          "oklch(62% 0.1530 25.3)",
+          "oklch(74% 0.1377 25.3)",
+          "oklch(85% 0.0949 25.3)",
+          "oklch(94% 0.0429 25.3)"
+        ]
+      },
+      "relic-violet": {
+        "role": "tertiary",
+        "displayName": "Nemeton+ Relic Violet",
+        "canonical": "oklch(70.8% 0.1807 300.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0632 300.3)",
+          "oklch(26% 0.1048 300.3)",
+          "oklch(38% 0.1445 300.3)",
+          "oklch(50% 0.1734 300.3)",
+          "oklch(62% 0.1807 300.3)",
+          "oklch(74% 0.1626 300.3)",
+          "oklch(85% 0.1120 300.3)",
+          "oklch(94% 0.0506 300.3)"
+        ]
+      },
+      "enamel-abyss": {
+        "role": "neutral",
+        "displayName": "Enamel Abyss",
+        "canonical": "oklch(16.2% 0.0309 267.7)",
+        "tonalRamp": [
+          "oklch(16% 0.0108 267.7)",
+          "oklch(26% 0.0179 267.7)",
+          "oklch(38% 0.0247 267.7)",
+          "oklch(50% 0.0296 267.7)",
+          "oklch(62% 0.0309 267.7)",
+          "oklch(74% 0.0278 267.7)",
+          "oklch(85% 0.0191 267.7)",
+          "oklch(94% 0.0086 267.7)"
+        ]
+      },
+      "enamel-night": {
+        "role": "neutral",
+        "displayName": "Midnight Enamel",
+        "canonical": "oklch(17.8% 0.0384 268.4)",
+        "tonalRamp": [
+          "oklch(16% 0.0134 268.4)",
+          "oklch(26% 0.0223 268.4)",
+          "oklch(38% 0.0307 268.4)",
+          "oklch(50% 0.0369 268.4)",
+          "oklch(62% 0.0384 268.4)",
+          "oklch(74% 0.0346 268.4)",
+          "oklch(85% 0.0238 268.4)",
+          "oklch(94% 0.0108 268.4)"
+        ]
+      },
+      "enamel-deep": {
+        "role": "neutral",
+        "displayName": "Deep Indigo Canvas",
+        "canonical": "oklch(18.3% 0.0401 269.0)",
+        "tonalRamp": [
+          "oklch(16% 0.0140 269.0)",
+          "oklch(26% 0.0233 269.0)",
+          "oklch(38% 0.0321 269.0)",
+          "oklch(50% 0.0385 269.0)",
+          "oklch(62% 0.0401 269.0)",
+          "oklch(74% 0.0361 269.0)",
+          "oklch(85% 0.0249 269.0)",
+          "oklch(94% 0.0112 269.0)"
+        ]
+      },
+      "enamel-horizon": {
+        "role": "neutral",
+        "displayName": "Celestial Horizon Navy",
+        "canonical": "oklch(20.6% 0.0496 266.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0174 266.6)",
+          "oklch(26% 0.0288 266.6)",
+          "oklch(38% 0.0397 266.6)",
+          "oklch(50% 0.0476 266.6)",
+          "oklch(62% 0.0496 266.6)",
+          "oklch(74% 0.0447 266.6)",
+          "oklch(85% 0.0308 266.6)",
+          "oklch(94% 0.0139 266.6)"
+        ]
+      },
+      "enamel-cobalt": {
+        "role": "neutral",
+        "displayName": "Cobalt Dome Glow",
+        "canonical": "oklch(27.8% 0.0750 265.1)",
+        "tonalRamp": [
+          "oklch(16% 0.0262 265.1)",
+          "oklch(26% 0.0435 265.1)",
+          "oklch(38% 0.0600 265.1)",
+          "oklch(50% 0.0720 265.1)",
+          "oklch(62% 0.0750 265.1)",
+          "oklch(74% 0.0675 265.1)",
+          "oklch(85% 0.0465 265.1)",
+          "oklch(94% 0.0210 265.1)"
+        ]
+      },
+      "surface-dock": {
+        "role": "neutral",
+        "displayName": "Observatory Dock Slate",
+        "canonical": "oklch(24.5% 0.0365 265.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0128 265.5)",
+          "oklch(26% 0.0212 265.5)",
+          "oklch(38% 0.0292 265.5)",
+          "oklch(50% 0.0350 265.5)",
+          "oklch(62% 0.0365 265.5)",
+          "oklch(74% 0.0328 265.5)",
+          "oklch(85% 0.0226 265.5)",
+          "oklch(94% 0.0102 265.5)"
+        ]
+      },
+      "surface-dock-row": {
+        "role": "neutral",
+        "displayName": "Instrument Row Slate",
+        "canonical": "oklch(25.8% 0.0378 266.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0132 266.3)",
+          "oklch(26% 0.0219 266.3)",
+          "oklch(38% 0.0303 266.3)",
+          "oklch(50% 0.0363 266.3)",
+          "oklch(62% 0.0378 266.3)",
+          "oklch(74% 0.0340 266.3)",
+          "oklch(85% 0.0234 266.3)",
+          "oklch(94% 0.0106 266.3)"
+        ]
+      },
+      "surface-bar": {
+        "role": "neutral",
+        "displayName": "Rim Selector Slate",
+        "canonical": "oklch(24.6% 0.0423 265.7)",
+        "tonalRamp": [
+          "oklch(16% 0.0148 265.7)",
+          "oklch(26% 0.0245 265.7)",
+          "oklch(38% 0.0339 265.7)",
+          "oklch(50% 0.0406 265.7)",
+          "oklch(62% 0.0423 265.7)",
+          "oklch(74% 0.0381 265.7)",
+          "oklch(85% 0.0262 265.7)",
+          "oklch(94% 0.0118 265.7)"
+        ]
+      },
+      "surface-elevated": {
+        "role": "neutral",
+        "displayName": "Active Console Indigo",
+        "canonical": "oklch(27.4% 0.0544 266.6)",
+        "tonalRamp": [
+          "oklch(16% 0.0190 266.6)",
+          "oklch(26% 0.0316 266.6)",
+          "oklch(38% 0.0435 266.6)",
+          "oklch(50% 0.0522 266.6)",
+          "oklch(62% 0.0544 266.6)",
+          "oklch(74% 0.0490 266.6)",
+          "oklch(85% 0.0337 266.6)",
+          "oklch(94% 0.0152 266.6)"
+        ]
+      },
+      "surface-panel": {
+        "role": "neutral",
+        "displayName": "Translucent Midnight Panel",
+        "canonical": "oklch(19.0% 0.0383 266.7 / 0.95)",
+        "tonalRamp": [
+          "oklch(16% 0.0134 266.7)",
+          "oklch(26% 0.0222 266.7)",
+          "oklch(38% 0.0306 266.7)",
+          "oklch(50% 0.0367 266.7)",
+          "oklch(62% 0.0383 266.7)",
+          "oklch(74% 0.0344 266.7)",
+          "oklch(85% 0.0237 266.7)",
+          "oklch(94% 0.0107 266.7)"
+        ]
+      },
+      "brass-line": {
+        "role": "neutral",
+        "displayName": "Hairline Brass Rule",
+        "canonical": "oklch(81.6% 0.0927 83.3 / 0.34)",
+        "tonalRamp": [
+          "oklch(16% 0.0324 83.3)",
+          "oklch(26% 0.0538 83.3)",
+          "oklch(38% 0.0742 83.3)",
+          "oklch(50% 0.0890 83.3)",
+          "oklch(62% 0.0927 83.3)",
+          "oklch(74% 0.0834 83.3)",
+          "oklch(85% 0.0575 83.3)",
+          "oklch(94% 0.0260 83.3)"
+        ]
+      },
+      "brass-line-strong": {
+        "role": "neutral",
+        "displayName": "Engraved Brass Border",
+        "canonical": "oklch(81.6% 0.0927 83.3 / 0.66)",
+        "tonalRamp": [
+          "oklch(16% 0.0324 83.3)",
+          "oklch(26% 0.0538 83.3)",
+          "oklch(38% 0.0742 83.3)",
+          "oklch(50% 0.0890 83.3)",
+          "oklch(62% 0.0927 83.3)",
+          "oklch(74% 0.0834 83.3)",
+          "oklch(85% 0.0575 83.3)",
+          "oklch(94% 0.0260 83.3)"
+        ]
+      },
+      "slate-line": {
+        "role": "neutral",
+        "displayName": "Celestial Chart Rule",
+        "canonical": "oklch(74.9% 0.0594 263.2 / 0.24)",
+        "tonalRamp": [
+          "oklch(16% 0.0208 263.2)",
+          "oklch(26% 0.0345 263.2)",
+          "oklch(38% 0.0475 263.2)",
+          "oklch(50% 0.0570 263.2)",
+          "oklch(62% 0.0594 263.2)",
+          "oklch(74% 0.0535 263.2)",
+          "oklch(85% 0.0368 263.2)",
+          "oklch(94% 0.0166 263.2)"
+        ]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Starlight White",
+        "canonical": "oklch(96.0% 0.0115 264.5)",
+        "tonalRamp": [
+          "oklch(16% 0.0040 264.5)",
+          "oklch(26% 0.0067 264.5)",
+          "oklch(38% 0.0092 264.5)",
+          "oklch(50% 0.0111 264.5)",
+          "oklch(62% 0.0115 264.5)",
+          "oklch(74% 0.0104 264.5)",
+          "oklch(85% 0.0072 264.5)",
+          "oklch(94% 0.0032 264.5)"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Moonlit Silver-Slate",
+        "canonical": "oklch(78.4% 0.0367 264.3)",
+        "tonalRamp": [
+          "oklch(16% 0.0128 264.3)",
+          "oklch(26% 0.0213 264.3)",
+          "oklch(38% 0.0294 264.3)",
+          "oklch(50% 0.0352 264.3)",
+          "oklch(62% 0.0367 264.3)",
+          "oklch(74% 0.0330 264.3)",
+          "oklch(85% 0.0227 264.3)",
+          "oklch(94% 0.0103 264.3)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Astrolabe Slate",
+        "canonical": "oklch(71.1% 0.0471 264.2)",
+        "tonalRamp": [
+          "oklch(16% 0.0165 264.2)",
+          "oklch(26% 0.0273 264.2)",
+          "oklch(38% 0.0377 264.2)",
+          "oklch(50% 0.0452 264.2)",
+          "oklch(62% 0.0471 264.2)",
+          "oklch(74% 0.0424 264.2)",
+          "oklch(85% 0.0292 264.2)",
+          "oklch(94% 0.0132 264.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Hero Display",
+        "purpose": "Monumental uppercase gateway headline (ENTRE NA CLAREIRA) set in self-hosted Wittgenstein."
+      },
+      "headline": {
+        "displayName": "Section Headline",
+        "purpose": "Major below-the-fold landmark headings (Mapa ao Vivo, Os Moradores, Livro de Comandos, Closing Gate)."
+      },
+      "title": {
+        "displayName": "Chamber & Resident Title",
+        "purpose": "Bilateral World Spine chamber headers (01 SANTUÁRIO, 02 CLÃS) and resident names."
+      },
+      "wordmark": {
+        "displayName": "Brand Wordmark",
+        "purpose": "Wide-tracked engraved brass NEMETON brand mark in the celestial topbar."
+      },
+      "body": {
+        "displayName": "Editorial Body",
+        "purpose": "Primary Brazilian Portuguese narrative copy and resident lore quotes (54ch-68ch measure)."
+      },
+      "body-compact": {
+        "displayName": "Compact Body",
+        "purpose": "Hero edition subtitle, chamber bullet facts, cross-play auth notes, and spotlight tips."
+      },
+      "label": {
+        "displayName": "UI Control Label",
+        "purpose": "Navigation links, primary/secondary CTA buttons, ring badges, and category tabs."
+      },
+      "mono-code": {
+        "displayName": "Monospace Code & Address",
+        "purpose": "Tabular JetBrains Mono server addresses, port numbers, and copyable slash commands."
+      },
+      "mono-label": {
+        "displayName": "Telemetry Micro-Label",
+        "purpose": "Tracked uppercase edition headers, chamber indices, coordinate chips, COPIAR cues, and toast feedback."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dock-elevation",
+        "value": "0 16px 40px rgba(4, 8, 20, 0.56)",
+        "purpose": "Grounds the floating hero connect-IP dock over the 3D WebGL2 viewport."
+      },
+      {
+        "name": "frame-ambient",
+        "value": "0 18px 46px rgba(3, 7, 18, 0.45)",
+        "purpose": "Soft nocturnal lift beneath major observatory reticle consoles."
+      },
+      {
+        "name": "spotlight-deep",
+        "value": "0 18px 44px rgba(3, 7, 18, 0.68)",
+        "purpose": "Separates the active 3D resident inspection card from the zoomed-in Sanctuary diorama."
+      },
+      {
+        "name": "rim-bar",
+        "value": "0 12px 28px rgba(4, 8, 20, 0.62)",
+        "purpose": "Suspends the overlapping 5-resident selector strip along the bottom rim of the hero dome."
+      },
+      {
+        "name": "callout-float",
+        "value": "0 12px 28px rgba(4, 8, 20, 0.56)",
+        "purpose": "Elevates the transient edition authentication callout beside the orbital badges."
+      },
+      {
+        "name": "toast-float",
+        "value": "0 12px 30px rgba(3, 7, 18, 0.6)",
+        "purpose": "Separates the fixed bottom clipboard confirmation toast above scrolling content."
+      },
+      {
+        "name": "active-brass-underline",
+        "value": "inset 0 -2px 0 #dbbe89",
+        "purpose": "Marks the focused resident inside the front-rim selector bar without shifting vertical rhythm."
+      },
+      {
+        "name": "focus-cyan-ring",
+        "value": "0 0 0 2px #0b1124, 0 0 0 4px #5be7ff",
+        "purpose": "Global keyboard :focus-visible outline equivalent (outline: 2px solid var(--cyan); outline-offset: 2px)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Normative CSS easing (--ease-out) driving all button, border, tab, toast, and scroll transitions."
+      },
+      {
+        "name": "duration-micro",
+        "value": "160ms",
+        "purpose": "Crisp hover feedback on command ledger rows and spotlight command buttons."
+      },
+      {
+        "name": "duration-standard",
+        "value": "180ms",
+        "purpose": "Default transition timing for nav links, primary/secondary buttons, copy actions, and tabs."
+      },
+      {
+        "name": "duration-badge",
+        "value": "200ms",
+        "purpose": "Orbital edition ring badge borders/elevation and clipboard toast fade-slide."
+      },
+      {
+        "name": "duration-spotlight",
+        "value": "260ms",
+        "purpose": "Resident 3D inspection spotlight entrance (opacity 0->1, translateY 10px->0)."
+      },
+      {
+        "name": "duration-inspect-fade",
+        "value": "280ms",
+        "purpose": "Fading hero copy, connect dock, edition badges, and SVG tethers to opacity 0 when inspecting a 3D resident."
+      },
+      {
+        "name": "duration-scroll-reveal",
+        "value": "520ms",
+        "purpose": "Subtle vertical settle (translateY 14px->0) triggered via IntersectionObserver at 0.08 threshold."
+      },
+      {
+        "name": "toast-lifetime",
+        "value": "2100ms",
+        "purpose": "Auto-dismiss interval for the clipboard confirmation toast pill."
+      },
+      {
+        "name": "callout-lifetime",
+        "value": "4500ms",
+        "purpose": "Auto-dismiss interval for the edition ring authentication callout."
+      },
+      {
+        "name": "orbit-damping",
+        "value": "dampingFactor 0.06, autoRotateSpeed 0.2, camera (0, 96, 250) -> (0, 31, 0)",
+        "purpose": "Three.js OrbitControls inertia, default panoramic vantage, and gentle idle rotation (disabled under prefers-reduced-motion)."
+      },
+      {
+        "name": "camera-fly-lerp",
+        "value": "1 - exp(-dt * 4.2)",
+        "purpose": "Frame-rate independent exponential camera fly-in to each resident's cottage porch and view reset."
+      },
+      {
+        "name": "armillary-spring-scale",
+        "value": "scale 1.0 -> 1.3 at clamp(dt * 4.2, 0, 1)",
+        "purpose": "Smooth outward parting of the three brass edition rings whenever a resident cottage is inspected."
+      },
+      {
+        "name": "armillary-spring-tilt",
+        "value": "tilt weight 0.085 (0.03 Horizon) at clamp(dt * 5.0, 0, 1)",
+        "purpose": "Damped pointer-parallax inclination and slow harmonic sway on the 3D brass rings."
+      },
+      {
+        "name": "armillary-angular-impulse",
+        "value": "+/-0.45 rad/s impulse, 2.6x active spin, radii 56.5 / 59.5 / 63.5, decay dt * 3.0",
+        "purpose": "Ballistic rotational response on Java (56.5, 0.036 rad/s), Bedrock (59.5, -0.032 rad/s), and front-anchored Horizon (63.5) brass rings."
+      },
+      {
+        "name": "armillary-opacity-fade",
+        "value": "opacity 0.96 -> 0.12 (0.56 unfocused) at clamp(dt * 5.5, 0, 1)",
+        "purpose": "Translucent recession of the brass rings during cottage zoom or single-edition highlight."
+      },
+      {
+        "name": "reduced-motion-policy",
+        "value": "0.01ms CSS transitions/animations, autoRotate false",
+        "purpose": "Honors prefers-reduced-motion: reduce across both DOM animations and Three.js OrbitControls."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile-stack",
+        "value": "1080px"
+      },
+      {
+        "name": "container-max",
+        "value": "1144px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Amber CTA",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-intent destination button (live map or Discord) in lantern amber gradient over dark obsidian ink.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#mapa\"><span>Abrir Mapa ao Vivo</span><svg class=\"ds-icon\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4.5 11.5 11.5 4.5M6 4.5h5.5V10\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; border: 0; background: linear-gradient(180deg, #efc077 0%, #dea356 100%); color: var(--amber-ink, #121722); font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; transition: filter 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--cyan, #5be7ff); outline-offset: 2px; } .ds-btn-primary .ds-icon { width: 14px; height: 14px; flex-shrink: 0; }"
+    },
+    {
+      "name": "Secondary Brass Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Calm secondary navigation or address-copy action bordered in engraved brass.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\"><span>Voltar ao Diorama 3D</span><svg class=\"ds-icon\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M8 12.5V3.5M4.5 7 8 3.5 11.5 7\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 8px; border: 1px solid var(--brass-line-strong, rgba(224, 190, 124, 0.66)); background: #172038; color: var(--ink-primary, #eef2fa); font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); font-size: 14px; font-weight: 700; cursor: pointer; transition: border-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn-secondary:hover { border-color: var(--brass-bright, #f0d59b); transform: translateY(-1px); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--cyan, #5be7ff); outline-offset: 2px; } .ds-btn-secondary .ds-icon { width: 14px; height: 14px; flex-shrink: 0; }"
+    },
+    {
+      "name": "Copy Action Button",
+      "kind": "button",
+      "refersTo": "button-copy",
+      "description": "Compact uppercase clipboard trigger nested inside server address rows.",
+      "html": "<button class=\"ds-copy-btn\" type=\"button\">COPIAR</button>",
+      "css": ".ds-copy-btn { height: 31px; padding: 0 12px; border-radius: 6px; border: 1px solid rgba(165, 184, 218, 0.28); background: rgba(17, 24, 42, 0.9); color: #dce4f4; font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); font-size: 12px; font-weight: 600; letter-spacing: 0.07em; cursor: pointer; transition: border-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), background-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-copy-btn:hover { border-color: var(--brass, #dbbe89); color: var(--brass-bright, #f0d59b); background: rgba(34, 44, 70, 0.95); } .ds-copy-btn:focus-visible { outline: 2px solid var(--cyan, #5be7ff); outline-offset: 2px; }"
+    },
+    {
+      "name": "Orbital Edition Ring Badge",
+      "kind": "chip",
+      "refersTo": "chip-ring-badge",
+      "description": "Interactive full-pill edition label tethered to the 3D brass armillary rings (Java, Bedrock, Horizon).",
+      "html": "<button class=\"ds-ring-badge\" type=\"button\"><strong>JAVA</strong><span class=\"ds-ring-dot\" aria-hidden=\"true\">·</span><span>26.3 / 26.4.1</span></button>",
+      "css": ".ds-ring-badge { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(206, 184, 142, 0.72); background: #171e32; color: #e4eaf6; font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); font-size: 13.5px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: border-color 200ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), background-color 200ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 240ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-ring-badge strong { font-weight: 700; letter-spacing: 0.025em; color: #e0be7c; } .ds-ring-badge .ds-ring-dot { color: #9ea8bd; } .ds-ring-badge:hover { border-color: var(--brass-bright, #f0d59b); background: rgba(28, 39, 68, 0.96); transform: translateY(-1px); } .ds-ring-badge:focus-visible { outline: 2px solid var(--cyan, #5be7ff); outline-offset: 2px; }"
+    },
+    {
+      "name": "Inline Command Chip",
+      "kind": "chip",
+      "refersTo": "chip-command",
+      "description": "One-click copyable slash command chip used across World Spine chambers and Resident Archive panels.",
+      "html": "<button class=\"ds-inline-cmd\" type=\"button\"><code>/santuario marcar</code><span>copiar</span></button>",
+      "css": ".ds-inline-cmd { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--brass-line, rgba(224, 190, 124, 0.34)); background: #141c31; cursor: pointer; transition: border-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), background-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-inline-cmd code { font-family: var(--font-mono, \"JetBrains Mono\", ui-monospace, monospace); font-size: 13px; color: var(--ink-primary, #eef2fa); } .ds-inline-cmd span { font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); font-size: 11.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass, #dbbe89); } .ds-inline-cmd:hover { border-color: var(--brass-bright, #f0d59b); background: #1b2642; } .ds-inline-cmd:focus-visible { outline: 2px solid var(--cyan, #5be7ff); outline-offset: 2px; }"
+    },
+    {
+      "name": "Hero Connect Dock",
+      "kind": "card",
+      "refersTo": "card-connect-dock",
+      "description": "Floating copy-IP console pairing Java/Horizon and Bedrock address rows with the primary live-map CTA.",
+      "html": "<aside class=\"ds-connect-dock\"><div class=\"ds-connect-row\"><div class=\"ds-connect-info\"><span class=\"ds-connect-label\">JAVA / HORIZON ·</span><code class=\"ds-connect-addr\">nemeton.olua.me</code></div><button class=\"ds-dock-copy\" type=\"button\">COPIAR</button></div><div class=\"ds-connect-row\"><div class=\"ds-connect-info\"><span class=\"ds-connect-label\">BEDROCK ·</span><code class=\"ds-connect-addr\">b.nemeton.olua.me:59460</code></div><button class=\"ds-dock-copy\" type=\"button\">COPIAR</button></div><a class=\"ds-dock-cta\" href=\"#mapa\"><span>Abrir Mapa ao Vivo</span><svg class=\"ds-dock-icon\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4.5 11.5 11.5 4.5M6 4.5h5.5V10\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a></aside>",
+      "css": ".ds-connect-dock { width: 320px; padding: 12px; border-radius: 11px; border: 1px solid rgba(154, 170, 202, 0.28); background: var(--surface-dock, #182032); box-shadow: 0 16px 40px rgba(4, 8, 20, 0.56); display: flex; flex-direction: column; gap: 8px; font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); } .ds-connect-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 10px 6px 12px; border-radius: 7px; border: 1px solid rgba(138, 154, 186, 0.24); background: var(--surface-dock-row, #1b2336); transition: border-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-connect-row:hover { border-color: var(--brass-line-strong, rgba(224, 190, 124, 0.66)); } .ds-connect-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ds-connect-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: var(--ink-secondary, #adb9d1); } .ds-connect-addr { font-family: var(--font-mono, \"JetBrains Mono\", ui-monospace, monospace); font-size: 13.5px; font-weight: 500; color: var(--ink-primary, #eef2fa); font-variant-numeric: tabular-nums; } .ds-dock-copy { height: 28px; padding: 0 11px; border-radius: 6px; border: 1px solid rgba(165, 184, 218, 0.28); background: rgba(17, 24, 42, 0.9); color: #dce4f4; font-size: 11px; font-weight: 600; letter-spacing: 0.07em; cursor: pointer; transition: border-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-dock-copy:hover { border-color: var(--brass, #dbbe89); color: var(--brass-bright, #f0d59b); } .ds-dock-cta { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 7px; background: linear-gradient(180deg, #efc077 0%, #dea356 100%); color: var(--amber-ink, #121722); font-size: 14px; font-weight: 700; text-decoration: none; transition: filter 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-dock-cta:hover { filter: brightness(1.07); transform: translateY(-1px); } .ds-dock-icon { width: 14px; height: 14px; }"
+    },
+    {
+      "name": "Observatory Reticle Frame",
+      "kind": "card",
+      "refersTo": "card-observatory-frame",
+      "description": "Signature instrument enclosure featuring diagonal Champagne Brass corner brackets and subtle cyan zenith glaze.",
+      "html": "<div class=\"ds-observatory-frame\"><h3>Mapa ao Vivo da Clareira</h3><p>Explore o mundo em tempo real no <code>squaremap</code> centralizado no Santuário.</p><div class=\"ds-spec-row\"><span class=\"ds-spec-chip\">SPAWN · X 1340 · Y 72 · Z 1460</span><span class=\"ds-spec-chip\">12 vagas simultâneas</span></div></div>",
+      "css": ".ds-observatory-frame { position: relative; max-width: 520px; padding: 26px 30px; border-radius: 10px; border: 1px solid rgba(224, 190, 124, 0.28); background: radial-gradient(circle at 50% 0%, rgba(91, 231, 255, 0.06) 0%, transparent 55%), linear-gradient(180deg, rgba(16, 24, 46, 0.94) 0%, rgba(11, 17, 34, 0.96) 100%); box-shadow: 0 18px 46px rgba(3, 7, 18, 0.45); color: var(--ink-primary, #eef2fa); font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); } .ds-observatory-frame::before, .ds-observatory-frame::after { content: \"\"; position: absolute; width: 12px; height: 12px; pointer-events: none; } .ds-observatory-frame::before { left: -1px; top: -1px; border-top: 2px solid var(--brass, #dbbe89); border-left: 2px solid var(--brass, #dbbe89); border-top-left-radius: 10px; } .ds-observatory-frame::after { right: -1px; bottom: -1px; border-bottom: 2px solid var(--brass, #dbbe89); border-right: 2px solid var(--brass, #dbbe89); border-bottom-right-radius: 10px; } .ds-observatory-frame h3 { margin: 0 0 8px; font-family: var(--font-display, \"Wittgenstein\", Georgia, serif); font-size: 1.5rem; font-weight: 700; color: var(--brass, #dbbe89); } .ds-observatory-frame p { margin: 0 0 14px; font-size: 0.95rem; line-height: 1.6; color: var(--ink-secondary, #adb9d1); } .ds-observatory-frame code { font-family: var(--font-mono, \"JetBrains Mono\", ui-monospace, monospace); font-size: 0.88em; padding: 1px 6px; border-radius: 5px; background: rgba(25, 36, 64, 0.88); border: 1px solid rgba(154, 174, 212, 0.22); color: var(--brass-bright, #f0d59b); } .ds-spec-row { display: flex; flex-wrap: wrap; gap: 8px; } .ds-spec-chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(224, 190, 124, 0.34); background: rgba(20, 29, 52, 0.9); font-family: var(--font-mono, \"JetBrains Mono\", ui-monospace, monospace); font-size: 12px; color: #dce4f4; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Celestial Topbar",
+      "kind": "nav",
+      "refersTo": "nav-topbar",
+      "description": "Slim brass-divided observatory header with unclipped lighten-blended crest, engraved wordmark, interpunct nav links, and Discord CTA.",
+      "html": "<header class=\"ds-topbar\"><a class=\"ds-brand\" href=\"#inicio\"><span class=\"ds-emblem\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"#dbbe89\" stroke-width=\"1.4\"/><path d=\"M12 5v14M7 12h10\" stroke=\"#5be7ff\" stroke-width=\"1.2\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\" fill=\"#f0d59b\"/></svg></span><span class=\"ds-wordmark\">NEMETON</span></a><nav class=\"ds-nav\"><a href=\"#mundo\">O Mundo</a><span class=\"ds-sep\">·</span><a href=\"#mapa\">Mapa ao Vivo</a><span class=\"ds-sep\">·</span><a href=\"#moradores\">Moradores</a><span class=\"ds-sep\">·</span><a href=\"#comandos\">Comandos</a></nav><a class=\"ds-discord\" href=\"#discord\"><span>Discord</span><svg width=\"13\" height=\"13\" viewBox=\"0 0 16 16\" fill=\"none\" aria-hidden=\"true\"><path d=\"M4.5 11.5 11.5 4.5M6 4.5h5.5V10\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></a></header>",
+      "css": ".ds-topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 54px; padding: 0 24px; background: rgba(10, 16, 33, 0.86); border-bottom: 1px solid rgba(224, 190, 124, 0.3); font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); } .ds-brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; } .ds-emblem { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; mix-blend-mode: lighten; } .ds-wordmark { font-family: var(--font-display, \"Wittgenstein\", Georgia, serif); font-weight: 600; font-size: 18px; letter-spacing: 0.14em; color: var(--brass, #dbbe89); } .ds-nav { display: inline-flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 500; color: #cfd8ec; } .ds-nav a { color: inherit; text-decoration: none; transition: color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-nav a:hover { color: var(--brass-bright, #f0d59b); } .ds-sep { color: rgba(154, 167, 194, 0.45); } .ds-discord { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 98px; height: 34px; border-radius: 7px; border: 1px solid rgba(196, 174, 136, 0.48); background: #2b303c; color: var(--ink-primary, #eef2fa); font-size: 13.5px; font-weight: 600; text-decoration: none; transition: border-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), background-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-discord:hover { border-color: var(--brass-bright, #f0d59b); background: #363d4f; } .ds-topbar a:focus-visible { outline: 2px solid var(--cyan, #5be7ff); outline-offset: 2px; }"
+    },
+    {
+      "name": "Resident Rim Selector Bar",
+      "kind": "nav",
+      "refersTo": "selector-resident-bar",
+      "description": "Floating 5-resident selector dock triggering 3D camera fly-ins with inset brass active underline.",
+      "html": "<div class=\"ds-resident-bar\" role=\"tablist\"><button class=\"ds-resident-pill is-active\" type=\"button\" role=\"tab\" aria-selected=\"true\"><svg class=\"ds-avatar\" viewBox=\"0 0 8 8\" shape-rendering=\"crispEdges\" aria-hidden=\"true\"><rect width=\"8\" height=\"8\" fill=\"#c29855\"/><rect x=\"1\" y=\"3\" width=\"6\" height=\"5\" fill=\"#dab392\"/><rect x=\"2\" y=\"4\" width=\"1\" height=\"1\" fill=\"#1d3528\"/><rect x=\"5\" y=\"4\" width=\"1\" height=\"1\" fill=\"#1d3528\"/></svg><span><strong>Eira</strong> · Guia</span></button><button class=\"ds-resident-pill\" type=\"button\" role=\"tab\" aria-selected=\"false\"><svg class=\"ds-avatar\" viewBox=\"0 0 8 8\" shape-rendering=\"crispEdges\" aria-hidden=\"true\"><rect width=\"8\" height=\"8\" fill=\"#4b2f24\"/><rect x=\"1\" y=\"3\" width=\"6\" height=\"5\" fill=\"#dab392\"/><rect x=\"2\" y=\"4\" width=\"1\" height=\"1\" fill=\"#2a1b12\"/><rect x=\"5\" y=\"4\" width=\"1\" height=\"1\" fill=\"#2a1b12\"/></svg><span><strong>Mara</strong> · Trocas</span></button><button class=\"ds-resident-pill\" type=\"button\" role=\"tab\" aria-selected=\"false\"><svg class=\"ds-avatar\" viewBox=\"0 0 8 8\" shape-rendering=\"crispEdges\" aria-hidden=\"true\"><rect width=\"8\" height=\"8\" fill=\"#3b271e\"/><rect x=\"1\" y=\"3\" width=\"6\" height=\"5\" fill=\"#dab392\"/><rect x=\"2\" y=\"4\" width=\"1\" height=\"1\" fill=\"#281414\"/><rect x=\"5\" y=\"4\" width=\"1\" height=\"1\" fill=\"#281414\"/></svg><span><strong>Borin</strong> · Clãs</span></button></div>",
+      "css": ".ds-resident-bar { display: inline-flex; align-items: center; gap: 3px; height: 44px; padding: 4px 5px; border-radius: 9px; border: 1px solid rgba(176, 190, 222, 0.34); background: #172035; box-shadow: 0 12px 28px rgba(4, 8, 20, 0.62); font-family: var(--font-sans, \"Hanken Grotesk\", system-ui, sans-serif); } .ds-resident-pill { display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 4px 12px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: #b7c4dc; font-size: 13px; white-space: nowrap; cursor: pointer; transition: background-color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), color 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 180ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-resident-pill strong { font-weight: 600; color: #e4eaf6; } .ds-resident-pill:hover { background: rgba(34, 48, 76, 0.8); color: var(--ink-primary, #eef2fa); } .ds-resident-pill.is-active { background: rgba(44, 58, 90, 0.96); box-shadow: inset 0 -2px 0 var(--brass, #dbbe89); color: var(--ink-primary, #eef2fa); } .ds-resident-pill.is-active strong { color: var(--brass-bright, #f0d59b); } .ds-resident-pill:focus-visible { outline: 2px solid var(--cyan, #5be7ff); outline-offset: 2px; } .ds-avatar { width: 22px; height: 22px; border-radius: 4px; display: block; }"
+    },
+    {
+      "name": "Copy Feedback Toast",
+      "kind": "custom",
+      "refersTo": "toast-feedback",
+      "description": "Transient pill notification confirming clipboard copy of server addresses and slash commands.",
+      "html": "<div class=\"ds-toast\" role=\"status\">Copiado: nemeton.olua.me</div>",
+      "css": ".ds-toast { display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--brass-line-strong, rgba(224, 190, 124, 0.66)); background: rgba(12, 19, 36, 0.96); box-shadow: 0 12px 30px rgba(3, 7, 18, 0.6); font-family: var(--font-mono, \"JetBrains Mono\", ui-monospace, monospace); font-size: 12.5px; color: var(--brass-bright, #f0d59b); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Meridian Observatory of the Clearing",
+    "overview": "Nemeton's visual world treats the public gateway as a calibrated astronomical observatory housing a living 3D voxel diorama of the real in-game Sanctuary (`X 1340 · Y 72 · Z 1460`). Deep midnight cobalt-indigo enamel charts ground the experience while engraved champagne brass forms the three armillary rings (Java, Bedrock, and Horizon), sculpted serif headings, and precision corner reticles. A single vertical cyan-to-amethyst Beacon axis pierces the sacred giant tree and continues down the page as a bilateral spine, giving the interface ceremonial gravity without sacrificing immediate copy-to-clipboard utility.\n\nWarm lantern amber is rationed strictly to cottage windows inside the 3D diorama and the highest-intent actions (`Abrir Mapa ao Vivo`, `Abrir Mapa em Tempo Real`, `Entrar no Discord`), ensuring interactive entry points stand out unmistakably against the cool nocturnal vault. Motion follows physical instrument behavior: damped ballistic spin and cursor tilt on the brass armillary rings, exponential camera fly-ins directly to each resident's porch when selected, and a subtle additive spore field that yields immediately to `prefers-reduced-motion: reduce`. The system explicitly refuses generic Minecraft server bento cards, rankup store aesthetics, and fabricated live player-count telemetry.",
+    "keyCharacteristics": [
+      "Midnight cobalt-indigo enamel vaults ruled by subtle 64px celestial grids and concentric astrolabe hairlines.",
+      "Engraved champagne brass for display typography, three-edition 3D armillary rings, and diagonal L-bracket observatory frames.",
+      "Rationed warm lantern amber gradients for primary CTAs and cottage window illumination against dark obsidian ink.",
+      "Cyan-to-amethyst Beacon energy uniting the 3D crystal heart, bilateral Sanctuary vs. Clans spine, and keyboard focus rings.",
+      "Self-hosted typographic trio (`Wittgenstein`, `Hanken Grotesk`, `JetBrains Mono`) paired with crisp `image-rendering: pixelated` resident sprites.",
+      "Grounded, verifiable community telemetry (`0$ pay-to-win`, `12 vagas`, `X 1340 · Y 72 · Z 1460`) with one-click clipboard feedback."
+    ],
+    "rules": [
+      {
+        "name": "The Rare Amber Rule",
+        "body": "Warm lantern amber fills (`#efc077` → `#dea356`) are reserved strictly for high-intent primary destination CTAs (`Abrir Mapa ao Vivo`, `Abrir Mapa em Tempo Real`, `Entrar no Discord`) and 3D cottage light; never paint secondary buttons, info badges, or panel surfaces in solid amber.",
+        "section": "colors"
+      },
+      {
+        "name": "The Beacon Energy Rule",
+        "body": "Beacon Cyan (`#5be7ff`) and Amethyst (`#a370ff`) appear only on the central vertical Beacon, 3D crystal heart, keyboard `:focus-visible` rings, active tether nodes, and subtle crown washes—never as flat section backgrounds or generic neon card glows.",
+        "section": "colors"
+      },
+      {
+        "name": "The Engraved Serif Rule",
+        "body": "`Wittgenstein` belongs exclusively to monumental identity and landmarks—the brand wordmark, hero headline, section/chamber headers, and resident names. Never set body copy, button labels, or server addresses in serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Telemetry Rule",
+        "body": "Every coordinate, version range, port number, and copyable command applies `font-variant-numeric: tabular-nums` and uses `JetBrains Mono` on interactive copy surfaces so numeric telemetry stays scannable and aligned across editions.",
+        "section": "typography"
+      },
+      {
+        "name": "The Bilateral Spine Rule",
+        "body": "Above `1080px`, the World Spine balances `01 SANTUÁRIO · Caminho da Paz` (left-aligned) directly across the luminous vertical Beacon from `02 CLÃS · Caminho do Risco` (right-aligned) with an `88px` central channel; below `1080px`, collapse both to left alignment rather than preserving mirrored text alignment on narrow screens.",
+        "section": "layout"
+      },
+      {
+        "name": "The Instrument Depth Rule",
+        "body": "Build elevation from midnight tonal contrast, `1px` brass hairlines, and deep soft drop shadows (`rgba(3, 7, 18, 0.45–0.68)`)—never use frosted glass blur over WebGL canvases, heavy white borders, or hard offset shadows.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Corner Reticle Rule",
+        "body": "Major below-the-fold consoles use the `.observatory-frame` diagonal top-left and bottom-right `12×12px` Champagne Brass corner brackets—never mix unframed floating shadows with unrelated card styles on the same axis.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do preserve the midnight cobalt-indigo enamel (`#0a1022` / `#0b1124` / `#16264d`) and Champagne Brass (`#dbbe89` / `#e0be7c`) foundation across every new surface or section.",
+      "Do keep primary amber gradients (`#efc077` → `#dea356` with `#121722` ink) exclusive to high-intent primary CTAs so the visual hierarchy stays calm and unmistakable.",
+      "Do use self-hosted `Wittgenstein`, `Hanken Grotesk`, and `JetBrains Mono` from `site/fonts/` with `tabular-nums` on every coordinate, version string, port, and command.",
+      "Do wrap major below-the-fold consoles in `.observatory-frame` with diagonal `12×12px` Champagne Brass corner reticles.",
+      "Do preserve `image-rendering: pixelated` (2D) and `NearestFilter` (WebGL2) on all NPC portraits and sprites, and use minimalist inline SVGs for icons.",
+      "Do enforce `2px solid var(--cyan)` `:focus-visible` rings, keyboard navigation (`Escape` to exit 3D inspection, arrow keys on command tabs), WebGL fallback messaging, and `@media (prefers-reduced-motion: reduce)` handling.",
+      "Do display only real, verified server facts (`0$ pay-to-win`, `12 vagas`, `nemeton.olua.me`, `b.nemeton.olua.me:59460`, and public Sanctuary spawn `X 1340 · Y 72 · Z 1460`) in natural Brazilian Portuguese."
+    ],
+    "donts": [
+      "Don't invent fake live telemetry—never fabricate online player counts, ping readouts, fake store tiers, or dynamic status dots not backed by a real endpoint.",
+      "Don't expose internal VPS topology, server credentials, or any private survival coordinates outside the public Sanctuary spawn (`X 1340 · Y 72 · Z 1460`).",
+      "Don't add small uppercase eyebrow kickers above section headlines, generic Minecraft bento card grids, or rankup/crate server clichés.",
+      "Don't introduce emoji/glyph icons, external Google Fonts links, system serif display fallbacks as primary faces, or neobrutalist hard-offset shadows.",
+      "Don't break the `64M` read-only static Nginx constraint by adding runtime backend dependencies or unbundled external CDNs."
+    ]
+  }
+}
