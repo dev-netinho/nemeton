@@ -8,7 +8,14 @@
   - `V3__siege_system.sql`: cercos 24/7 (`clan_sieges`) e escudos pós-cerco de 12h (`clan_siege_shields`).
   - `V4__phase2_bosses_market_events.sql`: troféus físicos de clã (`clan_trophies`), mercado offline (`market_listings`, `market_deliveries`), placar/campeões mensais da Coroa da Clareira (`season_scores`, `season_champions`) e histórico de abates de Bosses (`boss_kills`).
   - `V5__supporters_system.sql`: tabela `supporters` (`player_uuid` PK, `player_name`, `discord_id`, `tier` `MONTHLY|LIFETIME`, `status` `ACTIVE|EXPIRED|REVOKED`, `started_at`, `expires_at`, `payment_provider` `MANUAL|MERCADOPAGO`, `external_payment_id` UNIQUE nullable, `nick_color`, `title_text`, `particle_style`, `join_effect`, `clan_tag_color`, `territory_greeting`, `updated_at`) pronta para webhook Mercado Pago na Fase 4.
+  - `V6__block_exact_territories.sql`: tabelas `sanctuary_areas` e `clan_claim_areas` (`id` PK, `world_name`, `min_x`, `min_z`, `max_x`, `max_z`) com migração automática sem perda das tabelas legadas `sanctuaries`/`clan_claims` + coluna `supporters.border_color` (`DEFAULT` ou cor cosmética da poeira de borda).
 - Acesso JDBC via variáveis de ambiente (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), recusando senha padrão `change-me`.
+
+## Contrato de Demarcação Bloco a Bloco (`ClaimWandService`)
+
+- **Orçamento em `blocos²`:** Santuário pessoal até `1.024 blocos²` (`4 × 256`); Clã até `12.800 blocos²` (`50 × 256`), mínimo `5×5` por retângulo, áreas conectadas lateralmente (sem sobreposição e fora do buffer do Hub).
+- **Enxada de Demarcação:** `NETHERITE_HOE` encantada, temporária e intransferível (`PDC claim_wand_mode`), entregue exclusivamente na **mão principal vazia** por `/santuario marcar|expandir` e `/clan claim` (`Clique Esq` Pos1, `Clique Dir` Pos2, `Shift+Dir` / `confirmar` protege, `Shift+Esq` / `cancelar` / dropar remove). Bloqueada para arar, quebrar blocos, atacar, mover a contêineres, dropar, anunciar em `/mercado` ou equipar em `/hat`.
+- **Bordas em Poeira (`Particle.DUST`):** renderização leve apenas no perímetro externo real da união de retângulos (visível só para o jogador), ativa automaticamente ao segurar a Enxada e alternável por `/santuario borda` e `/clan borda`; cor personalizável por Apoiadores em `/apoiador` (`supporters.border_color`), desligada em combate e Cerco/Raid.
 
 ## Contrato do Motor de Apoiador (0% Pay-to-Win)
 
@@ -49,7 +56,7 @@
 
 ## Regiões WorldGuard & DNS
 
-- Prioridades WorldGuard: `nemeton_hub` (`100`) > `sanctuary_*` (`50`, com `ENTRY=DENY`) > `siege_*` (`25`, explosões + acesso a baús durante cerco ativo) > `raid_*` (`20`) > `clan_*` (`10`, com `PVP=ALLOW`).
+- Prioridades WorldGuard: `nemeton_hub` (`100`) > `sanctuary_area_*` (`50`, com `ENTRY=DENY`) > `siege_*` (`25`, explosões + acesso a baús durante cerco ativo) > `raid_*` (`20`) > `clan_area_*` (`10`, com `PVP=ALLOW`). Regiões legadas por chunk são limpas automaticamente no boot.
 - DNS (`olua.me`):
   - Java: `SRV _minecraft._tcp.nemeton.olua.me` (DNS-only → Playit TCP).
   - Bedrock: `CNAME b.nemeton.olua.me` (DNS-only → Playit UDP).
