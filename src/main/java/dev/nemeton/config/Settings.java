@@ -3,6 +3,7 @@ package dev.nemeton.config;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -14,14 +15,28 @@ public final class Settings {
     private final War war;
     private final SiegeConfig siege;
     private final Discord discord;
+    private final BossConfig bosses;
+    private final TrophyConfig trophies;
+    private final MarketConfig market;
+    private final EventsConfig events;
 
-    public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord) {
+    public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord,
+                    BossConfig bosses, TrophyConfig trophies, MarketConfig market, EventsConfig events) {
         this.database = database;
         this.hub = hub;
         this.claims = claims;
         this.war = war;
         this.siege = siege;
         this.discord = discord;
+        this.bosses = bosses;
+        this.trophies = trophies;
+        this.market = market;
+        this.events = events;
+    }
+
+    public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord) {
+        this(database, hub, claims, war, siege, discord, BossConfig.defaults(), TrophyConfig.defaults(),
+                MarketConfig.defaults(), EventsConfig.defaults());
     }
 
     public Settings(Database database, Hub hub, Claims claims, War war, Discord discord) {
@@ -80,7 +95,34 @@ public final class Settings {
                 env(config.getString("discord.dm-log-channel-id", "")),
                 env(config.getString("discord.bot-user-id", "")),
                 Duration.ofMinutes(config.getLong("discord.intrusion-cooldown-minutes", 10)));
-        return new Settings(database, hub, claims, war, siege, discord);
+        BossConfig bosses = new BossConfig(
+                config.getDouble("bosses.elder-guardian-health-multiplier", 1.6),
+                config.getDouble("bosses.warden-health-multiplier", 1.25),
+                Duration.ofMinutes(config.getLong("bosses.ritual-cooldown-minutes", 30)));
+        TrophyConfig trophies = new TrophyConfig(
+                config.getInt("trophies.points-per-tick", 10),
+                Duration.ofMinutes(config.getLong("trophies.tick-interval-minutes", 60)));
+        MarketConfig market = new MarketConfig(
+                config.getInt("market.max-listings-per-player", 12),
+                config.getInt("market.max-price", 2304));
+        List<String> dropTimes = config.getStringList("events.supply-drop.times");
+        if (dropTimes.isEmpty()) dropTimes = List.of("14:00", "20:00", "23:00");
+        SupplyDropConfig supplyDrop = new SupplyDropConfig(
+                config.getBoolean("events.supply-drop.enabled", true),
+                List.copyOf(dropTimes),
+                Duration.ofSeconds(config.getLong("events.supply-drop.countdown-seconds", 180)),
+                config.getInt("events.supply-drop.min-radius", 350),
+                config.getInt("events.supply-drop.max-radius", 1600),
+                Duration.ofMinutes(config.getLong("events.supply-drop.despawn-minutes", 20)));
+        CrownConfig crown = new CrownConfig(
+                config.getInt("events.crown.trophy-points-per-hour", 10),
+                config.getInt("events.crown.boss-kill-points", 100),
+                config.getInt("events.crown.weekly-boss-bonus-points", 150),
+                config.getInt("events.crown.siege-win-points", 75),
+                config.getInt("events.crown.siege-defense-points", 60),
+                config.getInt("events.crown.trophy-steal-points", 50));
+        return new Settings(database, hub, claims, war, siege, discord, bosses, trophies, market,
+                new EventsConfig(supplyDrop, crown));
     }
 
     private static String env(String value) {
@@ -97,6 +139,10 @@ public final class Settings {
     public War war() { return war; }
     public SiegeConfig siege() { return siege; }
     public Discord discord() { return discord; }
+    public BossConfig bosses() { return bosses; }
+    public TrophyConfig trophies() { return trophies; }
+    public MarketConfig market() { return market; }
+    public EventsConfig events() { return events; }
     public void updateHub(Hub hub) { this.hub = hub; }
 
     public record Database(String host, int port, String name, String username, String password, int poolSize) {
@@ -121,4 +167,44 @@ public final class Settings {
                           String leadersChannelId, String recruitmentChannelId, String suggestionsChannelId,
                           String dmLogChannelId, String botUserId,
                           Duration intrusionCooldown) {}
+
+    public record BossConfig(double elderGuardianHealthMultiplier, double wardenHealthMultiplier,
+                             Duration ritualCooldown) {
+        public static BossConfig defaults() {
+            return new BossConfig(1.6, 1.25, Duration.ofMinutes(30));
+        }
+    }
+
+    public record TrophyConfig(int pointsPerTick, Duration tickInterval) {
+        public static TrophyConfig defaults() {
+            return new TrophyConfig(10, Duration.ofMinutes(60));
+        }
+    }
+
+    public record MarketConfig(int maxListingsPerPlayer, int maxPrice) {
+        public static MarketConfig defaults() {
+            return new MarketConfig(12, 2304);
+        }
+    }
+
+    public record SupplyDropConfig(boolean enabled, List<String> times, Duration countdown,
+                                   int minRadius, int maxRadius, Duration despawn) {
+        public static SupplyDropConfig defaults() {
+            return new SupplyDropConfig(true, List.of("14:00", "20:00", "23:00"),
+                    Duration.ofSeconds(180), 350, 1600, Duration.ofMinutes(20));
+        }
+    }
+
+    public record CrownConfig(int trophyPointsPerHour, int bossKillPoints, int weeklyBossBonusPoints,
+                              int siegeWinPoints, int siegeDefensePoints, int trophyStealPoints) {
+        public static CrownConfig defaults() {
+            return new CrownConfig(10, 100, 150, 75, 60, 50);
+        }
+    }
+
+    public record EventsConfig(SupplyDropConfig supplyDrop, CrownConfig crown) {
+        public static EventsConfig defaults() {
+            return new EventsConfig(SupplyDropConfig.defaults(), CrownConfig.defaults());
+        }
+    }
 }

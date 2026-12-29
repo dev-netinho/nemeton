@@ -27,6 +27,7 @@ public final class ClaimService {
     public void unclaim(Clan clan, UUID actor, ChunkPos chunk) {
         clans.requireManager(clan, actor); if (!clan.claims().contains(chunk)) throw new IllegalArgumentException("Este chunk não pertence ao clã.");
         if (clan.coffer() != null && clan.coffer().world().equals(chunk.world()) && clan.coffer().x() >> 4 == chunk.x() && clan.coffer().z() >> 4 == chunk.z()) throw new IllegalArgumentException("Mova o cofre antes de remover este claim.");
+        if (!state.trophiesInChunk(chunk).isEmpty()) throw new IllegalArgumentException("Recolha os Troféus do clã neste chunk antes de remover o claim.");
         Set<ChunkPos> remaining = new HashSet<>(clan.claims()); remaining.remove(chunk);
         if (!connected(remaining)) throw new IllegalArgumentException("Isso dividiria o território do clã.");
         repository.removeClaim(chunk); clan.removeClaim(chunk); state.unindexClaim(chunk); regions.removeClanClaim(chunk);

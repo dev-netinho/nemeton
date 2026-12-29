@@ -8,9 +8,9 @@ Servidor SMP comunitário crossplay **Minecraft Java + Bedrock** hospedado em in
 
 - **`NemetonCore` (`src/main/java/dev/nemeton/`)**:
   - `domain/` + `state/ServerState.java`: modelo puro (clãs, alianças, claims, santuários, máquina de estados de raid `DECLARED → SCHEDULED → ACTIVE → RESTORING → COMPLETED`) com índices em memória para zero consulta JDBC no hot path.
-  - `persistence/` (`Database.java`, `NemetonRepository.java`, Flyway `V1`–`V2`): HikariCP + MariaDB.
-  - `integration/`: `RegionGateway` (WorldGuard prioridades 100/50/20/10), `BedrockForms` (reflexão para Floodgate/Cumulus), `DiscordBridge` e `DiscordCommands` (reflexão na sessão JDA do DiscordSRV).
-  - `service/`: `LobbyService` (clareira/árvore + NPCs Citizens), `NemetonPlusService` (drops/forja), `BackpackService`, `TradeService`, `GraveService`, `MapService`, `ResourcePackService`, `RaidService`, `ClanService`, `ClaimService`, `AllianceService`, `TeleportService`, `ExperienceService`.
+  - `persistence/` (`Database.java`, `NemetonRepository.java`, Flyway `V1`–`V4`): HikariCP + MariaDB.
+  - `integration/`: `RegionGateway` (WorldGuard prioridades 100/50/25/20/10), `BedrockForms` (reflexão para Floodgate/Cumulus), `DiscordBridge` e `DiscordCommands` (reflexão na sessão JDA do DiscordSRV, incluindo `/coroa`).
+  - `service/`: `LobbyService` (clareira/árvore + NPCs Citizens + admin de eventos), `NemetonPlusService` (drops/forja/catálogo visual 3×3), `BossEventService` (4 Bosses + rituais), `TrophyService` (4 Troféus físicos colocáveis e roubáveis em Cerco), `MarketService` (Mercado Offline da Mara em Esmeraldas/Diamantes), `SupplyDropService` (Supply Drops diários), `CrownService` (Coroa da Clareira mensal + Monumento no Hub), `SiegeService` (Cerco 24/7), `BackpackService`, `TradeService`, `GraveService`, `MapService`, `ResourcePackService`, `RaidService`, `ClanService`, `ClaimService`, `AllianceService`, `TeleportService`, `ExperienceService`.
 - **Runtime Docker (`compose.yml`)**:
   - `database` (`mariadb:11.7`)
   - `minecraft` (`itzg/minecraft-server:java25`, `TYPE=PAPER`, `MODRINTH_PROJECTS` + plugins montados de `./runtime/plugins`)

@@ -348,6 +348,7 @@ public final class DiscordBridge {
                             Map.of("type", 1, "name", "escolher", "description", "Escolhe um horário como defensor", "options", List.of(
                                     Map.of("type", 3, "name", "id", "description", "ID curto da raid", "required", true),
                                     Map.of("type", 4, "name", "horario", "description", "Horário 1, 2 ou 3", "required", true, "min_value", 1, "max_value", 3))))),
+                    Map.of("name", "coroa", "description", "Ranking mensal da Coroa da Clareira e Boss da Semana"),
                     Map.of("name", "online", "description", "Lista quem está no Minecraft"));
             return request("PUT", "/applications/" + applicationId + "/guilds/" + config.guildId() + "/commands", commands).thenApply(ignored -> (Void) null);
         });

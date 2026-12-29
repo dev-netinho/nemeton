@@ -145,7 +145,8 @@ public final class NemetonCommands implements TabExecutor {
             player.sendMessage("§71. Forje uma §cCarga de Cerco §7(4 TNT + 4 Essências + 1 Olho do Fim — veja §f/mods itens§7).");
             player.sendMessage("§72. Clique direito a até §f" + settings.siege().activationRadiusBlocks() + " blocos §7de um Clã inimigo.");
             player.sendMessage("§73. O Clã recebe alerta urgente no Discord; após §e" + (settings.siege().prepDuration().getSeconds() / 60) + " min §7de preparo, explosões e saque liberam por §c" + settings.siege().activeDuration().toMinutes() + " min§7.");
-            player.sendMessage("§74. Obsidiana quebra com §f" + settings.siege().obsidianHits() + " TNTs§7; após o cerco o Clã ganha §a" + settings.siege().shieldDuration().toHours() + "h §7de escudo.");
+            player.sendMessage("§74. Obsidiana quebra com §f" + settings.siege().obsidianHits() + " TNTs§7; invasores podem saquear baús, 50% do Cofre e §6roubar Troféus físicos§7.");
+            player.sendMessage("§75. Após o cerco, o Clã ganha §a" + settings.siege().shieldDuration().toHours() + "h §7de escudo e a disputa pontua na §6Coroa da Clareira (/coroa)§7.");
             return;
         }
         throw new IllegalArgumentException("Use /cerco status ou /cerco ajuda.");
@@ -162,25 +163,27 @@ public final class NemetonCommands implements TabExecutor {
 
     private boolean menu(Player player) {
         if (!BedrockForms.sendSimple(plugin, player, "Painel do Nemeton",
-                "Tudo que você precisa sem decorar comando.\n\nSantuário = paz impenetrável (4 chunks).\nClã = PvP 24/7 e Cerco com TNT.",
+                "Tudo que você precisa sem decorar comando.\n\nSantuário = paz impenetrável (4 chunks).\nClã = PvP 24/7, Cerco TNT, Troféus e Coroa da Clareira.",
                 index -> {
                     switch (index) {
                         case 0 -> player.performCommand("guia");
-                        case 1 -> player.performCommand("clan");
-                        case 2 -> player.performCommand("cerco ajuda");
-                        case 3 -> player.performCommand("santuario");
-                        case 4 -> player.performCommand("troca");
-                        case 5 -> player.performCommand("mapa");
-                        case 6 -> player.performCommand("mochila");
-                        case 7 -> player.performCommand("lapide");
-                        case 8 -> player.performCommand("mods");
-                        case 9 -> player.performCommand("nemeton");
+                        case 1 -> player.performCommand("mercado");
+                        case 2 -> player.performCommand("coroa");
+                        case 3 -> player.performCommand("clan");
+                        case 4 -> player.performCommand("cerco ajuda");
+                        case 5 -> player.performCommand("santuario");
+                        case 6 -> player.performCommand("mods itens");
+                        case 7 -> player.performCommand("troca");
+                        case 8 -> player.performCommand("mapa");
+                        case 9 -> player.performCommand("mochila");
+                        case 10 -> player.performCommand("lapide");
+                        case 11 -> player.performCommand("nemeton");
                         default -> { }
                     }
                 },
-                "Primeiros passos", "Clãs", "Cerco 24/7", "Santuário", "Troca", "Mapa", "Mochila", "Lápide", "Nemeton+", "Voltar ao Nemeton", "Fechar")) {
+                "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
             player.sendMessage("§6Painel do Nemeton");
-            player.sendMessage("§7Use: §f/guia§7, §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mods itens§7, §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
+            player.sendMessage("§7Use: §f/guia§7, §f/mercado§7 (Mara), §f/coroa§7 (ranking), §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mods itens§7 (GUI 3×3), §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
             return true;
         }
         return true;
@@ -190,21 +193,24 @@ public final class NemetonCommands implements TabExecutor {
         return BedrockForms.sendSimple(plugin, player, "Guia do Nemeton",
                 "Clareira (Hub): zona 100% segura.\n\n"
                         + "Santuário (/santuario): até 4 chunks impenetráveis — estranhos não entram, sem PvP e sem TNT.\n\n"
-                        + "Clãs (/clan + /cerco): PvP aberto 24/7 e Cerco com Carga de Cerco (DM Discord → 3m preparo → 30m explosões/saque → 12h escudo).\n\n"
-                        + "Nemeton+ (/mods): itens especiais forjados com Essência do Nemeton (mineração Survival).",
+                        + "Clãs (/clan + /cerco + /coroa): PvP 24/7, Troféus colocáveis de Boss, Cerco com Carga de Cerco (DM Discord → 3m preparo → 30m saque/roubo de Troféus → 12h escudo).\n\n"
+                        + "Mercado da Mara (/mercado): compra e venda offline 100% em Esmeraldas e Diamantes.\n\n"
+                        + "Nemeton+ (/mods itens): 4 Grandes Bosses, Relíquias, Rituais e receitas 3×3.",
                 index -> {
                     switch (index) {
                         case 0 -> experience.giveGuide(player, false);
                         case 1 -> experience.claimStarterKit(player);
-                        case 2 -> player.performCommand("santuario");
-                        case 3 -> player.performCommand("clan");
-                        case 4 -> player.performCommand("cerco ajuda");
-                        case 5 -> player.performCommand("mods itens");
-                        case 6 -> player.performCommand("mapa");
+                        case 2 -> player.performCommand("mercado");
+                        case 3 -> player.performCommand("coroa");
+                        case 4 -> player.performCommand("santuario");
+                        case 5 -> player.performCommand("clan");
+                        case 6 -> player.performCommand("cerco ajuda");
+                        case 7 -> player.performCommand("mods itens");
+                        case 8 -> player.performCommand("mapa");
                         default -> { }
                     }
                 },
-                "Receber livro", "Pegar /kit", "Santuário (Paz)", "Clãs (Guerra)", "Cerco 24/7", "Nemeton+ (/mods)", "Abrir mapa", "Fechar");
+                "Receber livro", "Pegar /kit", "Mercado da Mara", "Coroa da Clareira", "Santuário (Paz)", "Clãs (Guerra)", "Cerco 24/7", "Receitas (/mods itens)", "Abrir mapa", "Fechar");
     }
 
     private boolean openClanMenu(Player player) {
@@ -386,7 +392,7 @@ public final class NemetonCommands implements TabExecutor {
             case "santuario" -> List.of("ajuda", "marcar", "expandir", "remover", "confiar", "desconfiar");
             case "raid" -> List.of("ajuda", "declarar", "agendar", "status", "premio");
             case "cerco" -> List.of("status", "ajuda");
-            case "menu", "painel" -> List.of("clan", "santuario", "troca", "mapa", "mochila", "mods");
+            case "menu", "painel" -> List.of("clan", "santuario", "mercado", "coroa", "troca", "mapa", "mochila", "mods");
             case "kit" -> List.of("lascado");
             default -> List.of(); };
     }

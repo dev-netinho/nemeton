@@ -18,11 +18,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class DiscordCommands {
     private final Plugin owner; private final DiscordBridge discord; private final ServerState state;
-    private final ClanService clans; private final RaidService raids; private final AtomicBoolean registered = new AtomicBoolean(); private final AtomicBoolean registering = new AtomicBoolean();
+    private final ClanService clans; private final RaidService raids; private final CrownService crown; private final AtomicBoolean registered = new AtomicBoolean(); private final AtomicBoolean registering = new AtomicBoolean();
     private Object listenerProxy;
 
-    public DiscordCommands(Plugin owner, DiscordBridge discord, ServerState state, ClanService clans, RaidService raids) {
-        this.owner = owner; this.discord = discord; this.state = state; this.clans = clans; this.raids = raids;
+    public DiscordCommands(Plugin owner, DiscordBridge discord, ServerState state, ClanService clans, RaidService raids, CrownService crown) {
+        this.owner = owner; this.discord = discord; this.state = state; this.clans = clans; this.raids = raids; this.crown = crown;
     }
 
     public void registerWhenReady() {
@@ -54,6 +54,7 @@ public final class DiscordCommands {
             Object user = invoke(event, "getUser"); String discordId = string(user, "getId");
             UUID minecraftId = discord.linkedMinecraftId(discordId).orElse(null);
             if (command.equals("online")) { Bukkit.getScheduler().runTask(owner, () -> reply(event, onlinePlayers())); return; }
+            if (command.equals("coroa")) { Bukkit.getScheduler().runTask(owner, () -> reply(event, crown.formatDiscordSummary())); return; }
             if (minecraftId == null) { reply(event, "Vincule sua conta Minecraft ao Discord antes de usar este comando."); return; }
             Bukkit.getScheduler().runTask(owner, () -> execute(event, command, subcommand, minecraftId));
         } catch (Exception exception) { reply(event, "Não consegui processar o comando: " + rootMessage(exception)); }

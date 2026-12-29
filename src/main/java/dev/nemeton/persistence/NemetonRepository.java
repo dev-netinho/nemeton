@@ -53,8 +53,28 @@ public final class NemetonRepository {
             }
             loadRaids(connection, state);
             loadSieges(connection, state);
+            loadTrophies(connection, state);
             return state;
         });
+    }
+
+    private void loadTrophies(Connection connection, ServerState state) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM clan_trophies"); ResultSet rs = statement.executeQuery()) {
+            while (rs.next()) {
+                ClanTrophy trophy = new ClanTrophy(
+                        UUID.fromString(rs.getString("id")),
+                        UUID.fromString(rs.getString("clan_id")),
+                        BossType.valueOf(rs.getString("boss_type")),
+                        rs.getString("world_name"),
+                        rs.getInt("block_x"),
+                        rs.getInt("block_y"),
+                        rs.getInt("block_z"),
+                        UUID.fromString(rs.getString("placed_by")),
+                        rs.getTimestamp("placed_at").toInstant(),
+                        rs.getTimestamp("last_scored_at").toInstant());
+                state.addTrophy(trophy);
+            }
+        }
     }
 
     private void loadSieges(Connection connection, ServerState state) throws SQLException {
@@ -216,6 +236,281 @@ public final class NemetonRepository {
         } return result; });
     }
     public void reward(UUID player, int diamonds, String reason) { update("INSERT INTO pending_rewards(player_uuid,material,amount,reason) VALUES(?,'DIAMOND',?,?)", player.toString(), diamonds, reason); }
+
+    public void insertTrophy(ClanTrophy trophy) {
+        update("INSERT INTO clan_trophies(id,clan_id,boss_type,world_name,block_x,block_y,block_z,placed_by,placed_at,last_scored_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                trophy.id().toString(), trophy.clanId().toString(), trophy.bossType().name(),
+                trophy.world(), trophy.x(), trophy.y(), trophy.z(),
+                trophy.placedBy().toString(), timestamp(trophy.placedAt()), timestamp(trophy.lastScoredAt()));
+    }
+
+    public void deleteTrophy(UUID trophyId) {
+        update("DELETE FROM clan_trophies WHERE id=?", trophyId.toString());
+    }
+
+    public void updateTrophyScoredAt(UUID trophyId, Instant scoredAt) {
+        update("UPDATE clan_trophies SET last_scored_at=? WHERE id=?", timestamp(scoredAt), trophyId.toString());
+    }
+
+    public void insertBossKill(BossType bossType, UUID killerId, String killerName, UUID clanId, String participants, String worldName) {
+        update("INSERT INTO boss_kills(boss_type,killer_uuid,killer_name,clan_id,participants,world_name) VALUES(?,?,?,?,?,?)",
+                bossType.name(), killerId == null ? null : killerId.toString(), killerName,
+                clanId == null ? null : clanId.toString(), participants, worldName);
+    }
+
+    public void insertMarketListing(MarketListing listing) {
+        update("INSERT INTO market_listings(id,seller_uuid,seller_name,item_data,item_material,item_name,item_amount,currency,price,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                listing.id().toString(), listing.sellerId().toString(), listing.sellerName(),
+                listing.itemData(), listing.itemMaterial(), listing.itemName(), listing.itemAmount(),
+                listing.currency().name(), listing.price(), listing.status().name(), timestamp(listing.createdAt()));
+    }
+
+    public List<MarketListing> activeMarketListings(MarketCurrency filter) {
+        return database.transaction(connection -> {
+            String sql = filter == null
+                    ? "SELECT * FROM market_listings WHERE status='ACTIVE' ORDER BY created_at DESC LIMIT 250"
+                    : "SELECT * FROM market_listings WHERE status='ACTIVE' AND currency=? ORDER BY created_at DESC LIMIT 250";
+            List<MarketListing> result = new ArrayList<>();
+            try (PreparedStatement ps = connection.prepareStatement(sql)) {
+                if (filter != null) ps.setString(1, filter.name());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) result.add(readMarketListing(rs));
+                }
+            }
+            return result;
+        });
+    }
+
+    public List<MarketListing> activeMarketListingsBySeller(UUID sellerId) {
+        return database.transaction(connection -> {
+            List<MarketListing> result = new ArrayList<>();
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "SELECT * FROM market_listings WHERE seller_uuid=? AND status='ACTIVE' ORDER BY created_at DESC")) {
+                ps.setString(1, sellerId.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) result.add(readMarketListing(rs));
+                }
+            }
+            return result;
+        });
+    }
+
+    public int countActiveMarketListings(UUID sellerId) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "SELECT COUNT(*) FROM market_listings WHERE seller_uuid=? AND status='ACTIVE'")) {
+                ps.setString(1, sellerId.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getInt(1) : 0;
+                }
+            }
+        });
+    }
+
+    public Optional<MarketListing> findMarketListing(UUID id) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement("SELECT * FROM market_listings WHERE id=?")) {
+                ps.setString(1, id.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(readMarketListing(rs)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    public boolean purchaseMarketListingAtomically(UUID listingId, UUID buyerId, String buyerName, MarketDelivery sellerPayment) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE market_listings SET status='SOLD', buyer_uuid=?, buyer_name=?, sold_at=CURRENT_TIMESTAMP(3) WHERE id=? AND status='ACTIVE'")) {
+                ps.setString(1, buyerId.toString());
+                ps.setString(2, buyerName);
+                ps.setString(3, listingId.toString());
+                if (ps.executeUpdate() != 1) return false;
+            }
+            insertDeliveryStatement(connection, sellerPayment);
+            return true;
+        });
+    }
+
+    public boolean cancelMarketListingAtomically(UUID listingId, UUID sellerId, MarketDelivery returnedItem) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE market_listings SET status='CANCELLED' WHERE id=? AND seller_uuid=? AND status='ACTIVE'")) {
+                ps.setString(1, listingId.toString());
+                ps.setString(2, sellerId.toString());
+                if (ps.executeUpdate() != 1) return false;
+            }
+            insertDeliveryStatement(connection, returnedItem);
+            return true;
+        });
+    }
+
+    public void insertMarketDelivery(MarketDelivery delivery) {
+        database.transaction(connection -> {
+            insertDeliveryStatement(connection, delivery);
+            return null;
+        });
+    }
+
+    public List<MarketDelivery> unclaimedMarketDeliveries(UUID playerId) {
+        return database.transaction(connection -> {
+            List<MarketDelivery> result = new ArrayList<>();
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "SELECT * FROM market_deliveries WHERE player_uuid=? AND claimed=FALSE ORDER BY created_at ASC")) {
+                ps.setString(1, playerId.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        String cur = rs.getString("currency");
+                        result.add(new MarketDelivery(
+                                UUID.fromString(rs.getString("id")),
+                                UUID.fromString(rs.getString("player_uuid")),
+                                MarketDelivery.Type.valueOf(rs.getString("delivery_type")),
+                                cur == null ? null : MarketCurrency.valueOf(cur),
+                                rs.getInt("currency_amount"),
+                                rs.getString("item_data"),
+                                rs.getString("summary"),
+                                rs.getBoolean("claimed"),
+                                rs.getTimestamp("created_at").toInstant()));
+                    }
+                }
+            }
+            return result;
+        });
+    }
+
+    public int countUnclaimedMarketDeliveries(UUID playerId) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "SELECT COUNT(*) FROM market_deliveries WHERE player_uuid=? AND claimed=FALSE")) {
+                ps.setString(1, playerId.toString());
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getInt(1) : 0;
+                }
+            }
+        });
+    }
+
+    public boolean markMarketDeliveryClaimed(UUID deliveryId) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE market_deliveries SET claimed=TRUE, claimed_at=CURRENT_TIMESTAMP(3) WHERE id=? AND claimed=FALSE")) {
+                ps.setString(1, deliveryId.toString());
+                return ps.executeUpdate() == 1;
+            }
+        });
+    }
+
+    public void addSeasonPoints(String seasonKey, UUID clanId, int trophyDelta, int bossDelta, int siegeDelta, int defenseDelta) {
+        int totalDelta = trophyDelta + bossDelta + siegeDelta + defenseDelta;
+        update("INSERT INTO season_scores(season_key,clan_id,trophy_points,boss_points,siege_points,defense_points,total_points) VALUES(?,?,?,?,?,?,?) "
+                        + "ON DUPLICATE KEY UPDATE trophy_points=trophy_points+VALUES(trophy_points), boss_points=boss_points+VALUES(boss_points), "
+                        + "siege_points=siege_points+VALUES(siege_points), defense_points=defense_points+VALUES(defense_points), "
+                        + "total_points=total_points+VALUES(total_points)",
+                seasonKey, clanId.toString(), trophyDelta, bossDelta, siegeDelta, defenseDelta, totalDelta);
+    }
+
+    public List<SeasonScore> seasonScores(String seasonKey) {
+        return database.transaction(connection -> {
+            List<SeasonScore> result = new ArrayList<>();
+            try (PreparedStatement ps = connection.prepareStatement("SELECT * FROM season_scores WHERE season_key=?")) {
+                ps.setString(1, seasonKey);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        result.add(new SeasonScore(
+                                rs.getString("season_key"),
+                                UUID.fromString(rs.getString("clan_id")),
+                                rs.getInt("trophy_points"),
+                                rs.getInt("boss_points"),
+                                rs.getInt("siege_points"),
+                                rs.getInt("defense_points")));
+                    }
+                }
+            }
+            return result;
+        });
+    }
+
+    public Optional<SeasonChampion> findSeasonChampion(String seasonKey) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement("SELECT * FROM season_champions WHERE season_key=?")) {
+                ps.setString(1, seasonKey);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(readSeasonChampion(rs)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    public Optional<SeasonChampion> latestSeasonChampion() {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "SELECT * FROM season_champions ORDER BY season_key DESC LIMIT 1")) {
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(readSeasonChampion(rs)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    public void saveSeasonChampion(SeasonChampion champion) {
+        String members = String.join(",", champion.memberNames());
+        update("INSERT INTO season_champions(season_key,clan_id,clan_name,clan_tag,total_points,member_names,crowned_at) VALUES(?,?,?,?,?,?,?) "
+                        + "ON DUPLICATE KEY UPDATE clan_id=VALUES(clan_id), clan_name=VALUES(clan_name), clan_tag=VALUES(clan_tag), "
+                        + "total_points=VALUES(total_points), member_names=VALUES(member_names), crowned_at=VALUES(crowned_at)",
+                champion.seasonKey(), champion.clanId() == null ? null : champion.clanId().toString(),
+                champion.clanName(), champion.clanTag(), champion.totalPoints(), members, timestamp(champion.crownedAt()));
+    }
+
+    private void insertDeliveryStatement(Connection connection, MarketDelivery delivery) throws SQLException {
+        try (PreparedStatement ps = connection.prepareStatement(
+                "INSERT INTO market_deliveries(id,player_uuid,delivery_type,currency,currency_amount,item_data,summary,claimed,created_at) VALUES(?,?,?,?,?,?,?,?,?)")) {
+            ps.setString(1, delivery.id().toString());
+            ps.setString(2, delivery.playerId().toString());
+            ps.setString(3, delivery.type().name());
+            ps.setString(4, delivery.currency() == null ? null : delivery.currency().name());
+            ps.setInt(5, delivery.currencyAmount());
+            ps.setString(6, delivery.itemData());
+            ps.setString(7, delivery.summary());
+            ps.setBoolean(8, delivery.claimed());
+            ps.setTimestamp(9, timestamp(delivery.createdAt()));
+            ps.executeUpdate();
+        }
+    }
+
+    private MarketListing readMarketListing(ResultSet rs) throws SQLException {
+        String buyerId = rs.getString("buyer_uuid");
+        return new MarketListing(
+                UUID.fromString(rs.getString("id")),
+                UUID.fromString(rs.getString("seller_uuid")),
+                rs.getString("seller_name"),
+                rs.getString("item_data"),
+                rs.getString("item_material"),
+                rs.getString("item_name"),
+                rs.getInt("item_amount"),
+                MarketCurrency.valueOf(rs.getString("currency")),
+                rs.getInt("price"),
+                MarketListing.Status.valueOf(rs.getString("status")),
+                buyerId == null ? null : UUID.fromString(buyerId),
+                rs.getString("buyer_name"),
+                rs.getTimestamp("created_at").toInstant(),
+                instant(rs, "sold_at"));
+    }
+
+    private SeasonChampion readSeasonChampion(ResultSet rs) throws SQLException {
+        String clanId = rs.getString("clan_id");
+        String rawMembers = rs.getString("member_names");
+        List<String> members = (rawMembers == null || rawMembers.isBlank())
+                ? List.of()
+                : Arrays.stream(rawMembers.split(",")).map(String::trim).filter(s -> !s.isBlank()).toList();
+        return new SeasonChampion(
+                rs.getString("season_key"),
+                clanId == null ? null : UUID.fromString(clanId),
+                rs.getString("clan_name"),
+                rs.getString("clan_tag"),
+                rs.getInt("total_points"),
+                members,
+                rs.getTimestamp("crowned_at").toInstant());
+    }
 
     private void update(String sql, Object... values) {
         database.transaction(connection -> { try (PreparedStatement ps = connection.prepareStatement(sql)) {

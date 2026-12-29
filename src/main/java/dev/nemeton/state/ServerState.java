@@ -17,11 +17,24 @@ public final class ServerState {
     private final Map<UUID, Siege> sieges = new ConcurrentHashMap<>();
     private final Map<UUID, Instant> siegeShields = new ConcurrentHashMap<>();
     private final Map<String, Alliance> alliances = new ConcurrentHashMap<>();
+    private final Map<UUID, ClanTrophy> trophies = new ConcurrentHashMap<>();
+    private final Map<String, UUID> trophyByPosition = new ConcurrentHashMap<>();
 
     public Collection<Clan> clans() { return Collections.unmodifiableCollection(clans.values()); }
     public Collection<Raid> raids() { return Collections.unmodifiableCollection(raids.values()); }
     public Collection<Siege> sieges() { return Collections.unmodifiableCollection(sieges.values()); }
     public Collection<Alliance> alliances() { return Collections.unmodifiableCollection(alliances.values()); }
+    public Collection<ClanTrophy> trophies() { return Collections.unmodifiableCollection(trophies.values()); }
+    public List<ClanTrophy> trophiesOfClan(UUID clanId) {
+        return trophies.values().stream().filter(t -> t.clanId().equals(clanId)).toList();
+    }
+    public List<ClanTrophy> trophiesInChunk(ChunkPos chunk) {
+        return trophies.values().stream().filter(t -> t.chunkPos().equals(chunk)).toList();
+    }
+    public Optional<ClanTrophy> trophyAt(String world, int x, int y, int z) {
+        UUID id = trophyByPosition.get(ClanTrophy.positionKey(world, x, y, z));
+        return id == null ? Optional.empty() : Optional.ofNullable(trophies.get(id));
+    }
     public Optional<Clan> clan(UUID id) { return Optional.ofNullable(clans.get(id)); }
     public Optional<Clan> clanOf(UUID player) { return Optional.ofNullable(clanByPlayer.get(player)).flatMap(this::clan); }
     public Optional<Clan> clanAt(ChunkPos chunk) { return Optional.ofNullable(clanByChunk.get(chunk)).flatMap(this::clan); }
@@ -77,6 +90,7 @@ public final class ServerState {
         if (clan != null) {
             clan.members().keySet().forEach(clanByPlayer::remove);
             clan.claims().forEach(clanByChunk::remove);
+            trophiesOfClan(clanId).forEach(t -> removeTrophy(t.id()));
         }
     }
     public void indexMember(UUID player, UUID clan) { clanByPlayer.put(player, clan); }
@@ -97,5 +111,14 @@ public final class ServerState {
     }
     public void putAlliance(Alliance alliance) { alliances.put(allianceKey(alliance.clanA(), alliance.clanB()), alliance); }
     public void removeAlliance(UUID first, UUID second) { alliances.remove(allianceKey(first, second)); }
+    public void addTrophy(ClanTrophy trophy) {
+        trophies.put(trophy.id(), trophy);
+        trophyByPosition.put(trophy.positionKey(), trophy.id());
+    }
+    public Optional<ClanTrophy> removeTrophy(UUID id) {
+        ClanTrophy removed = trophies.remove(id);
+        if (removed != null) trophyByPosition.remove(removed.positionKey());
+        return Optional.ofNullable(removed);
+    }
     private String allianceKey(UUID first, UUID second) { return first.compareTo(second) < 0 ? first + ":" + second : second + ":" + first; }
 }

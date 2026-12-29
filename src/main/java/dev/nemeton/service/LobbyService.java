@@ -60,19 +60,30 @@ public final class LobbyService implements Listener, CommandExecutor {
     private final JavaPlugin plugin;
     private final Settings settings;
     private final NamespacedKey entityKey;
+    private final NamespacedKey monumentKey;
     private final Map<UUID, Boolean> safeState = new HashMap<>();
     private final Map<UUID, Long> npcClickCooldown = new HashMap<>();
+    private MarketService market;
+    private SupplyDropService supplyDrops;
+    private CrownService crown;
     private boolean building;
 
     public LobbyService(JavaPlugin plugin, Settings settings) {
         this.plugin = plugin;
         this.settings = settings;
         this.entityKey = new NamespacedKey(plugin, "lobby_entity");
+        this.monumentKey = new NamespacedKey(plugin, "crown_monument");
         Bukkit.getScheduler().runTaskLater(plugin, this::spawnLobbyEntities, 200L);
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             World world = world();
             if (world != null) removeLobbyMobs(world);
         }, 40L, 40L);
+    }
+
+    public void setPhase2Services(MarketService market, SupplyDropService supplyDrops, CrownService crown) {
+        this.market = market;
+        this.supplyDrops = supplyDrops;
+        this.crown = crown;
     }
 
     @EventHandler
@@ -164,30 +175,32 @@ public final class LobbyService implements Listener, CommandExecutor {
         if (sendNpcForm(player, role)) return true;
         switch (role) {
             case "guide" -> npcCard(player, "§a§lEira, Guia do Nemeton",
-                    "§7Aqui é a zona segura.",
-                    "§f/guia §7mostra o livro inicial.",
-                    "§f/kit §7entrega ferramentas de começo.",
-                    "§f/mapa §7abre orientação Java/Bedrock.");
+                    "§7Aqui é a zona segura da Clareira.",
+                    "§f/guia §7abre o livro completo e §f/kit §7entrega o kit inicial.",
+                    "§f/coroa §7mostra o ranking mensal dos Clãs e o Boss da Semana.",
+                    "§f/mapa §7abre o mapa ao vivo Java/Bedrock.");
             case "clans" -> npcCard(player, "§c§lBorin, Mestre dos Clãs",
-                    "§7Clãs têm PvP aberto 24/7 e guerras reais com Cerco TNT.",
+                    "§7Clãs têm PvP aberto 24/7, Cerco TNT e disputa da Coroa da Clareira.",
                     "§f/clan criar <nome> <tag> §7e §f/clan claim §7(até 50 chunks).",
-                    "§f/cerco ajuda §7explica a Carga de Cerco (DM Discord + 3m preparo + 30m saque).",
-                    "§f/cerco status §7mostra cercos ativos e escudos de 12h.");
-            case "trade" -> npcCard(player, "§6§lMara, Mercadora",
-                    "§7Negocie sem loja infinita e sem moeda virtual.",
-                    "§f/troca <jogador> §7abre troca segura.",
-                    "§7No Java abre uma interface.",
-                    "§7No Bedrock abre uma tela nativa com botões.");
+                    "§f/cerco ajuda §7explica a Carga de Cerco e os §6Troféus físicos roubáveis§7.",
+                    "§f/coroa §7mostra os pontos de Troféus, Bosses, Cercos e Defesas.");
+            case "trade" -> {
+                npcCard(player, "§6§lMara, Mercadora",
+                        "§7Economia 100% física em §aEsmeraldas §7e §bDiamantes§7 — zero moeda virtual.",
+                        "§f/mercado §7compra e vende mesmo offline (§f/mercado vender <preço> <moeda>§7).",
+                        "§f/troca <jogador> §7abre negociação direta presencial.");
+                if (market != null) market.openMarket(player);
+            }
             case "wilds" -> npcCard(player, "§b§lTarin, Batedor",
-                    "§7Depois dos portões começa o survival.",
+                    "§7Depois dos portões começa o survival e os §6Supply Drops diários§7!",
                     "§f/santuario marcar §7cria seu cofre pessoal impenetrável (até 4 chunks).",
                     "§f/santuario confiar <nick> §7libera entrada só para quem você escolher.",
                     "§f/lapide §7aponta sua morte e §f/mochila §7abre sua bolsa.");
             case "mods" -> npcCard(player, "§d§lNara, Artesã do Nemeton+",
                     "§7Itens Vanilla+ autorais sem modpack — Java, Bedrock e Horizon.",
-                    "§fEssência do Nemeton: §7drop raro ao minerar minérios no Survival.",
-                    "§f/mods itens §7mostra receitas (Lâmina, Relíquias e Carga de Cerco).",
-                    "§f/mods §7explica minimap e recursos opcionais.");
+                    "§f/mods itens §7abre o §ecatálogo visual 3×3 §7com todas as receitas montadas!",
+                    "§f4 Grandes Bosses: §7Wither, Dragão, Elder Guardian e Warden dropam Relíquias e Troféus.",
+                    "§fRituais: §7use Oferenda das Marés e Oferenda do Eco para re-invocar Bosses.");
             default -> { }
         }
         return true;
@@ -200,28 +213,28 @@ public final class LobbyService implements Listener, CommandExecutor {
         switch (role) {
             case "guide" -> {
                 title = "Eira • Guia";
-                content = "Zona segura do Nemeton.\n\n/guia: livro completo\n/kit: ferramentas de começo\n/mapa: mapa ao vivo";
-                buttons = new String[]{"Receber /guia", "Pegar /kit", "Abrir /mapa", "Fechar"};
+                content = "Zona segura do Nemeton.\n\n/guia: livro completo\n/kit: ferramentas de começo\n/coroa: ranking mensal e Boss da Semana\n/mapa: mapa ao vivo";
+                buttons = new String[]{"Receber /guia", "Pegar /kit", "Coroa da Clareira", "Abrir /mapa", "Fechar"};
             }
             case "clans" -> {
-                title = "Borin • Clãs e Cerco 24/7";
-                content = "Clãs têm PvP aberto 24/7 e Cerco com Carga de Cerco.\n\nDM urgente no Discord → 3m preparo → 30m explosões/saque (Obsidiana = 5 TNTs) → 12h escudo.";
-                buttons = new String[]{"Ajuda de clã", "Ajuda de cerco", "Status de cerco", "Fechar"};
+                title = "Borin • Clãs, Cerco e Coroa";
+                content = "Clãs têm PvP aberto 24/7, Troféus físicos colocáveis e Cerco com Carga de Cerco.\n\nDM urgente no Discord → 3m preparo → 30m explosões/saque (Obsidiana = 5 TNTs + roubo de Troféus) → 12h escudo.";
+                buttons = new String[]{"Ajuda de clã", "Ajuda de cerco", "Status de cerco", "Coroa da Clareira", "Fechar"};
             }
             case "trade" -> {
-                title = "Mara • Trocas";
-                content = "Negocie sem banco virtual.\n\nJava usa interface de inventário.\nBedrock usa uma tela nativa com botões: oferecer item da mão, aceitar, limpar e cancelar.";
-                buttons = new String[]{"Abrir troca", "Ver troca atual", "Cancelar troca atual", "Fechar"};
+                title = "Mara • Mercado & Trocas";
+                content = "100% Esmeraldas e Diamantes físicos — zero moeda virtual.\n\nMercado Offline (/mercado): anuncie e receba pagamentos mesmo desconectado.\nTroca Presencial (/troca): negociação direta com jogadores online.";
+                buttons = new String[]{"🏪 Abrir /mercado (Offline)", "💰 Coletar pagamentos", "🤝 Abrir /troca (Presencial)", "Ver troca atual", "Fechar"};
             }
             case "wilds" -> {
                 title = "Tarin • Exploração";
-                content = "Depois dos portões começa o survival.\n\n/santuario marcar cria até 4 chunks impenetráveis (entrada bloqueada para estranhos, sem PvP e sem TNT).\n/lapide aponta para sua morte e /mochila abre sua bolsa.";
+                content = "Depois dos portões começa o survival e os Supply Drops diários.\n\n/santuario marcar cria até 4 chunks impenetráveis (sem entrada, sem PvP e sem TNT).\n/lapide aponta para sua morte e /mochila abre sua bolsa.";
                 buttons = new String[]{"Ajuda santuário", "Abrir mochila", "Ver lápide", "Fechar"};
             }
             case "mods" -> {
                 title = "Nara • Nemeton+";
-                content = "Itens especiais autorais sem modpack.\n\nMinere minérios no Survival para achar Essência do Nemeton e forjar Relíquias ou Carga de Cerco (4 TNT + 4 Essências + 1 Olho do Fim).";
-                buttons = new String[]{"Abrir /mods", "Ver itens Nemeton+", "Fechar"};
+                content = "Itens especiais autorais sem modpack.\n\n4 Grandes Bosses (Wither, Dragão, Elder Guardian e Warden) dropam materiais para Relíquias e Troféus de Clã. Veja todas as receitas 3×3 e rituais em /mods itens.";
+                buttons = new String[]{"Abrir /mods", "Receitas e Itens 3×3", "Fechar"};
             }
             default -> { return false; }
         }
@@ -233,17 +246,20 @@ public final class LobbyService implements Listener, CommandExecutor {
             case "guide" -> {
                 if (index == 0) player.performCommand("guia");
                 else if (index == 1) player.performCommand("kit");
-                else if (index == 2) player.performCommand("mapa");
+                else if (index == 2) player.performCommand("coroa");
+                else if (index == 3) player.performCommand("mapa");
             }
             case "clans" -> {
                 if (index == 0) player.performCommand("clan ajuda");
                 else if (index == 1) player.performCommand("cerco ajuda");
                 else if (index == 2) player.performCommand("cerco status");
+                else if (index == 3) player.performCommand("coroa");
             }
             case "trade" -> {
-                if (index == 0) player.performCommand("troca");
-                else if (index == 1) player.performCommand("troca ver");
-                else if (index == 2) player.performCommand("troca cancelar");
+                if (index == 0) player.performCommand("mercado");
+                else if (index == 1) player.performCommand("mercado coletar");
+                else if (index == 2) player.performCommand("troca");
+                else if (index == 3) player.performCommand("troca ver");
             }
             case "wilds" -> {
                 if (index == 0) player.performCommand("santuario ajuda");
@@ -301,7 +317,52 @@ public final class LobbyService implements Listener, CommandExecutor {
             buildLobby(sender);
             return true;
         }
-        sender.sendMessage("Use /nemetonadmin construir|selar|npcs|status|setspawn|avaliar|copiararvore");
+        if (args[0].equalsIgnoreCase("drop")) {
+            if (supplyDrops == null) {
+                sender.sendMessage("§cServiço de Supply Drop indisponível.");
+                return true;
+            }
+            int delay = args.length >= 2 && args[1].equalsIgnoreCase("agora") ? 3 : 10;
+            supplyDrops.triggerManual(sender, delay);
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("evento")) {
+            if (crown == null) {
+                sender.sendMessage("§cServiço de Coroa indisponível.");
+                return true;
+            }
+            if (args.length >= 2 && args[1].equalsIgnoreCase("semanal")) {
+                dev.nemeton.domain.BossType override = args.length >= 3
+                        ? dev.nemeton.domain.BossType.parse(args[2]).orElse(null)
+                        : null;
+                crown.announceWeeklyHighlight(override);
+                sender.sendMessage("§aEvento semanal anunciado no jogo e no Discord.");
+                return true;
+            }
+            sender.sendMessage("§eUse /nemetonadmin evento semanal [wither|dragon|elder|warden]");
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("coroa")) {
+            if (crown == null) {
+                sender.sendMessage("§cServiço de Coroa indisponível.");
+                return true;
+            }
+            if (args.length >= 2 && args[1].equalsIgnoreCase("fechar")) {
+                String season = args.length >= 3 ? args[2] : crown.currentSeasonKey();
+                crown.closeSeason(season).ifPresentOrElse(
+                        champ -> sender.sendMessage("§aTemporada " + season + " fechada! Campeão: [" + champ.clanTag() + "] " + champ.clanName() + " (" + champ.totalPoints() + " pts)."),
+                        () -> sender.sendMessage("§eNenhum clã com pontuação registrada na temporada " + season + "."));
+                return true;
+            }
+            if (args.length >= 2 && args[1].equalsIgnoreCase("monumento")) {
+                crown.spawnChampionMonument();
+                sender.sendMessage("§aMonumento da Coroa da Clareira atualizado na praça Sul.");
+                return true;
+            }
+            sender.sendMessage("§eUse /nemetonadmin coroa fechar [YYYY-MM] | monumento");
+            return true;
+        }
+        sender.sendMessage("Use /nemetonadmin construir|selar|npcs|status|setspawn|avaliar|copiararvore|drop|evento|coroa");
         return true;
     }
 
@@ -468,6 +529,7 @@ public final class LobbyService implements Listener, CommandExecutor {
                             .append(Component.text("além do portão: terras selvagens", NamedTextColor.GRAY)),
                     exit.id(), exit.scale());
         }
+        if (crown != null) crown.spawnChampionMonument();
     }
 
     private void loadEntityChunks(World world, int cx, int cz) {
@@ -852,6 +914,8 @@ public final class LobbyService implements Listener, CommandExecutor {
         world.getNearbyEntities(area).forEach(entity -> {
             if (entity instanceof Player) return;
             if (entity.getPersistentDataContainer().has(entityKey, PersistentDataType.STRING)) return;
+            if (entity.getPersistentDataContainer().has(monumentKey, PersistentDataType.STRING)) return;
+            if (entity.hasMetadata("NPC")) return;
             if (!isInside(entity.getLocation())) return;
             if (entity instanceof LivingEntity || entity instanceof Projectile || entity instanceof TNTPrimed
                     || entity instanceof FallingBlock || entity instanceof AreaEffectCloud || entity instanceof EvokerFangs) {

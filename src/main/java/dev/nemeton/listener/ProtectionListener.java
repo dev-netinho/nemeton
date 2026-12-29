@@ -26,17 +26,19 @@ public final class ProtectionListener implements Listener {
     private final ClaimService claims;
     private final RaidService raids;
     private final SiegeService sieges;
+    private final TrophyService trophies;
     private final NemetonPlusService plus;
     private final DiscordBridge discord;
     private final Settings settings;
     private final Map<String, Instant> intrusionCooldown = new ConcurrentHashMap<>();
 
     public ProtectionListener(ServerState state, ClaimService claims, RaidService raids, SiegeService sieges,
-                              NemetonPlusService plus, DiscordBridge discord, Settings settings) {
+                              TrophyService trophies, NemetonPlusService plus, DiscordBridge discord, Settings settings) {
         this.state = state;
         this.claims = claims;
         this.raids = raids;
         this.sieges = sieges;
+        this.trophies = trophies;
         this.plus = plus;
         this.discord = discord;
         this.settings = settings;
@@ -49,6 +51,9 @@ public final class ProtectionListener implements Listener {
         if (claims.isHub(event.getBlock().getLocation()) && !canBuildHub(event.getPlayer())) {
             event.setCancelled(true);
             deny(event.getPlayer());
+            return;
+        }
+        if (trophies.handleBreak(event)) {
             return;
         }
         if (!claims.canAccess(event.getPlayer().getUniqueId(), chunk)) {
@@ -81,6 +86,9 @@ public final class ProtectionListener implements Listener {
         if (claims.isHub(event.getBlock().getLocation()) && !canBuildHub(event.getPlayer())) {
             event.setCancelled(true);
             deny(event.getPlayer());
+            return;
+        }
+        if (trophies.handlePlace(event)) {
             return;
         }
         ChunkPos chunk = ChunkPos.of(event.getBlock().getChunk());
@@ -171,19 +179,21 @@ public final class ProtectionListener implements Listener {
         }));
     }
 
-    @EventHandler public void onFluid(BlockFromToEvent event) { if (claims.isHub(event.getToBlock().getLocation()) || state.activeRaidAt(ChunkPos.of(event.getToBlock().getChunk())).isPresent()) event.setCancelled(true); }
+    @EventHandler public void onFluid(BlockFromToEvent event) { if (claims.isHub(event.getToBlock().getLocation()) || trophies.isProtectedTrophy(event.getToBlock()) || state.activeRaidAt(ChunkPos.of(event.getToBlock().getChunk())).isPresent()) event.setCancelled(true); }
     @EventHandler public void onSpread(BlockSpreadEvent event) { if (claims.isHub(event.getBlock().getLocation()) || state.activeRaidAt(ChunkPos.of(event.getBlock().getChunk())).isPresent()) event.setCancelled(true); }
-    @EventHandler public void onBurn(BlockBurnEvent event) { if (claims.isHub(event.getBlock().getLocation())) event.setCancelled(true); }
+    @EventHandler public void onBurn(BlockBurnEvent event) { if (claims.isHub(event.getBlock().getLocation()) || trophies.isProtectedTrophy(event.getBlock())) event.setCancelled(true); }
     @EventHandler public void onIgnite(BlockIgniteEvent event) { if (claims.isHub(event.getBlock().getLocation())) event.setCancelled(true); }
     @EventHandler public void onPiston(BlockPistonExtendEvent event) {
         if (claims.isHub(event.getBlock().getLocation()) || event.getBlocks().stream().anyMatch(block ->
                 claims.isHub(block.getLocation()) || claims.isHub(block.getRelative(event.getDirection()).getLocation())
+                        || trophies.isProtectedTrophy(block) || trophies.isProtectedTrophy(block.getRelative(event.getDirection()))
                         || state.sanctuaryOwner(ChunkPos.of(block.getRelative(event.getDirection()).getChunk())).isPresent())
                 || state.activeRaidAt(ChunkPos.of(event.getBlock().getChunk())).isPresent()) event.setCancelled(true);
     }
     @EventHandler public void onPiston(BlockPistonRetractEvent event) {
         if (claims.isHub(event.getBlock().getLocation()) || event.getBlocks().stream().anyMatch(block ->
                 claims.isHub(block.getLocation()) || claims.isHub(block.getRelative(event.getDirection()).getLocation())
+                        || trophies.isProtectedTrophy(block) || trophies.isProtectedTrophy(block.getRelative(event.getDirection()))
                         || state.sanctuaryOwner(ChunkPos.of(block.getChunk())).isPresent())
                 || state.activeRaidAt(ChunkPos.of(event.getBlock().getChunk())).isPresent()) event.setCancelled(true);
     }
@@ -212,7 +222,7 @@ public final class ProtectionListener implements Listener {
         boolean touchedRaid = false;
 
         blocks.removeIf(block -> {
-            if (claims.isHub(block.getLocation())) return true;
+            if (claims.isHub(block.getLocation()) || trophies.isProtectedTrophy(block)) return true;
             ChunkPos chunk = ChunkPos.of(block.getChunk());
             if (state.sanctuaryOwner(chunk).isPresent()) return true;
 
@@ -253,7 +263,9 @@ public final class ProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityChangesBlock(EntityChangeBlockEvent event) {
-        if (claims.isHub(event.getBlock().getLocation()) || state.sanctuaryOwner(ChunkPos.of(event.getBlock().getChunk())).isPresent()) {
+        if (claims.isHub(event.getBlock().getLocation())
+                || trophies.isProtectedTrophy(event.getBlock())
+                || state.sanctuaryOwner(ChunkPos.of(event.getBlock().getChunk())).isPresent()) {
             event.setCancelled(true);
         }
     }
@@ -305,15 +317,6 @@ public final class ProtectionListener implements Listener {
                 event.setCancelled(true);
             }
         }
-    }
-
-    @EventHandler
-    public void onBossDeath(EntityDeathEvent event) {
-        String boss = event.getEntity() instanceof EnderDragon ? "Dragão do End" : event.getEntity() instanceof Wither ? "Wither" : null;
-        if (boss == null) return;
-        String message = "🏆 O **" + boss + "** foi derrotado pela comunidade!";
-        discord.alert(message);
-        org.bukkit.Bukkit.broadcast(net.kyori.adventure.text.Component.text("O " + boss + " foi derrotado pela comunidade!"));
     }
 
     @EventHandler

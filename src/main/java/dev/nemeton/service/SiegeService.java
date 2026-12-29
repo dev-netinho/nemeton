@@ -26,6 +26,7 @@ public final class SiegeService {
     private final DiscordBridge discord;
     private final Settings settings;
     private AllianceService alliances;
+    private CrownService crown;
     private final SiegeBlastTracker blastTracker = new SiegeBlastTracker();
     private final Map<UUID, Set<Long>> announcedMarks = new HashMap<>();
 
@@ -41,6 +42,10 @@ public final class SiegeService {
 
     public void setAllianceService(AllianceService alliances) {
         this.alliances = alliances;
+    }
+
+    public void setCrownService(CrownService crown) {
+        this.crown = crown;
     }
 
     public Siege declare(Player attacker, Location origin) {
@@ -313,12 +318,25 @@ public final class SiegeService {
         repository.saveSiegeShield(defender.id(), shieldUntil);
         state.setSiegeShield(defender.id(), shieldUntil);
 
+        String crownOutcome = "";
+        if (crown != null) {
+            if (siege.cofferLooted() > 0 || siege.breaches() > 0) {
+                if (siege.attackerClanId() != null) {
+                    crown.awardSiegeWin(siege.attackerClanId());
+                    crownOutcome = " | 👑 +" + settings.events().crown().siegeWinPoints() + " pts de cerco para os invasores";
+                }
+            } else {
+                crown.awardSiegeDefense(defender.id());
+                crownOutcome = " | 👑 +" + settings.events().crown().siegeDefensePoints() + " pts de defesa para [" + defender.tag() + "]";
+            }
+        }
+
         discord.alertSiegeUpdate(defender,
                 "🛡️ **Cerco encerrado!** O clã **[" + defender.tag() + "]** agora possui escudo de **"
                         + settings.siege().shieldDuration().toHours() + "h** contra novos cercos. (Brechas reforçadas: "
-                        + siege.breaches() + " | Cofre saqueado: " + siege.cofferLooted() + "♦)",
+                        + siege.breaches() + " | Cofre saqueado: " + siege.cofferLooted() + "♦" + crownOutcome + ")",
                 "🛡️ Cerco contra **[" + defender.tag() + "]** encerrado — escudo de "
-                        + settings.siege().shieldDuration().toHours() + "h ativado.",
+                        + settings.siege().shieldDuration().toHours() + "h ativado." + crownOutcome,
                 false);
         notifyClanOnline(defender,
                 "§aCERCO ENCERRADO",

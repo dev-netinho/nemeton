@@ -52,6 +52,38 @@ siege:
   crying-obsidian-hits: 6
   coffer-loot-percent: 50
 
+bosses:
+  elder-guardian-health-multiplier: 1.6
+  warden-health-multiplier: 1.25
+  ritual-cooldown-minutes: 30
+
+trophies:
+  points-per-tick: 10
+  tick-interval-minutes: 60
+
+market:
+  max-listings-per-player: 12
+  max-price: 2304
+
+events:
+  supply-drop:
+    enabled: true
+    times:
+      - '14:00'
+      - '20:00'
+      - '23:00'
+    countdown-seconds: 180
+    min-radius: 350
+    max-radius: 1600
+    despawn-minutes: 20
+  crown:
+    trophy-points-per-hour: 10
+    boss-kill-points: 100
+    weekly-boss-bonus-points: 150
+    siege-win-points: 75
+    siege-defense-points: 60
+    trophy-steal-points: 50
+
 discord:
   enabled: false
   guild-id: ''

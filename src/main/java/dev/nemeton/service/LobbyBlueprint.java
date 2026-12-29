@@ -84,15 +84,15 @@ public final class LobbyBlueprint {
 
     public static final List<NpcSpot> NPC_SPOTS = List.of(
             new NpcSpot("guide", "Eira", "§aEira • Guia", -13, 1, 21, -90f,
-                    "/guia  /kit  /mapa", "primeiros passos", "green"),
-            new NpcSpot("trade", "Mara", "§6Mara • Trocas", 13, 1, 21, 90f,
-                    "/troca  /comercio", "negociação segura", "gold"),
+                    "/guia  /kit  /coroa", "primeiros passos e ranking", "green"),
+            new NpcSpot("trade", "Mara", "§6Mara • Mercado", 13, 1, 21, 90f,
+                    "/mercado  /troca", "esmeraldas e diamantes", "gold"),
             new NpcSpot("clans", "amenic", "§cBorin • Clãs", -20, 1, 10, -90f,
-                    "/clan  /raid", "grupo, claims e guerras", "red"),
+                    "/clan  /cerco  /coroa", "guerra, troféus e ranking", "red"),
             new NpcSpot("wilds", "Tarin", "§bTarin • Exploração", 20, 1, 10, 90f,
-                    "/santuario  /lapide  /mochila", "base pessoal e exploração", "aqua"),
+                    "/santuario  /lapide  /mochila", "base segura e supply drops", "aqua"),
             new NpcSpot("mods", "Nara", "§dNara • Nemeton+", 18, 1, -16, 0f,
-                    "/mods  /mods itens", "Vanilla+ autoral e minimap", "light_purple")
+                    "/mods  /mods itens", "receitas 3×3, bosses e rituais", "light_purple")
     );
 
     public static final List<CottageSpec> COTTAGES = List.of(

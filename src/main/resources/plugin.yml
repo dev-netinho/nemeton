@@ -40,6 +40,14 @@ commands:
     description: Troca segura de itens entre jogadores.
     usage: /troca <jogador>
     aliases: [comercio]
+  mercado:
+    description: Mercado Offline da Mara em Esmeraldas e Diamantes físicos.
+    usage: /mercado [vender|meus|coletar|ajuda]
+    aliases: [ah, loja]
+  coroa:
+    description: Placar mensal da Coroa da Clareira e destaque semanal.
+    usage: /coroa
+    aliases: [ranking, temporada]
   mapa:
     description: Entrega o mapa nativo e informa o mapa ao vivo.
     usage: /mapa
@@ -49,12 +57,12 @@ commands:
     usage: /mochila
     aliases: [backpack]
   mods:
-    description: Guia Vanilla+ e itens autorais do Nemeton.
-    usage: /mods
+    description: Guia Vanilla+ e catálogo visual 3x3 de receitas do Nemeton+.
+    usage: /mods [itens|restaurar]
     aliases: [vanillaplus, nemetonplus, reliquias]
   nemetonadmin:
-    description: Manutenção visual e interativa do Nemeton.
-    usage: /nemetonadmin construir|selar|npcs|status|setspawn|avaliar|copiararvore
+    description: Manutenção visual, eventos, supply drops e Coroa da Clareira.
+    usage: /nemetonadmin construir|selar|npcs|status|setspawn|avaliar|copiararvore|drop|evento|coroa
     permission: nemeton.admin
 permissions:
   nemeton.player:

@@ -35,7 +35,7 @@ public final class ExperienceService {
         player.showTitle(Title.title(Component.text("Nemeton"), Component.text("A árvore antiga protege a clareira.")));
         player.sendMessage("§6Bem-vindo ao §eNemeton§6.");
         player.sendMessage("§7Pegue §f/kit§7, leia §f/guia§7 e fale com os 5 moradores da clareira.");
-        player.sendMessage("§7Use §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mods itens§7 e §f/lapide§7.");
+        player.sendMessage("§7Use §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mercado§7 (Mara), §f/coroa§7 e §f/mods itens§7.");
     }
 
     public void firstJoin(Player player) {
@@ -91,42 +91,51 @@ public final class ExperienceService {
                         Até 50 chunks conectados com PvP aberto 24/7 e alvo de Cerco.
                         """),
                 Component.text("""
-                        Cerco 24/7
+                        Cerco 24/7 e Troféus
 
                         Use Carga de Cerco a até 64 blocos de um Clã rival.
 
-                        Alarme por DM no Discord -> 3m preparo -> 30m só explosões (Obsidiana = 5 TNTs).
+                        DM Discord -> 3m preparo -> 30m explosões (Obsidiana = 5 TNTs).
 
-                        Saque real de baús + 50% do Cofre -> 12h escudo.
+                        Saque baús, 50% do Cofre e ROUBE Troféus de Boss expostos!
+                        Escudo pós-cerco: 12h.
                         """),
                 Component.text("""
-                        Nemeton+ (/mods)
+                        4 Bosses & Rituais
 
-                        Itens autorais sem modpack!
+                        Wither, Dragão, Elder Guardian e Warden dropam Relíquias e Troféus de Clã.
 
-                        Minere minérios no Survival para achar Essência do Nemeton.
+                        Re-invoque Elder Guardian (Oferenda das Marés) e Warden (Oferenda do Eco).
 
-                        Carga de Cerco: 4 TNT + 4 Essências + 1 Olho do Fim.
-                        Veja /mods itens.
+                        Veja a grade 3x3 visual em /mods itens!
                         """),
                 Component.text("""
-                        Trocas e Mochila
+                        Mercado da Mara
 
-                        /troca <jogador>
-                        Troca segura sem moeda virtual (/troca abrir ou cancelar).
+                        /mercado (ou fale com Mara) — loja offline 100% em Esmeraldas e Diamantes físicos!
 
-                        Mochila: couro + linha + baú. Use /mochila (27 espaços).
+                        /mercado vender <preço> <moeda>
+                        /mercado coletar
+
+                        /troca <nick> para troca presencial.
                         """),
                 Component.text("""
-                        Discord e Regras
+                        Coroa & Supply Drops
 
-                        Sua conta vinculada recebe DMs urgentes de cerco, chat global e voz.
+                        Supply Drops diários caem no mundo aberto com loot disputável.
 
-                        Comandos úteis:
-                        /cerco status | ajuda
-                        /mods | /mods itens
+                        /coroa mostra o ranking mensal dos Clãs (Troféus, Bosses, Cercos e Defesas).
 
-                        0% pay-to-win. Bom jogo!
+                        O Clã #1 ganha estátuas na Clareira e título Campeão do Mês!
+                        """),
+                Component.text("""
+                        Discord e Mochila
+
+                        Conta vinculada recebe DMs de cerco, voz e /coroa no Discord.
+
+                        Mochila: couro + linha + baú (/mochila, 27 slots).
+
+                        0% pay-to-win, zero moeda virtual. Bom jogo!
                         """));
         guide.setItemMeta(meta);
         addOrDrop(player, guide);
