@@ -72,3 +72,9 @@
 - **Enxada de Demarcação (`ClaimWandService`):** `/santuario marcar|expandir` e `/clan claim` exigem **mão principal vazia** e entregam uma `NETHERITE_HOE` encantada estritamente temporária (`PDC claim_wand_mode`, 0 dano, não ara, não quebra blocos, não dropa, não entra em contêineres/mercado/`/hat`, some ao confirmar, cancelar, morrer ou sair).
 - **Bordas em Poeira (`Particle.DUST`):** Renderização leve somente no **perímetro externo real** (omitindo arestas internas entre retângulos adjacentes), visível apenas ao próprio jogador, ativa automaticamente ao segurar a Enxada e alternável via `/santuario borda` e `/clan borda`; Apoiadores personalizam a cor da poeira em `/apoiador` (`supporters.border_color`). Desliga em combate (PvP + PvE confirmado pelo usuário) e Cerco/Raid.
 - **Alternativa descartada:** Manter claims fixos por chunk (`16×16`) — descartado porque dificulta delimitar com precisão onde uma base ou santuário começa e termina na prática.
+
+
+## 2026-12-29 — Tour Visual Guiado (`/tutorial`): Caixinhas Flutuantes Per-Player + Toasts Nativos + Trilha de Poeira
+
+- **Decisão:** Substituir o onboarding baseado apenas em leitura por um tour espacial interativo de 7 passos (`/tutorial`, especificado com prompt reutilizável em `.ai/TUTORIAL-GUIDE.md`) combinando: (1) `TextDisplay` individual (`setVisibleByDefault(false)` + `setPersistent(false)` + `player.showEntity`), (2) trilha de poeira `Particle.DUST` guiando no chão, (3) 7 advancements dinâmicos `nemeton:tutorial/*` (`show_toast: true`, `announce_to_chat: false`, schema Paper `26.3` com `icon.id`) disparando caixinhas deslizantes nativas em Java/Horizon/Bedrock e (4) `BossBar` Adventure de progresso.
+- **Alternativa descartada:** Enviar textos longos no chat ou criar hologramas públicos fixos para todos os jogadores — descartado para evitar poluição visual na Clareira e manter onboarding tátil e zero parede de texto.
