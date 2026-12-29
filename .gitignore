@@ -16,3 +16,5 @@ web/node_modules/
 .impeccable/mocks/
 .impeccable/reference/
 .impeccable/build/
+__pycache__/
+*.pyc
