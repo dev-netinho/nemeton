@@ -42,6 +42,16 @@ war:
   minimum-stake: 16
   maximum-stake: 64
 
+siege:
+  enabled: true
+  prep-seconds: 180
+  duration-minutes: 30
+  shield-hours: 12
+  activation-radius-blocks: 64
+  obsidian-hits: 5
+  crying-obsidian-hits: 6
+  coffer-loot-percent: 50
+
 discord:
   enabled: false
   guild-id: ''

@@ -18,7 +18,7 @@ class DatabaseIntegrationTest {
         try (Database database = new Database(settings)) {
             database.migrate();
             try (var connection = database.connection(); var statement = connection.prepareStatement("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=?")) {
-                statement.setString(1, MARIA.getDatabaseName()); try (ResultSet result = statement.executeQuery()) { result.next(); assertThat(result.getInt(1)).isGreaterThanOrEqualTo(10); }
+                statement.setString(1, MARIA.getDatabaseName()); try (ResultSet result = statement.executeQuery()) { result.next(); assertThat(result.getInt(1)).isGreaterThanOrEqualTo(12); }
             }
         }
     }

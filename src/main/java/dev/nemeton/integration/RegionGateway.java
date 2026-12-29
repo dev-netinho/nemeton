@@ -84,6 +84,18 @@ public final class RegionGateway {
         ProtectedCuboidRegion region = chunkRegion("sanctuary_" + owner.toString().substring(0, 8) + "_" + chunk.regionSuffix(), chunk, 50);
         DefaultDomain owners = new DefaultDomain(); owners.addPlayer(owner); region.setOwners(owners);
         DefaultDomain members = new DefaultDomain(); trusted.forEach(members::addPlayer); region.setMembers(members);
+        region.setFlag(Flags.ENTRY, StateFlag.State.DENY);
+        region.setFlag(Flags.ENTRY.getRegionGroupFlag(), RegionGroup.NON_MEMBERS);
+        region.setFlag(Flags.ENTRY_DENY_MESSAGE, "§cEste Santuário é privado. Peça /santuario confiar ao dono.");
+        region.setFlag(Flags.CHEST_ACCESS, StateFlag.State.DENY);
+        region.setFlag(Flags.CHEST_ACCESS.getRegionGroupFlag(), RegionGroup.NON_MEMBERS);
+        region.setFlag(Flags.USE, StateFlag.State.DENY);
+        region.setFlag(Flags.USE.getRegionGroupFlag(), RegionGroup.NON_MEMBERS);
+        region.setFlag(Flags.ENDERPEARL, StateFlag.State.DENY);
+        region.setFlag(Flags.ENDERPEARL.getRegionGroupFlag(), RegionGroup.NON_MEMBERS);
+        region.setFlag(Flags.CHORUS_TELEPORT, StateFlag.State.DENY);
+        region.setFlag(Flags.CHORUS_TELEPORT.getRegionGroupFlag(), RegionGroup.NON_MEMBERS);
+        region.setFlag(Flags.PISTONS, StateFlag.State.DENY);
         region.setFlag(Flags.PVP, StateFlag.State.DENY);
         region.setFlag(Flags.TNT, StateFlag.State.DENY);
         region.setFlag(Flags.CREEPER_EXPLOSION, StateFlag.State.DENY);
@@ -94,6 +106,7 @@ public final class RegionGateway {
     public void createClanClaim(ChunkPos chunk, Collection<UUID> members) {
         ProtectedCuboidRegion region = chunkRegion(clanRegionId(chunk), chunk, 10);
         DefaultDomain domain = new DefaultDomain(); members.forEach(domain::addPlayer); region.setMembers(domain);
+        region.setFlag(Flags.PVP, StateFlag.State.ALLOW);
         region.setFlag(Flags.TNT, StateFlag.State.DENY);
         region.setFlag(Flags.CREEPER_EXPLOSION, StateFlag.State.DENY);
         region.setFlag(Flags.OTHER_EXPLOSION, StateFlag.State.DENY);
@@ -122,6 +135,24 @@ public final class RegionGateway {
     public void removeRaidOverlay(UUID raidId, Collection<ChunkPos> claims) {
         claims.forEach(chunk -> manager(chunk).removeRegion(raidRegionId(raidId, chunk)));
     }
+
+    public void createSiegeOverlay(UUID siegeId, Collection<ChunkPos> claims) {
+        for (ChunkPos chunk : claims) {
+            ProtectedCuboidRegion region = chunkRegion(siegeRegionId(siegeId, chunk), chunk, 25);
+            region.setFlag(Flags.PVP, StateFlag.State.ALLOW);
+            region.setFlag(Flags.TNT, StateFlag.State.ALLOW);
+            region.setFlag(Flags.CREEPER_EXPLOSION, StateFlag.State.ALLOW);
+            region.setFlag(Flags.OTHER_EXPLOSION, StateFlag.State.ALLOW);
+            region.setFlag(Flags.CHEST_ACCESS, StateFlag.State.ALLOW);
+            region.setFlag(Flags.USE, StateFlag.State.ALLOW);
+            manager(chunk).addRegion(region);
+        }
+    }
+
+    public void removeSiegeOverlay(UUID siegeId, Collection<ChunkPos> claims) {
+        claims.forEach(chunk -> manager(chunk).removeRegion(siegeRegionId(siegeId, chunk)));
+    }
+
     public void removeClanClaim(ChunkPos chunk) { manager(chunk).removeRegion(clanRegionId(chunk)); }
     public void removeSanctuary(ChunkPos chunk, UUID owner) { manager(chunk).removeRegion("sanctuary_" + owner.toString().substring(0, 8) + "_" + chunk.regionSuffix()); }
 
@@ -135,4 +166,5 @@ public final class RegionGateway {
     private World requireWorld(String name) { World world = Bukkit.getWorld(name); if (world == null) throw new IllegalStateException("Mundo não carregado: " + name); return world; }
     private String clanRegionId(ChunkPos chunk) { return "clan_" + chunk.regionSuffix(); }
     private String raidRegionId(UUID raid, ChunkPos chunk) { return "raid_" + raid.toString().substring(0, 8) + "_" + chunk.regionSuffix(); }
+    private String siegeRegionId(UUID siege, ChunkPos chunk) { return "siege_" + siege.toString().substring(0, 8) + "_" + chunk.regionSuffix(); }
 }

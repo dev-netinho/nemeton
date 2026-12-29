@@ -52,8 +52,40 @@ public final class NemetonRepository {
                 while (rs.next()) state.putAlliance(new Alliance(UUID.fromString(rs.getString("clan_a")), UUID.fromString(rs.getString("clan_b")), Alliance.Status.valueOf(rs.getString("status")), rs.getBoolean("access_granted"), instant(rs, "truce_until")));
             }
             loadRaids(connection, state);
+            loadSieges(connection, state);
             return state;
         });
+    }
+
+    private void loadSieges(Connection connection, ServerState state) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM clan_sieges WHERE state NOT IN ('COMPLETED','CANCELLED')"); ResultSet rs = statement.executeQuery()) {
+            while (rs.next()) {
+                String attackerClan = rs.getString("attacker_clan_id");
+                Siege siege = new Siege(
+                        UUID.fromString(rs.getString("id")),
+                        UUID.fromString(rs.getString("defender_clan_id")),
+                        UUID.fromString(rs.getString("attacker_uuid")),
+                        rs.getString("attacker_name"),
+                        attackerClan == null ? null : UUID.fromString(attackerClan),
+                        SiegeState.valueOf(rs.getString("state")),
+                        rs.getString("origin_world"),
+                        rs.getInt("origin_x"),
+                        rs.getInt("origin_y"),
+                        rs.getInt("origin_z"),
+                        rs.getTimestamp("declared_at").toInstant(),
+                        rs.getTimestamp("active_at").toInstant(),
+                        rs.getTimestamp("ends_at").toInstant(),
+                        rs.getTimestamp("shield_until").toInstant(),
+                        rs.getInt("breaches"),
+                        rs.getInt("coffer_looted"));
+                state.addSiege(siege);
+            }
+        }
+        try (PreparedStatement statement = connection.prepareStatement("SELECT clan_id, shield_until FROM clan_siege_shields WHERE shield_until > CURRENT_TIMESTAMP(3)"); ResultSet rs = statement.executeQuery()) {
+            while (rs.next()) {
+                state.setSiegeShield(UUID.fromString(rs.getString("clan_id")), rs.getTimestamp("shield_until").toInstant());
+            }
+        }
     }
 
     private void loadRaids(Connection connection, ServerState state) throws SQLException {
@@ -146,6 +178,33 @@ public final class NemetonRepository {
     public void saveAlliance(Alliance alliance) {
         update("INSERT INTO alliances(clan_a,clan_b,status,access_granted,truce_until) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE status=VALUES(status),access_granted=VALUES(access_granted),truce_until=VALUES(truce_until)",
                 alliance.clanA().toString(), alliance.clanB().toString(), alliance.status().name(), alliance.accessGranted(), timestamp(alliance.truceUntil()));
+    }
+    public void insertSiege(Siege siege) {
+        update("INSERT INTO clan_sieges(id,defender_clan_id,attacker_uuid,attacker_name,attacker_clan_id,state,origin_world,origin_x,origin_y,origin_z,declared_at,active_at,ends_at,shield_until,breaches,coffer_looted) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                siege.id().toString(), siege.defenderClanId().toString(), siege.attackerId().toString(), siege.attackerName(),
+                siege.attackerClanId() == null ? null : siege.attackerClanId().toString(), siege.state().name(),
+                siege.originWorld(), siege.originX(), siege.originY(), siege.originZ(),
+                timestamp(siege.declaredAt()), timestamp(siege.activeAt()), timestamp(siege.endsAt()), timestamp(siege.shieldUntil()),
+                siege.breaches(), siege.cofferLooted());
+    }
+    public void saveSiege(Siege siege) {
+        update("UPDATE clan_sieges SET state=?,breaches=?,coffer_looted=? WHERE id=?",
+                siege.state().name(), siege.breaches(), siege.cofferLooted(), siege.id().toString());
+    }
+    public void saveSiegeShield(UUID clanId, Instant shieldUntil) {
+        update("INSERT INTO clan_siege_shields(clan_id,shield_until) VALUES(?,?) ON DUPLICATE KEY UPDATE shield_until=VALUES(shield_until)",
+                clanId.toString(), timestamp(shieldUntil));
+    }
+    public int withdrawCofferForSiege(UUID clanId, int amount) {
+        if (amount <= 0) return 0;
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement("UPDATE clans SET coffer_diamonds=coffer_diamonds-? WHERE id=? AND coffer_diamonds>=?")) {
+                ps.setInt(1, amount);
+                ps.setString(2, clanId.toString());
+                ps.setInt(3, amount);
+                return ps.executeUpdate() == 1 ? amount : 0;
+            }
+        });
     }
     public void recordBlock(UUID raid, String world, int x, int y, int z, String blockData) {
         update("INSERT IGNORE INTO raid_block_changes(raid_id,world_name,block_x,block_y,block_z,original_block_data) VALUES(?,?,?,?,?,?)",

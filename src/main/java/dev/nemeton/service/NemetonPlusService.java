@@ -39,6 +39,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
     private static final String SENTINEL_CHESTPLATE = "sentinel_chestplate";
     private static final String ABYSS_HEART = "abyss_heart";
     private static final String END_HEART = "end_heart";
+    private static final String SIEGE_CHARGE = "siege_charge";
 
     private static final Set<Material> ESSENCE_ORES = EnumSet.of(
             Material.COPPER_ORE, Material.DEEPSLATE_COPPER_ORE,
@@ -177,6 +178,22 @@ public final class NemetonPlusService implements Listener, TabExecutor {
             recipe.setIngredient('E', Material.AMETHYST_SHARD);
             recipe.setIngredient('C', Material.DIAMOND_CHESTPLATE);
         });
+        register(new NamespacedKey(plugin, "siege_charge"), siegeCharge(1), recipe -> {
+            recipe.shape("TET", "EOE", "TET");
+            recipe.setIngredient('T', Material.TNT);
+            recipe.setIngredient('E', Material.AMETHYST_SHARD);
+            recipe.setIngredient('O', Material.ENDER_EYE);
+        });
+    }
+
+    public boolean isSiegeCharge(ItemStack item) {
+        return SIEGE_CHARGE.equals(plusId(item));
+    }
+
+    public ItemStack siegeCharge(int amount) {
+        return tagged(Material.TNT, SIEGE_CHARGE, amount, "§cCarga de Cerco",
+                "§7Clique direito perto de um Clã inimigo para iniciar Cerco 24/7.",
+                "§83 min de preparo + 30 min de explosões/saque · Alarme no Discord.");
     }
 
     private void register(NamespacedKey key, ItemStack result, java.util.function.Consumer<ShapedRecipe> setup) {
@@ -248,7 +265,8 @@ public final class NemetonPlusService implements Listener, TabExecutor {
                         + "Receitas\n"
                         + "• Lâmina: espada de diamante + 4 essências.\n"
                         + "• Machado: machado de diamante + Coração Abissal + 3 essências.\n"
-                        + "• Peitoral: peitoral de diamante + Coração do Fim + 7 essências.\n\n"
+                        + "• Peitoral: peitoral de diamante + Coração do Fim + 7 essências.\n"
+                        + "• Carga de Cerco: 4 TNT + 4 essências + 1 Olho do Fim (inicia Cerco 24/7).\n\n"
                         + "Eventos\n"
                         + "• Wither: Coração Abissal + 16 essências.\n"
                         + "• Dragon: Coração do Fim + 24 essências.\n\n"
@@ -268,6 +286,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
         player.sendMessage("§fLâmina do Nemeton §7— espada de diamante + 4 essências; Sharpness IV, Looting II e durabilidade real.");
         player.sendMessage("§fMachado do Guardião §7— machado de diamante + Coração Abissal + 3 essências; peça de Wither.");
         player.sendMessage("§fPeitoral Sentinela §7— peitoral de diamante + Coração do Fim + 7 essências; peça de temporada.");
+        player.sendMessage("§cCarga de Cerco §7— 4 TNT (cantos) + 4 Essências (lados) + 1 Olho do Fim (centro); declara Cerco 24/7.");
         player.sendMessage("§fWither/Dragon §7— deixam corações especiais e essências para eventos comunitários.");
         player.sendMessage("§7Se uma essência antiga parecer ametista comum, use §f/mods restaurar§7.");
     }
@@ -283,6 +302,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
         give(player, chestplate());
         give(player, item(ABYSS_HEART, 1));
         give(player, item(END_HEART, 1));
+        give(player, siegeCharge(2));
         player.sendMessage("§aVitrine Nemeton+ entregue.");
     }
 
@@ -365,6 +385,9 @@ public final class NemetonPlusService implements Listener, TabExecutor {
             case SENTINEL_CHESTPLATE -> isEssence(matrix[0]) && isPlusItem(matrix[1], END_HEART) && isEssence(matrix[2])
                     && isEssence(matrix[3]) && isMaterial(matrix[4], Material.DIAMOND_CHESTPLATE) && isEssence(matrix[5])
                     && isEssence(matrix[6]) && isEssence(matrix[7]) && isEssence(matrix[8]);
+            case SIEGE_CHARGE -> isMaterial(matrix[0], Material.TNT) && isEssence(matrix[1]) && isMaterial(matrix[2], Material.TNT)
+                    && isEssence(matrix[3]) && isMaterial(matrix[4], Material.ENDER_EYE) && isEssence(matrix[5])
+                    && isMaterial(matrix[6], Material.TNT) && isEssence(matrix[7]) && isMaterial(matrix[8], Material.TNT);
             default -> true;
         };
     }
@@ -407,6 +430,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
             case ROOT_BLADE -> sword();
             case WARDEN_AXE -> axe();
             case SENTINEL_CHESTPLATE -> chestplate();
+            case SIEGE_CHARGE -> siegeCharge(original.getAmount());
             default -> null;
         };
         if (replacement == null || similarPlus(original, replacement)) return null;
@@ -451,6 +475,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
                 case 7104 -> SENTINEL_CHESTPLATE;
                 case 7105 -> ABYSS_HEART;
                 case 7106 -> END_HEART;
+                case 7107 -> SIEGE_CHARGE;
                 default -> null;
             };
         }
@@ -462,6 +487,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
         if (name.contains("peitoral sentinela")) return SENTINEL_CHESTPLATE;
         if (name.contains("coração abissal") || name.contains("coracao abissal")) return ABYSS_HEART;
         if (name.contains("coração do fim") || name.contains("coracao do fim")) return END_HEART;
+        if (name.contains("carga de cerco")) return SIEGE_CHARGE;
         return null;
     }
 
@@ -473,6 +499,7 @@ public final class NemetonPlusService implements Listener, TabExecutor {
             case SENTINEL_CHESTPLATE -> 7104;
             case ABYSS_HEART -> 7105;
             case END_HEART -> 7106;
+            case SIEGE_CHARGE -> 7107;
             default -> 7199;
         };
     }

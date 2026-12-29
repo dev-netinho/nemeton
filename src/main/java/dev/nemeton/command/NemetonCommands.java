@@ -23,9 +23,9 @@ public final class NemetonCommands implements TabExecutor {
     private static final DateTimeFormatter SLOT_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
     private final JavaPlugin plugin;
     private final Settings settings; private final ServerState state; private final ClanService clans; private final ClaimService claims; private final AllianceService alliances;
-    private final RaidService raids; private final TeleportService teleports; private final ExperienceService experience; private final NemetonRepository repository;
-    public NemetonCommands(JavaPlugin plugin, Settings settings, ServerState state, ClanService clans, ClaimService claims, AllianceService alliances, RaidService raids, TeleportService teleports, ExperienceService experience, NemetonRepository repository) {
-        this.plugin = plugin; this.settings = settings; this.state = state; this.clans = clans; this.claims = claims; this.alliances = alliances; this.raids = raids; this.teleports = teleports; this.experience = experience; this.repository = repository;
+    private final RaidService raids; private final SiegeService sieges; private final TeleportService teleports; private final ExperienceService experience; private final NemetonRepository repository;
+    public NemetonCommands(JavaPlugin plugin, Settings settings, ServerState state, ClanService clans, ClaimService claims, AllianceService alliances, RaidService raids, SiegeService sieges, TeleportService teleports, ExperienceService experience, NemetonRepository repository) {
+        this.plugin = plugin; this.settings = settings; this.state = state; this.clans = clans; this.claims = claims; this.alliances = alliances; this.raids = raids; this.sieges = sieges; this.teleports = teleports; this.experience = experience; this.repository = repository;
     }
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -35,6 +35,7 @@ public final class NemetonCommands implements TabExecutor {
                 case "clan" -> clan(player, args);
                 case "santuario" -> sanctuary(player, args);
                 case "raid" -> raid(player, args);
+                case "cerco" -> siege(player, args);
                 case "menu", "painel" -> menu(player);
                 case "nemeton", "spawn" -> teleports.request(player);
                 case "guia" -> {
@@ -130,6 +131,24 @@ public final class NemetonCommands implements TabExecutor {
             case "premio" -> player.sendMessage("§ePrêmios de raid são creditados diretamente no cofre do clã vencedor.");
             default -> throw new IllegalArgumentException("Subcomando de raid desconhecido.");
         }
+    }
+
+    private void siege(Player player, String[] args) {
+        if (args.length == 0 || args[0].equalsIgnoreCase("status")) {
+            for (String line : sieges.statusLines(player)) {
+                player.sendMessage(line);
+            }
+            return;
+        }
+        if (args[0].equalsIgnoreCase("ajuda")) {
+            player.sendMessage("§6Cerco 24/7 do Nemeton:");
+            player.sendMessage("§71. Forje uma §cCarga de Cerco §7(4 TNT + 4 Essências + 1 Olho do Fim — veja §f/mods itens§7).");
+            player.sendMessage("§72. Clique direito a até §f" + settings.siege().activationRadiusBlocks() + " blocos §7de um Clã inimigo.");
+            player.sendMessage("§73. O Clã recebe alerta urgente no Discord; após §e" + (settings.siege().prepDuration().getSeconds() / 60) + " min §7de preparo, explosões e saque liberam por §c" + settings.siege().activeDuration().toMinutes() + " min§7.");
+            player.sendMessage("§74. Obsidiana quebra com §f" + settings.siege().obsidianHits() + " TNTs§7; após o cerco o Clã ganha §a" + settings.siege().shieldDuration().toHours() + "h §7de escudo.");
+            return;
+        }
+        throw new IllegalArgumentException("Use /cerco status ou /cerco ajuda.");
     }
 
     private Clan ownClan(Player player) { return state.clanOf(player.getUniqueId()).orElseThrow(() -> new IllegalArgumentException("Você não pertence a um clã.")); }
@@ -363,6 +382,7 @@ public final class NemetonCommands implements TabExecutor {
             case "clan" -> List.of("ajuda", "criar", "convidar", "aceitar", "sair", "expulsar", "promover", "claim", "unclaim", "confiar", "desconfiar", "cofre", "aliar", "romper", "acesso", "chat", "info");
             case "santuario" -> List.of("ajuda", "marcar", "expandir", "remover", "confiar", "desconfiar");
             case "raid" -> List.of("ajuda", "declarar", "agendar", "status", "premio");
+            case "cerco" -> List.of("status", "ajuda");
             case "menu", "painel" -> List.of("clan", "santuario", "troca", "mapa", "mochila", "mods");
             case "kit" -> List.of("lascado");
             default -> List.of(); };

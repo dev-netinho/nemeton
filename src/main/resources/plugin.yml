@@ -14,8 +14,11 @@ commands:
     description: Gerencia seu santuário pessoal.
     usage: /santuario ajuda
   raid:
-    description: Declara e acompanha invasões.
+    description: Declara e acompanha invasões agendadas.
     usage: /raid ajuda
+  cerco:
+    description: Mostra cercos 24/7 ativos, escudos e instruções da Carga de Cerco.
+    usage: /cerco [status|ajuda]
   menu:
     description: Abre o painel principal do Nemeton, com interface nativa no Bedrock.
     usage: /menu

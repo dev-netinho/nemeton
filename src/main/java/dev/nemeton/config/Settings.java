@@ -12,14 +12,20 @@ public final class Settings {
     private volatile Hub hub;
     private final Claims claims;
     private final War war;
+    private final SiegeConfig siege;
     private final Discord discord;
 
-    public Settings(Database database, Hub hub, Claims claims, War war, Discord discord) {
+    public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord) {
         this.database = database;
         this.hub = hub;
         this.claims = claims;
         this.war = war;
+        this.siege = siege;
         this.discord = discord;
+    }
+
+    public Settings(Database database, Hub hub, Claims claims, War war, Discord discord) {
+        this(database, hub, claims, war, SiegeConfig.defaults(), discord);
     }
 
     public static Settings load(FileConfiguration config) {
@@ -52,6 +58,15 @@ public final class Settings {
                 config.getInt("war.capture-seconds", 180), config.getInt("war.death-lock-seconds", 60),
                 config.getInt("war.minimum-team-size", 2), config.getInt("war.maximum-team-size", 6),
                 config.getInt("war.minimum-stake", 16), config.getInt("war.maximum-stake", 64));
+        SiegeConfig siege = new SiegeConfig(
+                config.getBoolean("siege.enabled", true),
+                Duration.ofSeconds(config.getLong("siege.prep-seconds", 180)),
+                Duration.ofMinutes(config.getLong("siege.duration-minutes", 30)),
+                Duration.ofHours(config.getLong("siege.shield-hours", 12)),
+                config.getInt("siege.activation-radius-blocks", 64),
+                config.getInt("siege.obsidian-hits", 5),
+                config.getInt("siege.crying-obsidian-hits", 6),
+                config.getInt("siege.coffer-loot-percent", 50));
         Discord discord = new Discord(config.getBoolean("discord.enabled", false), env(config.getString("discord.guild-id", "")),
                 firstNonBlank(System.getenv("DISCORD_BOT_TOKEN"), env(config.getString("discord.bot-token", ""))),
                 env(config.getString("discord.clans-category-id", "")), env(config.getString("discord.alerts-channel-id", "")),
@@ -65,7 +80,7 @@ public final class Settings {
                 env(config.getString("discord.dm-log-channel-id", "")),
                 env(config.getString("discord.bot-user-id", "")),
                 Duration.ofMinutes(config.getLong("discord.intrusion-cooldown-minutes", 10)));
-        return new Settings(database, hub, claims, war, discord);
+        return new Settings(database, hub, claims, war, siege, discord);
     }
 
     private static String env(String value) {
@@ -80,6 +95,7 @@ public final class Settings {
     public Hub hub() { return hub; }
     public Claims claims() { return claims; }
     public War war() { return war; }
+    public SiegeConfig siege() { return siege; }
     public Discord discord() { return discord; }
     public void updateHub(Hub hub) { this.hub = hub; }
 
@@ -93,6 +109,12 @@ public final class Settings {
     public record War(boolean raidsEnabled, Duration activation, Duration minimumActive, Duration truce, Duration declarationMinimum,
                       Duration declarationMaximum, Duration choiceWindow, Duration duration, int captureSeconds,
                       int deathLockSeconds, int minimumTeam, int maximumTeam, int minimumStake, int maximumStake) {}
+    public record SiegeConfig(boolean enabled, Duration prepDuration, Duration activeDuration, Duration shieldDuration,
+                              int activationRadiusBlocks, int obsidianHits, int cryingObsidianHits, int cofferLootPercent) {
+        public static SiegeConfig defaults() {
+            return new SiegeConfig(true, Duration.ofSeconds(180), Duration.ofMinutes(30), Duration.ofHours(12), 64, 5, 6, 50);
+        }
+    }
     public record Discord(boolean enabled, String guildId, String botToken, String clansCategoryId,
                           String alertsChannelId, String approvedRoleId,
                           String clanLeaderRoleId, String clanOfficerRoleId, String clanMemberRoleId,

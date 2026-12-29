@@ -34,18 +34,19 @@ public final class NemetonPlugin extends JavaPlugin {
             state.sanctuaries().forEach((chunk, owner) -> regions.createSanctuary(chunk, owner, state.sanctuaryTrustedPlayers(owner)));
             ClanService clans = new ClanService(state, repository, regions, discord, settings); ClaimService claims = new ClaimService(state, repository, regions, clans, settings);
             AllianceService alliances = new AllianceService(state, repository, clans, settings, regions, discord); clans.setMemberChangeHook(alliances::reconcileClan); claims.setAllianceService(alliances); alliances.reconcileAll(); RaidService raids = new RaidService(this, state, repository, regions, discord, settings); this.raidService = raids; raids.setAllianceService(alliances);
-            TeleportService teleports = new TeleportService(this, settings, state); ExperienceService experience = new ExperienceService(this, settings); NemetonCommands commands = new NemetonCommands(this, settings, state, clans, claims, alliances, raids, teleports, experience, repository);
+            SiegeService sieges = new SiegeService(state, repository, regions, claims, discord, settings); sieges.setAllianceService(alliances);
+            TeleportService teleports = new TeleportService(this, settings, state); ExperienceService experience = new ExperienceService(this, settings); NemetonCommands commands = new NemetonCommands(this, settings, state, clans, claims, alliances, raids, sieges, teleports, experience, repository);
             GraveService graves = new GraveService(this); TradeService trades = new TradeService(this); this.tradeService = trades;
             LobbyService lobby = new LobbyService(this, settings); MapService maps = new MapService(this, settings);
             BackpackService backpacks = new BackpackService(this); this.backpackService = backpacks;
             NemetonPlusService plus = new NemetonPlusService(this);
             ResourcePackService resourcePacks = new ResourcePackService(this);
-            registerCommand("clan", commands); registerCommand("santuario", commands); registerCommand("raid", commands); registerCommand("menu", commands); registerCommand("nemeton", commands); registerCommand("guia", commands); registerCommand("kit", commands);
+            registerCommand("clan", commands); registerCommand("santuario", commands); registerCommand("raid", commands); registerCommand("cerco", commands); registerCommand("menu", commands); registerCommand("nemeton", commands); registerCommand("guia", commands); registerCommand("kit", commands);
             registerCommand("lapide", graves); registerCommand("troca", trades);
             registerCommand("mapa", maps); registerCommand("mochila", backpacks);
             registerCommand("mods", plus);
             PluginCommand adminCommand = getCommand("nemetonadmin"); if (adminCommand == null) throw new IllegalStateException("Comando ausente: nemetonadmin"); adminCommand.setExecutor(lobby);
-            Bukkit.getPluginManager().registerEvents(new ProtectionListener(state, claims, raids, discord), this);
+            Bukkit.getPluginManager().registerEvents(new ProtectionListener(state, claims, raids, sieges, plus, discord, settings), this);
             Bukkit.getPluginManager().registerEvents(new PlayerListener(this, settings, raids, experience), this);
             Bukkit.getPluginManager().registerEvents(graves, this);
             Bukkit.getPluginManager().registerEvents(trades, this);
@@ -57,7 +58,9 @@ public final class NemetonPlugin extends JavaPlugin {
                 @org.bukkit.event.EventHandler public void move(org.bukkit.event.player.PlayerMoveEvent event) { if (event.getTo() != null) teleports.moved(event.getPlayer()); }
                 @org.bukkit.event.EventHandler public void combat(org.bukkit.event.entity.EntityDamageByEntityEvent event) { if (event.getEntity() instanceof org.bukkit.entity.Player victim) teleports.tagCombat(victim.getUniqueId()); if (event.getDamager() instanceof org.bukkit.entity.Player attacker) teleports.tagCombat(attacker.getUniqueId()); }
             }, this);
-            Bukkit.getScheduler().runTaskTimer(this, raids::tick, 20L, 20L); Bukkit.getScheduler().runTaskTimerAsynchronously(this, clans::tickWarStates, 1200L, 1200L);
+            Bukkit.getScheduler().runTaskTimer(this, raids::tick, 20L, 20L);
+            Bukkit.getScheduler().runTaskTimer(this, sieges::tick, 20L, 20L);
+            Bukkit.getScheduler().runTaskTimerAsynchronously(this, clans::tickWarStates, 1200L, 1200L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> discord.pollClanChannels(state.clans(), message ->
                     Bukkit.getScheduler().runTask(this, () -> clans.chatFromDiscord(message.clan(), message.displayName(), message.content()))), 60L, 60L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, discord::pollSuggestionVotes, 80L, 60L);
@@ -65,6 +68,7 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, discordCommands::registerWhenReady, 200L, 200L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, clans::syncDiscordRoles, 1200L, 1200L);
             Bukkit.getScheduler().runTask(this, raids::recoverOrphans);
+            Bukkit.getScheduler().runTask(this, sieges::recoverOnStartup);
             discord.startDirectMessageForwarder(this);
             getLogger().info("NemetonCore ativo: " + state.clans().size() + " clãs carregados.");
         } catch (Exception exception) {

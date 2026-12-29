@@ -2,6 +2,7 @@ package dev.nemeton.state;
 
 import dev.nemeton.domain.*;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -13,10 +14,13 @@ public final class ServerState {
     private final Map<UUID, Set<UUID>> sanctuaryTrust = new ConcurrentHashMap<>();
     private final Map<UUID, Set<UUID>> clanTrust = new ConcurrentHashMap<>();
     private final Map<UUID, Raid> raids = new ConcurrentHashMap<>();
+    private final Map<UUID, Siege> sieges = new ConcurrentHashMap<>();
+    private final Map<UUID, Instant> siegeShields = new ConcurrentHashMap<>();
     private final Map<String, Alliance> alliances = new ConcurrentHashMap<>();
 
     public Collection<Clan> clans() { return Collections.unmodifiableCollection(clans.values()); }
     public Collection<Raid> raids() { return Collections.unmodifiableCollection(raids.values()); }
+    public Collection<Siege> sieges() { return Collections.unmodifiableCollection(sieges.values()); }
     public Collection<Alliance> alliances() { return Collections.unmodifiableCollection(alliances.values()); }
     public Optional<Clan> clan(UUID id) { return Optional.ofNullable(clans.get(id)); }
     public Optional<Clan> clanOf(UUID player) { return Optional.ofNullable(clanByPlayer.get(player)).flatMap(this::clan); }
@@ -44,6 +48,25 @@ public final class ServerState {
         return clanAt(chunk).flatMap(clan -> raids.values().stream()
                 .filter(r -> r.state() == RaidState.ACTIVE && r.defenderId().equals(clan.id())).findFirst());
     }
+    public Optional<Siege> siege(UUID id) { return Optional.ofNullable(sieges.get(id)); }
+    public Optional<Siege> openSiegeForClan(UUID clanId) {
+        return sieges.values().stream()
+                .filter(s -> !s.state().terminal() && s.defenderClanId().equals(clanId)).findFirst();
+    }
+    public Optional<Siege> activeSiegeAt(ChunkPos chunk) {
+        return clanAt(chunk).flatMap(clan -> sieges.values().stream()
+                .filter(s -> s.state() == SiegeState.ACTIVE && s.defenderClanId().equals(clan.id())).findFirst());
+    }
+    public Optional<Siege> openSiegeAt(ChunkPos chunk) {
+        return clanAt(chunk).flatMap(clan -> openSiegeForClan(clan.id()));
+    }
+    public Optional<Instant> siegeShieldUntil(UUID clanId) {
+        return Optional.ofNullable(siegeShields.get(clanId));
+    }
+    public boolean hasSiegeShield(UUID clanId, Instant now) {
+        Instant until = siegeShields.get(clanId);
+        return until != null && until.isAfter(now);
+    }
     public void addClan(Clan clan) {
         clans.put(clan.id(), clan);
         clan.members().keySet().forEach(player -> clanByPlayer.put(player, clan.id()));
@@ -67,6 +90,11 @@ public final class ServerState {
     public void trustClan(UUID clan, UUID trusted) { clanTrust.computeIfAbsent(clan, ignored -> ConcurrentHashMap.newKeySet()).add(trusted); }
     public void untrustClan(UUID clan, UUID trusted) { clanTrust.getOrDefault(clan, Set.of()).remove(trusted); }
     public void addRaid(Raid raid) { raids.put(raid.id(), raid); }
+    public void addSiege(Siege siege) { sieges.put(siege.id(), siege); }
+    public void setSiegeShield(UUID clanId, Instant until) {
+        if (until == null) siegeShields.remove(clanId);
+        else siegeShields.put(clanId, until);
+    }
     public void putAlliance(Alliance alliance) { alliances.put(allianceKey(alliance.clanA(), alliance.clanB()), alliance); }
     public void removeAlliance(UUID first, UUID second) { alliances.remove(allianceKey(first, second)); }
     private String allianceKey(UUID first, UUID second) { return first.compareTo(second) < 0 ? first + ":" + second : second + ":" + first; }

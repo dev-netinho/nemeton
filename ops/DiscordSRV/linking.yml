@@ -1,9 +1,13 @@
-Enabled: true
-Listener priority: LOWEST
-Whitelisted players bypass check: false
-Check banned players: true
-Only check banned players: false
-Must be in Discord server: true
-Require subscriber role to join: false
-Subscriber roles: []
-Require all of the listed roles: false
+# Exige conta vinculada ao Discord (/discord link) para entrar no Nemeton,
+# garantindo alertas urgentes de cerco por DM, chat de clã e sincronização de cargos.
+Require linked account to play:
+  Enabled: true
+  Listener priority: LOWEST
+  Whitelisted players bypass check: false
+  Check banned players: true
+  Only check banned players: false
+  Must be in Discord server: true
+  Require subscriber role to join: false
+  Subscriber roles: []
+  Require all of the listed roles: false
+  Not linked message: "&2✦ &aNEMETON &8— &fVincule sua conta do Discord para jogar!\n\n&71. Entre no nosso Discord: &bhttps://discord.gg/GdsnyHGXw5\n&72. Envie o código &e{CODE} &7por DM para o bot do servidor.\n&73. Depois reconecte aqui para receber alertas de cerco, voz e recursos de clã."

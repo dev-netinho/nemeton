@@ -4,10 +4,13 @@ Checklist sequencial de execução em tarefas atômicas. Conclua, valide e marqu
 
 ## Em Andamento
 
-- *(Nenhuma tarefa em andamento.)*
+- [ ] **T-12A (Fase 1 — Fundação & Guerra Real):** Implementar a Fase 1 do `.ai/BLUEPRINT-V2.md`: (1) corrigir `DiscordSRV` (`linking.yml` obrigatório + placeholders), (2) Santuário pessoal `ENTRY=DENY` + sync de trust WG ao expandir chunks, (3) PvP aberto 24/7 em terreno de Clã, (4) motor de **Cerco 24/7** (`Carga de Cerco` craftável, DM urgente no Discord + menção `@Clã`, 3 min preparo, 30 min cerco, explosões apenas nas paredes com Obsidiana = 5 TNTs / Crying Obsidian & Respawn Anchor = 6 TNTs, saque real permanente de baús/Cofre/Troféus, 12h escudo pós-cerco em Flyway `V3`), e (5) proteção leve de TPS para farms livres (`2 vCPU / 4 GB RAM`).
 
 ## Próximas Tarefas
 
+- [ ] **T-12B (Fase 2 — Bosses, Mercado Offline & Eventos):** Elder Guardian + Warden (drops, 2 novas relíquias, rituais de re-invocação), 4 Troféus físicos de Clã colocáveis, Mercado Offline da Mara (`/mercado` Java GUI + Bedrock Forms em Esmeraldas/Diamantes) e Escada Diária/Semanal/Mensal (Supply Drops + *Coroa da Clareira* + monumento no Hub).
+- [ ] **T-12C (Fase 3 — Motor de Apoiador 0% P2W):** Tabela `supporters` + `LuckPerms` + sync automático de cargo Discord + os 6 benefícios (nick colorido/título, `/fly` seguro só no Hub/próprio Santuário, partículas/`/hat`/Armor Stand/join effect, `/craft`/`/loom`/`/stonecutter` fora de combate, flair de Clã/Santuário e Mural de Apoiadores no Hub).
+- [ ] **T-12D (Fase 4 — Site v3 + API Ao Vivo + Mercado Pago — *somente após aprovação in-game das Fases 1–3*):** Layout lateral estilo Opção 2 com `LinearMipmapLinearFilter` + `anisotropy` (fim do moiré mantendo close-up dos NPCs), zoom no scroll apenas sob hover no palco 3D, API ao vivo (Ranking Mensal, Bosses, Agenda, Mural) e checkout automatizado Mercado Pago (Pix/Cartão 30d + Vitalício vinculando Nick + Discord).
 - [ ] **T-10**: Se clientes Bedrock `26.60–26.71` precisarem de sinalização NetherNet direta no Playit, migrar o túnel Bedrock no painel do `playit.gg` para o tipo `Minecraft Bedrock (NetherNet)` apontando para `127.0.0.1:19132`.
 
 ## Concluídas

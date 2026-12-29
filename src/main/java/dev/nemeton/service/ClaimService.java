@@ -36,7 +36,7 @@ public final class ClaimService {
         if (existing.size() >= settings.claims().sanctuaryLimit()) throw new IllegalArgumentException("Você atingiu o limite do santuário.");
         if (state.clanAt(chunk).isPresent() || state.sanctuaryOwner(chunk).isPresent()) throw new IllegalArgumentException("Este chunk já está protegido.");
         if (!NemetonRules.isConnected(existing, chunk)) throw new IllegalArgumentException("O santuário deve ser conectado.");
-        repository.addSanctuary(owner, chunk); state.addSanctuary(chunk, owner); regions.createSanctuary(chunk, owner, Set.of());
+        repository.addSanctuary(owner, chunk); state.addSanctuary(chunk, owner); regions.createSanctuary(chunk, owner, state.sanctuaryTrustedPlayers(owner));
     }
     public void removeSanctuary(UUID owner, ChunkPos chunk) {
         if (!state.sanctuaryOwner(chunk).filter(owner::equals).isPresent()) throw new IllegalArgumentException("Este chunk não é seu santuário.");
@@ -65,6 +65,32 @@ public final class ClaimService {
     public boolean isHub(Location location) {
         if (!location.getWorld().getName().equals(settings.hub().world())) return false;
         double dx = location.getX() - settings.hub().centerX(), dz = location.getZ() - settings.hub().centerZ(); return dx * dx + dz * dz <= settings.hub().radius() * settings.hub().radius();
+    }
+    public Optional<Clan> findNearestClanWithin(Location origin, int maxBlocks) {
+        if (origin.getWorld() == null) return Optional.empty();
+        String worldName = origin.getWorld().getName();
+        double maxDistSq = (double) maxBlocks * maxBlocks;
+        Clan best = null;
+        double bestDistSq = Double.MAX_VALUE;
+        for (Clan clan : state.clans()) {
+            for (ChunkPos chunk : clan.claims()) {
+                if (!chunk.world().equals(worldName)) continue;
+                double minX = chunk.x() << 4;
+                double maxX = minX + 16.0;
+                double minZ = chunk.z() << 4;
+                double maxZ = minZ + 16.0;
+                double clampedX = Math.max(minX, Math.min(origin.getX(), maxX));
+                double clampedZ = Math.max(minZ, Math.min(origin.getZ(), maxZ));
+                double dx = origin.getX() - clampedX;
+                double dz = origin.getZ() - clampedZ;
+                double distSq = dx * dx + dz * dz;
+                if (distSq <= maxDistSq && distSq < bestDistSq) {
+                    bestDistSq = distSq;
+                    best = clan;
+                }
+            }
+        }
+        return Optional.ofNullable(best);
     }
     private void ensureOutsideHub(ChunkPos chunk) {
         if (!chunk.world().equals(settings.hub().world())) throw new IllegalArgumentException("Claims só são permitidos no Overworld principal.");

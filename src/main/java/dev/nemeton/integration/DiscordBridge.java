@@ -38,6 +38,7 @@ public final class DiscordBridge {
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final ObjectMapper json = new ObjectMapper();
     private final Map<String, String> lastMessageByChannel = new ConcurrentHashMap<>();
+    private final Map<String, String> dmChannelByUser = new ConcurrentHashMap<>();
     private final Map<UUID, String> appliedClanIdentity = new ConcurrentHashMap<>();
     private final AtomicBoolean polling = new AtomicBoolean();
     private final AtomicBoolean suggestionsPolling = new AtomicBoolean();
@@ -115,6 +116,61 @@ public final class DiscordBridge {
     public void leadersMessage(String message) { if (enabled() && !config.leadersChannelId().isBlank()) postMessage(config.leadersChannelId(), message); }
     public void recruitmentMessage(String message) { if (enabled() && !config.recruitmentChannelId().isBlank()) postMessage(config.recruitmentChannelId(), message); }
     public void clanMessage(Clan clan, String message) { if (enabled() && clan.discordTextId() != null) postMessage(clan.discordTextId(), message); }
+
+    public void sendDirectMessage(UUID minecraftId, String message) {
+        if (!enabled()) return;
+        linkedDiscordId(minecraftId).ifPresent(discordId -> sendDirectMessageByDiscordId(discordId, message));
+    }
+
+    public void sendDirectMessageByDiscordId(String discordId, String message) {
+        if (!enabled() || discordId == null || discordId.isBlank()) return;
+        String cachedChannel = dmChannelByUser.get(discordId);
+        CompletableFuture<String> channelFuture = cachedChannel != null
+                ? CompletableFuture.completedFuture(cachedChannel)
+                : post("/users/@me/channels", Map.of("recipient_id", discordId)).thenApply(node -> {
+                    String channelId = node.path("id").asText("");
+                    if (!channelId.isBlank()) dmChannelByUser.put(discordId, channelId);
+                    return channelId;
+                });
+        channelFuture.thenAccept(channelId -> {
+            if (channelId != null && !channelId.isBlank()) postMessage(channelId, message);
+        }).exceptionally(error -> null);
+    }
+
+    public void alertSiegeDeclared(Clan defender, String attackerLabel, int x, int z, long prepSeconds, long activeMinutes) {
+        if (!enabled()) return;
+        String rolePing = defender.discordRoleId() != null && !defender.discordRoleId().isBlank()
+                ? "<@&" + defender.discordRoleId() + "> "
+                : "";
+        String clanAlert = rolePing + "🚨 **CERCO DECLARADO!** **" + attackerLabel + "** ativou uma **Carga de Cerco** perto de `"
+                + x + ", " + z + "`!\n"
+                + "⏳ Explosões TNT e saque de baús/cofre liberam em **" + (prepSeconds / 60) + " minutos** (duração de **" + activeMinutes + " min**). Entrem agora para defender!";
+        if (defender.discordTextId() != null && !defender.discordTextId().isBlank()) {
+            postMessageWithRolePing(defender.discordTextId(), clanAlert, defender.discordRoleId());
+        }
+        String dmText = "🚨 **ALERTA URGENTE DE CERCO — [" + defender.tag() + "]**\n"
+                + "**" + attackerLabel + "** iniciou um cerco contra o território do seu clã perto de `" + x + ", " + z + "`!\n"
+                + "⏳ Preparo: **" + (prepSeconds / 60) + " min** | Cerco ativo: **" + activeMinutes + " min**.\n"
+                + "Entre em `nemeton.olua.me` agora para defender sua base!";
+        for (UUID memberId : defender.members().keySet()) {
+            sendDirectMessage(memberId, dmText);
+        }
+        alert("⚔️ **CERCO EM PREPARO:** **" + attackerLabel + "** ativou uma Carga de Cerco contra **[" + defender.tag() + "] " + defender.name() + "**! A invasão começa em " + (prepSeconds / 60) + " minutos.");
+    }
+
+    public void alertSiegeUpdate(Clan defender, String clanMsg, String publicMsg, boolean pingRole) {
+        if (!enabled()) return;
+        if (defender.discordTextId() != null && !defender.discordTextId().isBlank()) {
+            if (pingRole && defender.discordRoleId() != null && !defender.discordRoleId().isBlank()) {
+                postMessageWithRolePing(defender.discordTextId(), "<@&" + defender.discordRoleId() + "> " + clanMsg, defender.discordRoleId());
+            } else {
+                postMessage(defender.discordTextId(), clanMsg);
+            }
+        }
+        if (publicMsg != null && !publicMsg.isBlank()) {
+            alert(publicMsg);
+        }
+    }
 
     public void startDirectMessageForwarder(Plugin plugin) {
         if (!enabled() || config.dmLogChannelId().isBlank() || !gatewayRunning.compareAndSet(false, true)) return;
@@ -201,6 +257,18 @@ public final class DiscordBridge {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("content", truncate(content, 1900));
         body.put("allowed_mentions", Map.of("parse", List.of()));
+        post("/channels/" + channel + "/messages", body).exceptionally(error -> null);
+    }
+
+    private void postMessageWithRolePing(String channel, String message, String roleId) {
+        String content = sanitizeDiscordText(message);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("content", truncate(content, 1900));
+        if (roleId != null && !roleId.isBlank()) {
+            body.put("allowed_mentions", Map.of("parse", List.of(), "roles", List.of(roleId)));
+        } else {
+            body.put("allowed_mentions", Map.of("parse", List.of()));
+        }
         post("/channels/" + channel + "/messages", body).exceptionally(error -> null);
     }
     private void postDirectMessageLog(JsonNode message) {
