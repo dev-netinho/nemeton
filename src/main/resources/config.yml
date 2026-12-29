@@ -94,12 +94,21 @@ discord:
   clan-leader-role-id: ''
   clan-officer-role-id: ''
   clan-member-role-id: ''
+  supporter-role-id: ''
   leaders-channel-id: ''
   recruitment-channel-id: ''
   suggestions-channel-id: ''
   dm-log-channel-id: ''
   bot-user-id: ''
   intrusion-cooldown-minutes: 10
+
+supporter:
+  enabled: true
+  luckperms-group: apoiador
+  monthly-days: 30
+  particle-interval-ticks: 10
+  fall-protection-seconds: 8
+  mural-max-entries: 14
 
 map:
   # Endereço público permanente do squaremap via Traefik + Cloudflare Tunnel central.

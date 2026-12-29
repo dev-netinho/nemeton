@@ -19,12 +19,29 @@ public final class ServerState {
     private final Map<String, Alliance> alliances = new ConcurrentHashMap<>();
     private final Map<UUID, ClanTrophy> trophies = new ConcurrentHashMap<>();
     private final Map<String, UUID> trophyByPosition = new ConcurrentHashMap<>();
+    private final Map<UUID, Supporter> supporters = new ConcurrentHashMap<>();
 
     public Collection<Clan> clans() { return Collections.unmodifiableCollection(clans.values()); }
     public Collection<Raid> raids() { return Collections.unmodifiableCollection(raids.values()); }
     public Collection<Siege> sieges() { return Collections.unmodifiableCollection(sieges.values()); }
     public Collection<Alliance> alliances() { return Collections.unmodifiableCollection(alliances.values()); }
     public Collection<ClanTrophy> trophies() { return Collections.unmodifiableCollection(trophies.values()); }
+    public Collection<Supporter> supporters() { return Collections.unmodifiableCollection(supporters.values()); }
+    public Optional<Supporter> supporter(UUID playerId) { return Optional.ofNullable(supporters.get(playerId)); }
+    public Optional<Supporter> activeSupporter(UUID playerId, Instant now) {
+        Supporter supporter = supporters.get(playerId);
+        return supporter != null && supporter.isActiveAt(now) ? Optional.of(supporter) : Optional.empty();
+    }
+    public List<Supporter> activeSupporters(Instant now) {
+        return supporters.values().stream()
+                .filter(s -> s.isActiveAt(now))
+                .sorted(Comparator
+                        .comparing((Supporter s) -> s.tier() == SupporterTier.LIFETIME ? 0 : 1)
+                        .thenComparing(s -> s.playerName().toLowerCase(Locale.ROOT)))
+                .toList();
+    }
+    public void putSupporter(Supporter supporter) { supporters.put(supporter.playerId(), supporter); }
+    public void removeSupporter(UUID playerId) { supporters.remove(playerId); }
     public List<ClanTrophy> trophiesOfClan(UUID clanId) {
         return trophies.values().stream().filter(t -> t.clanId().equals(clanId)).toList();
     }

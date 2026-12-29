@@ -174,16 +174,17 @@ public final class NemetonCommands implements TabExecutor {
                         case 5 -> player.performCommand("santuario");
                         case 6 -> player.performCommand("mods itens");
                         case 7 -> player.performCommand("troca");
-                        case 8 -> player.performCommand("mapa");
-                        case 9 -> player.performCommand("mochila");
-                        case 10 -> player.performCommand("lapide");
-                        case 11 -> player.performCommand("nemeton");
+                        case 8 -> player.performCommand("apoiador");
+                        case 9 -> player.performCommand("mapa");
+                        case 10 -> player.performCommand("mochila");
+                        case 11 -> player.performCommand("lapide");
+                        case 12 -> player.performCommand("nemeton");
                         default -> { }
                     }
                 },
-                "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
+                "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "✨ Apoiador (0% P2W)", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
             player.sendMessage("§6Painel do Nemeton");
-            player.sendMessage("§7Use: §f/guia§7, §f/mercado§7 (Mara), §f/coroa§7 (ranking), §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mods itens§7 (GUI 3×3), §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
+            player.sendMessage("§7Use: §f/guia§7, §f/mercado§7 (Mara), §f/coroa§7 (ranking), §f/apoiador§7 (0% P2W), §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mods itens§7 (GUI 3×3), §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
             return true;
         }
         return true;
@@ -195,6 +196,7 @@ public final class NemetonCommands implements TabExecutor {
                         + "Santuário (/santuario): até 4 chunks impenetráveis — estranhos não entram, sem PvP e sem TNT.\n\n"
                         + "Clãs (/clan + /cerco + /coroa): PvP 24/7, Troféus colocáveis de Boss, Cerco com Carga de Cerco (DM Discord → 3m preparo → 30m saque/roubo de Troféus → 12h escudo).\n\n"
                         + "Mercado da Mara (/mercado): compra e venda offline 100% em Esmeraldas e Diamantes.\n\n"
+                        + "Apoiador (/apoiador): 100% cosmético (0% P2W) — /fly na Clareira e próprio Santuário, partículas, /hat, /craft e Mural.\n\n"
                         + "Nemeton+ (/mods itens): 4 Grandes Bosses, Relíquias, Rituais e receitas 3×3.",
                 index -> {
                     switch (index) {
@@ -202,15 +204,16 @@ public final class NemetonCommands implements TabExecutor {
                         case 1 -> experience.claimStarterKit(player);
                         case 2 -> player.performCommand("mercado");
                         case 3 -> player.performCommand("coroa");
-                        case 4 -> player.performCommand("santuario");
-                        case 5 -> player.performCommand("clan");
-                        case 6 -> player.performCommand("cerco ajuda");
-                        case 7 -> player.performCommand("mods itens");
-                        case 8 -> player.performCommand("mapa");
+                        case 4 -> player.performCommand("apoiador");
+                        case 5 -> player.performCommand("santuario");
+                        case 6 -> player.performCommand("clan");
+                        case 7 -> player.performCommand("cerco ajuda");
+                        case 8 -> player.performCommand("mods itens");
+                        case 9 -> player.performCommand("mapa");
                         default -> { }
                     }
                 },
-                "Receber livro", "Pegar /kit", "Mercado da Mara", "Coroa da Clareira", "Santuário (Paz)", "Clãs (Guerra)", "Cerco 24/7", "Receitas (/mods itens)", "Abrir mapa", "Fechar");
+                "Receber livro", "Pegar /kit", "Mercado da Mara", "Coroa da Clareira", "✨ Apoiador (0% P2W)", "Santuário (Paz)", "Clãs (Guerra)", "Cerco 24/7", "Receitas (/mods itens)", "Abrir mapa", "Fechar");
     }
 
     private boolean openClanMenu(Player player) {
@@ -392,7 +395,7 @@ public final class NemetonCommands implements TabExecutor {
             case "santuario" -> List.of("ajuda", "marcar", "expandir", "remover", "confiar", "desconfiar");
             case "raid" -> List.of("ajuda", "declarar", "agendar", "status", "premio");
             case "cerco" -> List.of("status", "ajuda");
-            case "menu", "painel" -> List.of("clan", "santuario", "mercado", "coroa", "troca", "mapa", "mochila", "mods");
+            case "menu", "painel" -> List.of("clan", "santuario", "mercado", "coroa", "apoiador", "troca", "mapa", "mochila", "mods");
             case "kit" -> List.of("lascado");
             default -> List.of(); };
     }

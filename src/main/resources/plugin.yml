@@ -5,7 +5,7 @@ api-version: '26.3'
 authors: [Nemeton]
 description: Clans, sanctuaries, claims and reversible raids for a community SMP.
 depend: [WorldGuard, Citizens]
-softdepend: [CoreProtect, DiscordSRV, floodgate, squaremap, AuthMe]
+softdepend: [CoreProtect, DiscordSRV, floodgate, squaremap, AuthMe, LuckPerms]
 commands:
   clan:
     description: Gerencia clãs, claims, alianças e o cofre.
@@ -60,13 +60,44 @@ commands:
     description: Guia Vanilla+ e catálogo visual 3x3 de receitas do Nemeton+.
     usage: /mods [itens|restaurar]
     aliases: [vanillaplus, nemetonplus, reliquias]
+  apoiador:
+    description: Painel cosmético de Apoiador (0% Pay-to-Win).
+    usage: /apoiador [mensagem <texto|limpar>]
+    aliases: [vip, apoiar]
+  fly:
+    description: Alterna voo seguro na Clareira e no próprio Santuário (Apoiador).
+    usage: /fly
+    aliases: [voar]
+  hat:
+    description: Coloca o bloco ou item da mão na cabeça (Apoiador).
+    usage: /hat
+    aliases: [chapeu]
+  craft:
+    description: Abre bancada de trabalho portátil fora de combate (Apoiador).
+    usage: /craft
+    aliases: [bancada, wb]
+  loom:
+    description: Abre tear portátil fora de combate (Apoiador).
+    usage: /loom
+    aliases: [tear]
+  stonecutter:
+    description: Abre cortador de pedras portátil fora de combate (Apoiador).
+    usage: /stonecutter
+    aliases: [cortador]
+  armorstand:
+    description: Edita poses de Suporte de Armaduras no seu Santuário ou Clã (Apoiador).
+    usage: /armorstand
+    aliases: [pose]
   nemetonadmin:
-    description: Manutenção visual, eventos, supply drops e Coroa da Clareira.
-    usage: /nemetonadmin construir|selar|npcs|status|setspawn|avaliar|copiararvore|drop|evento|coroa
+    description: Manutenção visual, eventos, supply drops, Coroa da Clareira e Apoiadores.
+    usage: /nemetonadmin construir|selar|npcs|status|setspawn|avaliar|copiararvore|drop|evento|coroa|apoiador
     permission: nemeton.admin
 permissions:
   nemeton.player:
     default: true
+  nemeton.supporter:
+    description: Permissão sincronizada para Apoiadores ativos (0% Pay-to-Win).
+    default: false
   nemeton.admin:
     default: op
   nemeton.builder:

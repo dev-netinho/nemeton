@@ -40,6 +40,7 @@ public final class DiscordBridge {
     private final Map<String, String> lastMessageByChannel = new ConcurrentHashMap<>();
     private final Map<String, String> dmChannelByUser = new ConcurrentHashMap<>();
     private final Map<UUID, String> appliedClanIdentity = new ConcurrentHashMap<>();
+    private final Map<UUID, Boolean> appliedSupporterRole = new ConcurrentHashMap<>();
     private final AtomicBoolean polling = new AtomicBoolean();
     private final AtomicBoolean suggestionsPolling = new AtomicBoolean();
     private final AtomicBoolean gatewayRunning = new AtomicBoolean();
@@ -111,6 +112,22 @@ public final class DiscordBridge {
             for (String role : roles) chain = chain.thenCompose(ignored -> setRole(discordId, role, false));
             return chain.whenComplete((ignored, error) -> { if (error == null) appliedClanIdentity.remove(minecraftId); });
         }).orElseGet(() -> CompletableFuture.completedFuture(null));
+    }
+
+    public CompletableFuture<Void> syncSupporterRole(UUID minecraftId, String fallbackDiscordId, boolean active, boolean force) {
+        if (!enabled() || config.supporterRoleId() == null || config.supporterRoleId().isBlank()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        if (!force && Boolean.valueOf(active).equals(appliedSupporterRole.get(minecraftId))) {
+            return CompletableFuture.completedFuture(null);
+        }
+        String discordId = linkedDiscordId(minecraftId).orElse(fallbackDiscordId);
+        if (discordId == null || discordId.isBlank()) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return setRole(discordId, config.supporterRoleId(), active).whenComplete((ignored, error) -> {
+            if (error == null) appliedSupporterRole.put(minecraftId, active);
+        });
     }
     public void alert(String message) { if (enabled() && !config.alertsChannelId().isBlank()) postMessage(config.alertsChannelId(), message); }
     public void leadersMessage(String message) { if (enabled() && !config.leadersChannelId().isBlank()) postMessage(config.leadersChannelId(), message); }
@@ -368,7 +385,7 @@ public final class DiscordBridge {
         } catch (Exception exception) { return CompletableFuture.failedFuture(exception); }
     }
 
-    private Optional<String> linkedDiscordId(UUID minecraftId) {
+    public Optional<String> linkedDiscordId(UUID minecraftId) {
         try {
             Plugin plugin = Bukkit.getPluginManager().getPlugin("DiscordSRV");
             if (plugin == null) return Optional.empty();

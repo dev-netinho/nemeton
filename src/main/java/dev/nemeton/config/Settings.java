@@ -19,9 +19,11 @@ public final class Settings {
     private final TrophyConfig trophies;
     private final MarketConfig market;
     private final EventsConfig events;
+    private final SupporterConfig supporter;
 
     public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord,
-                    BossConfig bosses, TrophyConfig trophies, MarketConfig market, EventsConfig events) {
+                    BossConfig bosses, TrophyConfig trophies, MarketConfig market, EventsConfig events,
+                    SupporterConfig supporter) {
         this.database = database;
         this.hub = hub;
         this.claims = claims;
@@ -32,6 +34,12 @@ public final class Settings {
         this.trophies = trophies;
         this.market = market;
         this.events = events;
+        this.supporter = supporter;
+    }
+
+    public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord,
+                    BossConfig bosses, TrophyConfig trophies, MarketConfig market, EventsConfig events) {
+        this(database, hub, claims, war, siege, discord, bosses, trophies, market, events, SupporterConfig.defaults());
     }
 
     public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord) {
@@ -89,6 +97,7 @@ public final class Settings {
                 env(config.getString("discord.clan-leader-role-id", "")),
                 env(config.getString("discord.clan-officer-role-id", "")),
                 env(config.getString("discord.clan-member-role-id", "")),
+                env(config.getString("discord.supporter-role-id", "")),
                 env(config.getString("discord.leaders-channel-id", "")),
                 env(config.getString("discord.recruitment-channel-id", "")),
                 env(config.getString("discord.suggestions-channel-id", "")),
@@ -121,8 +130,15 @@ public final class Settings {
                 config.getInt("events.crown.siege-win-points", 75),
                 config.getInt("events.crown.siege-defense-points", 60),
                 config.getInt("events.crown.trophy-steal-points", 50));
+        SupporterConfig supporter = new SupporterConfig(
+                config.getBoolean("supporter.enabled", true),
+                config.getString("supporter.luckperms-group", "apoiador"),
+                Math.max(1, config.getInt("supporter.monthly-days", 30)),
+                Math.max(4, config.getInt("supporter.particle-interval-ticks", 10)),
+                Math.max(2, config.getInt("supporter.fall-protection-seconds", 8)),
+                Math.max(4, config.getInt("supporter.mural-max-entries", 14)));
         return new Settings(database, hub, claims, war, siege, discord, bosses, trophies, market,
-                new EventsConfig(supplyDrop, crown));
+                new EventsConfig(supplyDrop, crown), supporter);
     }
 
     private static String env(String value) {
@@ -143,6 +159,7 @@ public final class Settings {
     public TrophyConfig trophies() { return trophies; }
     public MarketConfig market() { return market; }
     public EventsConfig events() { return events; }
+    public SupporterConfig supporter() { return supporter; }
     public void updateHub(Hub hub) { this.hub = hub; }
 
     public record Database(String host, int port, String name, String username, String password, int poolSize) {
@@ -164,9 +181,27 @@ public final class Settings {
     public record Discord(boolean enabled, String guildId, String botToken, String clansCategoryId,
                           String alertsChannelId, String approvedRoleId,
                           String clanLeaderRoleId, String clanOfficerRoleId, String clanMemberRoleId,
+                          String supporterRoleId,
                           String leadersChannelId, String recruitmentChannelId, String suggestionsChannelId,
                           String dmLogChannelId, String botUserId,
-                          Duration intrusionCooldown) {}
+                          Duration intrusionCooldown) {
+        public Discord(boolean enabled, String guildId, String botToken, String clansCategoryId,
+                       String alertsChannelId, String approvedRoleId,
+                       String clanLeaderRoleId, String clanOfficerRoleId, String clanMemberRoleId,
+                       String leadersChannelId, String recruitmentChannelId, String suggestionsChannelId,
+                       String dmLogChannelId, String botUserId, Duration intrusionCooldown) {
+            this(enabled, guildId, botToken, clansCategoryId, alertsChannelId, approvedRoleId,
+                    clanLeaderRoleId, clanOfficerRoleId, clanMemberRoleId, "",
+                    leadersChannelId, recruitmentChannelId, suggestionsChannelId, dmLogChannelId, botUserId, intrusionCooldown);
+        }
+    }
+
+    public record SupporterConfig(boolean enabled, String luckPermsGroup, int monthlyDays,
+                                  int particleIntervalTicks, int fallProtectionSeconds, int muralMaxEntries) {
+        public static SupporterConfig defaults() {
+            return new SupporterConfig(true, "apoiador", 30, 10, 8, 14);
+        }
+    }
 
     public record BossConfig(double elderGuardianHealthMultiplier, double wardenHealthMultiplier,
                              Duration ritualCooldown) {

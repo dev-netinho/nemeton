@@ -181,6 +181,7 @@ def apply_server_config(root: pathlib.Path, result: dict, invite_url: str) -> No
         "clan-leader-role-id": repr(result["clan_leader_role_id"]),
         "clan-officer-role-id": repr(result["clan_officer_role_id"]),
         "clan-member-role-id": repr(result["clan_member_role_id"]),
+        "supporter-role-id": repr(result["supporter_role_id"]),
         "leaders-channel-id": repr(result["leaders_channel_id"]),
         "recruitment-channel-id": repr(result["recruitment_channel_id"]),
         "suggestions-channel-id": repr(result["suggestions_channel_id"]),
@@ -338,6 +339,7 @@ def main() -> None:
     leader = find_or_create_role(token, guild_id, "👑 Líder de Clã", 0xF1C75B, hoist=True)
     officer = find_or_create_role(token, guild_id, "⚔️ Vice-Líder", 0xE87A5D, hoist=True)
     member = find_or_create_role(token, guild_id, "🛡️ Membro de Clã", 0x4D91C6)
+    supporter = find_or_create_role(token, guild_id, "✨ Apoiador", 0xF5B349, ("Apoiador",), hoist=True)
 
     public_read = [overwrite(guild_id, VIEW_CHANNEL | READ_MESSAGE_HISTORY, THREAD_PERMISSIONS), bot_access(bot["id"])]
     public_read_only = [overwrite(guild_id, VIEW_CHANNEL | READ_MESSAGE_HISTORY, SEND_MESSAGES | THREAD_PERMISSIONS), bot_access(bot["id"])]
@@ -418,7 +420,7 @@ def main() -> None:
         0x5DBB8A,
         [("① Vincule o Discord (obrigatório)", "Ao entrar no Minecraft pela 1ª vez, aparece um código de 4 dígitos. Envie esse código por **DM ao bot** aqui no Discord e reconecte — isso libera entrada, voz por proximidade e **alarmes urgentes de cerco por DM**.", False),
          ("② Escolha seu caminho", "**Santuário (`/santuario`)** = paz impenetrável (até 4 chunks). **Clãs (`/clan` + `/cerco` + `/coroa`)** = PvP aberto 24/7, guerra real com TNT, Troféus roubáveis e disputa mensal pela **Coroa da Clareira**.", False),
-         ("③ Comece na Clareira", "Use `/guia` (livro completo), `/menu` (painel Bedrock), `/mercado` (Mercado Offline da Mara em Esmeraldas/Diamantes), `/mods itens` (GUI visual 3×3) e fale com os 5 moradores em `X 1340 · Y 72 · Z 1460`.", False)],
+         ("③ Comece na Clareira", "Use `/guia` (livro completo), `/menu` (painel Bedrock), `/mercado` (Mercado Offline da Mara em Esmeraldas/Diamantes), `/apoiador` (cosméticos 0% Pay-to-Win), `/mods itens` (GUI visual 3×3) e fale com os 5 moradores em `X 1340 · Y 72 · Z 1460`.", False)],
         art)])
     post_once(token, rules["id"], "rules", [embed(
         "📜 O Pacto do Nemeton — 1 Mapa, 2 Contratos",
@@ -427,18 +429,20 @@ def main() -> None:
         [("🏡 Santuário Pessoal (`/santuario` — Paz Absoluta)", "Protege até **4 chunks conectados** com **entrada bloqueada (`ENTRY=DENY`)** para quem não está no `/santuario confiar`. Sem PvP, sem TNT/explosões e sem roubo. Seu cofre pessoal intocável — mesmo se você entrar em um Clã.", False),
          ("⚔️ Clãs, Cerco 24/7 & Troféus Roubáveis (`/clan` · `/cerco` · `/coroa`)", "Territórios de Clã (até **50 chunks conectados**) têm **PvP aberto 24/7**, abrigam o **Cofre** e os **4 Troféus físicos de Boss** (geram pontos contínuos para a **Coroa da Clareira**).\n• Ative uma **`Carga de Cerco`** a até **64 blocos** do Clã rival → **DM urgente** no Discord + menção `@cargo` → **3 min de preparo** → **30 min de cerco ativo** (Obsidiana = **5 TNTs**, Crying Obsidian / Respawn Anchor = **6 TNTs**).\n• Saque real de baús, **50% do Cofre** e **roubo físico dos Troféus expostos** → **12h de escudo** após o cerco.", False),
          ("👑 Os 4 Grandes Bosses, Supply Drops & Mercado Offline", "**Wither**, **Dragão do End**, **Elder Guardian** e **Warden** dropam núcleos de Relíquias (incl. `Tridente das Marés` e `Botas do Eco Silencioso`), Essências e Troféus de Clã. Elder Guardian e Warden têm **rituais 100% Survival de re-invocação** (`Oferenda das Marés` e `Oferenda do Eco`).\n• **Diário:** Supply Drops no mundo aberto anunciados aqui.\n• **Mensal:** o Clã #1 em `/coroa` ganha **Estátuas na Clareira** e o título **`Campeão do Mês`**.\n• **Mercado Offline da Mara (`/mercado`):** compra e venda offline 100% em **Esmeraldas e Diamantes físicos**.", False),
+         ("✨ Apoiador 0% Pay-to-Win (`/apoiador`)", "Quem apoia a hospedagem do Nemeton (Passe Mensal 30d ou Vitalício) recebe **6 regalias 100% cosméticas e de conforto seguro**: cargo `✨ Apoiador` + cor/gradiente de nick + título, `/fly` seguro exclusivo na Clareira e no próprio Santuário (com anti-queda), partículas sutis (desligam em PvP/Cerco) + efeito de entrada + `/hat` + `/armorstand`, nome no **Mural de Apoiadores** da Clareira, `/craft`/`/loom`/`/stonecutter` fora de combate (**sem `/enderchest`**) e flair de território/tag do Clã.", False),
          ("🛡️ Limites e Respeito", "Proibido hack, x-ray, duping, assédio ou grief fora das mecânicas oficiais. Lápide (`/lapide`) guarda seus itens em barril privado ao morrer.", False)])])
     post_once(token, commands["id"], "commands", [
         embed("🎮 Primeiros Passos, Mercado & Sobrevivência", "`/guia` livro completo • `/menu` painel Bedrock • `/kit` kit inicial • `/kit lascado` cobre (10m) • `/nemeton` voltar à Clareira • `/mapa` mapa ao vivo • `/mercado` loja offline da Mara (Esmeraldas/Diamantes) • `/troca <nick>` troca presencial • `/mochila` bolsa 27 slots • `/lapide` última morte", 0x65B891),
         embed("🏡 Santuário Pessoal (Impenetrável)", "`/santuario marcar` • `expandir` • `remover` • `confiar <jogador>` • `desconfiar <jogador>`\nAté **4 chunks conectados** com entrada bloqueada para não-confiados, sem PvP e sem explosões.", 0x6DA9D2),
         embed("⚔️ Clãs, Cerco 24/7 & Coroa da Clareira", "`/clan criar <nome> <tag>` • `convidar` • `aceitar` • `promover` • `claim` • `unclaim` • `confiar` • `cofre definir|depositar` • `aliar` • `chat` • `info`\n`/cerco status` • `/cerco ajuda` • `/coroa` (ranking mensal + Boss da Semana + Troféus ativos).\nNo Discord: `/coroa`, `/clan status`, `/clan recrutar`, `/raid agenda`, `/online`.", 0xD86C5B),
         embed("✨ Nemeton+ (GUI Visual 3×3 sem Modpack)", "`/mods` guia • `/mods itens` abre o **catálogo visual 3×3** com todas as receitas montadas • `/mods restaurar` corrige visual antigo.\n• **Relíquias:** `Lâmina do Nemeton`, `Machado do Guardião` (Wither), `Peitoral Sentinela` (Dragão), `Tridente das Marés` (Elder Guardian) e `Botas do Eco Silencioso` (Warden).\n• **Rituais & Guerra:** `Carga de Cerco`, `Oferenda das Marés` (altar Prismarino + Lanterna do Mar) e `Oferenda do Eco` (altar Sculk + Shrieker/Sensor).", 0x9B6BFF),
+        embed("🌟 Apoiador — 0% Pay-to-Win (`/apoiador`)", "`/apoiador` (ou `/vip`) abre o painel cosmético • `/fly` voo seguro exclusivo na Clareira e próprio Santuário • `/hat` • `/armorstand` (ou Shift+Clique Direito em Suportes no Santuário/Clã) • `/craft` • `/loom` • `/stonecutter` (bloqueados em combate e Cerco; **sem `/enderchest`**) • `/apoiador mensagem <texto>`.", 0xF5B349),
     ])
     post_once(token, recruitment["id"], "recruitment", [embed(
         "🛡️ Encontre sua bandeira",
         "Líderes: apresentem **nome, tag, estilo de jogo, horários e objetivo**. Jogadores: contem o que gostam de construir ou explorar.",
         0x8B73D1,
-        [("⚠️ Antes de aceitar", "Participar de um clã libera territórios e diplomacia, mas também torna você parte das guerras agendadas.", False),
+        [("⚠️ Antes de aceitar", "Territórios de Clã têm **PvP aberto 24/7**, **Cerco com Carga de Cerco** e disputa pela **Coroa da Clareira** (`/coroa`). Seu **Santuário pessoal** continua 100% impenetrável.", False),
          ("🤝 Recrutamento", "O líder ou vice pode usar `/clan recrutar @pessoa`; no Minecraft, o convidado confirma com `/clan aceitar`.", False)])])
     post_once(token, council["id"], "council", [embed(
         "👑 Conselho das bandeiras",
@@ -448,7 +452,7 @@ def main() -> None:
          ("📅 Agenda", "Use `/raid agenda`; o defensor escolhe uma das três janelas propostas.", False)])])
     post_once(token, alerts["id"], "alerts", [embed(
         "📢 O sino da clareira",
-        "Este canal anuncia eventos de **Ender Dragon**, **Wither**, expedições, manutenções, raids e invasões de território sem encher o chat de spam.",
+        "Este canal anuncia **4 Grandes Bosses** (Wither, Dragão, Elder Guardian e Warden), **Supply Drops diários**, **Cercos 24/7**, **Coroa da Clareira (`/coroa`)** e novidades da comunidade sem encher o chat de spam.",
         0x4FAFC1)])
     post_once(token, suggestions["id"], "suggestions", [embed(
         "💡 A clareira escuta",
@@ -474,6 +478,7 @@ def main() -> None:
         "clan_leader_role_id": leader["id"],
         "clan_officer_role_id": officer["id"],
         "clan_member_role_id": member["id"],
+        "supporter_role_id": supporter["id"],
         "general_category_id": general["id"],
         "clans_category_id": clans["id"],
         "voice_category_id": voice["id"],

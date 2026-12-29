@@ -11,17 +11,20 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public final class ClanService {
     private final ServerState state; private final NemetonRepository repository; private final RegionGateway regions;
     private final DiscordBridge discord; private final Settings settings;
     private final Map<UUID, Invite> invites = new ConcurrentHashMap<>();
     private Consumer<Clan> memberChangeHook = ignored -> {};
+    private Function<Clan, String> tagColorProvider = ignored -> "§b";
 
     public ClanService(ServerState state, NemetonRepository repository, RegionGateway regions, DiscordBridge discord, Settings settings) {
         this.state = state; this.repository = repository; this.regions = regions; this.discord = discord; this.settings = settings;
     }
     public void setMemberChangeHook(Consumer<Clan> hook) { this.memberChangeHook = Objects.requireNonNull(hook); }
+    public void setTagColorProvider(Function<Clan, String> provider) { this.tagColorProvider = Objects.requireNonNull(provider); }
     public Clan create(UUID owner, String name, String tag) {
         if (state.clanOf(owner).isPresent()) throw new IllegalArgumentException("Você já pertence a um clã.");
         if (!name.matches("[\\p{L}0-9 _-]{3,32}") || !tag.matches("[A-Za-z0-9]{2,8}")) throw new IllegalArgumentException("Nome ou tag inválidos.");
@@ -93,11 +96,13 @@ public final class ClanService {
     }
     public int claimLimit(Clan clan) { return NemetonRules.clanClaimLimit(clan.members().size(), settings.claims().clanBase(), settings.claims().clanPerMember(), settings.claims().clanMaximum(), settings.claims().warBonusPercent(), true); }
     public void chat(Clan clan, String playerName, String message) {
-        clan.members().keySet().stream().map(org.bukkit.Bukkit::getPlayer).filter(Objects::nonNull).forEach(p -> p.sendMessage("§7[§b" + clan.tag() + "§7] §f" + playerName + ": " + message));
+        String tagColor = tagColorProvider.apply(clan);
+        clan.members().keySet().stream().map(org.bukkit.Bukkit::getPlayer).filter(Objects::nonNull).forEach(p -> p.sendMessage("§7[" + tagColor + clan.tag() + "§7] §f" + playerName + ": " + message));
         discord.clanMessage(clan, "**" + playerName + "**: " + message);
     }
     public void chatFromDiscord(Clan clan, String playerName, String message) {
-        clan.members().keySet().stream().map(org.bukkit.Bukkit::getPlayer).filter(Objects::nonNull).forEach(p -> p.sendMessage("§7[§9Discord§7][§b" + clan.tag() + "§7] §f" + playerName + ": " + message));
+        String tagColor = tagColorProvider.apply(clan);
+        clan.members().keySet().stream().map(org.bukkit.Bukkit::getPlayer).filter(Objects::nonNull).forEach(p -> p.sendMessage("§7[§9Discord§7][" + tagColor + clan.tag() + "§7] §f" + playerName + ": " + message));
     }
     public void requireManager(Clan clan, UUID player) { ClanRole role = clan.roleOf(player); if (role == null || !role.canManage()) throw new IllegalArgumentException("Apenas líder ou oficial pode fazer isso."); }
     public Set<UUID> claimAccessors(Clan clan) {

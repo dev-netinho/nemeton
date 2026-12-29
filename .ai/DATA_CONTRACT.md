@@ -7,7 +7,15 @@
   - `V2__clan_trust_and_permanent_war.sql`: confiança de clã/santuário e estado permanente de guerra.
   - `V3__siege_system.sql`: cercos 24/7 (`clan_sieges`) e escudos pós-cerco de 12h (`clan_siege_shields`).
   - `V4__phase2_bosses_market_events.sql`: troféus físicos de clã (`clan_trophies`), mercado offline (`market_listings`, `market_deliveries`), placar/campeões mensais da Coroa da Clareira (`season_scores`, `season_champions`) e histórico de abates de Bosses (`boss_kills`).
+  - `V5__supporters_system.sql`: tabela `supporters` (`player_uuid` PK, `player_name`, `discord_id`, `tier` `MONTHLY|LIFETIME`, `status` `ACTIVE|EXPIRED|REVOKED`, `started_at`, `expires_at`, `payment_provider` `MANUAL|MERCADOPAGO`, `external_payment_id` UNIQUE nullable, `nick_color`, `title_text`, `particle_style`, `join_effect`, `clan_tag_color`, `territory_greeting`, `updated_at`) pronta para webhook Mercado Pago na Fase 4.
 - Acesso JDBC via variáveis de ambiente (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), recusando senha padrão `change-me`.
+
+## Contrato do Motor de Apoiador (0% Pay-to-Win)
+
+- **Configuração (`config.yml`):** `discord.supporter-role-id` (cargo `✨ Apoiador` sincronizado automaticamente) e bloco `supporter:` (`enabled`, `luckperms-group`, `monthly-days`, `particle-interval-ticks`, `fall-protection-seconds`, `mural-max-entries`).
+- **Comandos de jogador (crossplay Java GUI `<= 26` chars + Bedrock Forms):** `/apoiador` (`/vip`, `/apoiar`), `/fly` (`/voar` — exclusivo Clareira e próprio Santuário com anti-queda), `/hat` (`/chapeu`), `/craft`, `/loom`, `/stonecutter` (estritamente bloqueados em combate e Cerco/Raid; **sem `/enderchest`**), `/armorstand` (`/pose` ou Shift+Clique Direito no próprio Santuário ou Clã acessível).
+- **Comandos admin:** `/nemetonadmin apoiador dar <jogador> <30d|vitalicio> | revogar <jogador> | listar | mural`.
+- **Mural na Clareira:** `TextDisplay` protegido (`supporter_mural`) na praça Sul-Leste (`dx = 9, dz = 26`, dentro de `dx = 7..11, dz = 25..27`, `Y = 72`), espelhando o Monumento da Coroa (`dx = -9, dz = 26`).
 
 ## Variáveis de Ambiente (`.env` — fora do Git, `chmod 600`)
 

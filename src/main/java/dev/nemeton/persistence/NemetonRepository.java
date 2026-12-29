@@ -54,8 +54,17 @@ public final class NemetonRepository {
             loadRaids(connection, state);
             loadSieges(connection, state);
             loadTrophies(connection, state);
+            loadSupporters(connection, state);
             return state;
         });
+    }
+
+    private void loadSupporters(Connection connection, ServerState state) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM supporters"); ResultSet rs = statement.executeQuery()) {
+            while (rs.next()) {
+                state.putSupporter(readSupporter(rs));
+            }
+        }
     }
 
     private void loadTrophies(Connection connection, ServerState state) throws SQLException {
@@ -459,6 +468,55 @@ public final class NemetonRepository {
                         + "total_points=VALUES(total_points), member_names=VALUES(member_names), crowned_at=VALUES(crowned_at)",
                 champion.seasonKey(), champion.clanId() == null ? null : champion.clanId().toString(),
                 champion.clanName(), champion.clanTag(), champion.totalPoints(), members, timestamp(champion.crownedAt()));
+    }
+
+    public void saveSupporter(Supporter supporter) {
+        update("INSERT INTO supporters(player_uuid,player_name,discord_id,tier,status,started_at,expires_at,payment_provider,external_payment_id,nick_color,title_text,particle_style,join_effect,clan_tag_color,territory_greeting,updated_at) "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                        + "ON DUPLICATE KEY UPDATE player_name=VALUES(player_name), discord_id=VALUES(discord_id), tier=VALUES(tier), "
+                        + "status=VALUES(status), started_at=VALUES(started_at), expires_at=VALUES(expires_at), "
+                        + "payment_provider=VALUES(payment_provider), external_payment_id=VALUES(external_payment_id), "
+                        + "nick_color=VALUES(nick_color), title_text=VALUES(title_text), particle_style=VALUES(particle_style), "
+                        + "join_effect=VALUES(join_effect), clan_tag_color=VALUES(clan_tag_color), "
+                        + "territory_greeting=VALUES(territory_greeting), updated_at=VALUES(updated_at)",
+                supporter.playerId().toString(), supporter.playerName(), supporter.discordId(),
+                supporter.tier().name(), supporter.status().name(), timestamp(supporter.startedAt()),
+                timestamp(supporter.expiresAt()), supporter.paymentProvider().name(), supporter.externalPaymentId(),
+                supporter.nickColor(), supporter.titleText(), supporter.particleStyle(),
+                supporter.joinEffect(), supporter.clanTagColor(), supporter.territoryGreeting(),
+                timestamp(supporter.updatedAt()));
+    }
+
+    public Optional<Supporter> findSupporterByExternalPaymentId(String externalPaymentId) {
+        if (externalPaymentId == null || externalPaymentId.isBlank()) return Optional.empty();
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement("SELECT * FROM supporters WHERE external_payment_id=?")) {
+                ps.setString(1, externalPaymentId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(readSupporter(rs)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    private Supporter readSupporter(ResultSet rs) throws SQLException {
+        return new Supporter(
+                UUID.fromString(rs.getString("player_uuid")),
+                rs.getString("player_name"),
+                rs.getString("discord_id"),
+                SupporterTier.valueOf(rs.getString("tier")),
+                SupporterStatus.valueOf(rs.getString("status")),
+                rs.getTimestamp("started_at").toInstant(),
+                instant(rs, "expires_at"),
+                PaymentProvider.valueOf(rs.getString("payment_provider")),
+                rs.getString("external_payment_id"),
+                rs.getString("nick_color"),
+                rs.getString("title_text"),
+                rs.getString("particle_style"),
+                rs.getString("join_effect"),
+                rs.getString("clan_tag_color"),
+                rs.getString("territory_greeting"),
+                rs.getTimestamp("updated_at").toInstant());
     }
 
     private void insertDeliveryStatement(Connection connection, MarketDelivery delivery) throws SQLException {

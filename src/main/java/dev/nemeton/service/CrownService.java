@@ -50,6 +50,7 @@ public final class CrownService implements Listener, TabExecutor {
     private final DiscordBridge discord;
     private final NamespacedKey monumentKey;
     private volatile SeasonChampion reigningChampion;
+    private java.util.function.Consumer<Player> visualRefreshHook;
 
     public CrownService(JavaPlugin plugin, Settings settings, ServerState state,
                         NemetonRepository repository, DiscordBridge discord) {
@@ -65,6 +66,12 @@ public final class CrownService implements Listener, TabExecutor {
     public String currentSeasonKey() { return CrownRules.seasonKey(Instant.now(), ZONE); }
     public BossType weeklyHighlightBoss() { return CrownRules.weeklyHighlightBoss(Instant.now(), ZONE); }
     public Optional<SeasonChampion> reigningChampion() { return Optional.ofNullable(reigningChampion); }
+    public void setVisualRefreshHook(java.util.function.Consumer<Player> hook) { this.visualRefreshHook = hook; }
+    public boolean isReigningChampion(UUID playerId) {
+        SeasonChampion champion = reigningChampion;
+        if (champion == null || champion.clanId() == null) return false;
+        return state.clanOf(playerId).map(c -> c.id().equals(champion.clanId())).orElse(false);
+    }
 
     public void awardTrophyPoints(UUID clanId, int points) {
         if (clanId == null || points <= 0) return;
@@ -405,15 +412,15 @@ public final class CrownService implements Listener, TabExecutor {
     }
 
     private void applyChampionVisual(Player player) {
-        SeasonChampion champion = reigningChampion;
-        if (champion != null && champion.clanId() != null) {
-            Optional<Clan> clan = state.clanOf(player.getUniqueId());
-            if (clan.isPresent() && clan.get().id().equals(champion.clanId())) {
-                player.playerListName(Component.text("👑 ", NamedTextColor.GOLD)
-                        .append(Component.text(player.getName(), NamedTextColor.YELLOW))
-                        .append(Component.text(" [Campeão]", NamedTextColor.GOLD)));
-                return;
-            }
+        if (visualRefreshHook != null) {
+            visualRefreshHook.accept(player);
+            return;
+        }
+        if (isReigningChampion(player.getUniqueId())) {
+            player.playerListName(Component.text("👑 ", NamedTextColor.GOLD)
+                    .append(Component.text(player.getName(), NamedTextColor.YELLOW))
+                    .append(Component.text(" [Campeão]", NamedTextColor.GOLD)));
+            return;
         }
         player.playerListName(null);
     }

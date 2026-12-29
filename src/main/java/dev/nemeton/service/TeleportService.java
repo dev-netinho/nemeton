@@ -36,6 +36,7 @@ public final class TeleportService {
         if (value.origin().distanceSquared(player.getLocation()) > .25) { value.task().cancel(); pending.remove(player.getUniqueId()); player.sendMessage("§cTeleporte cancelado: você se moveu."); }
     }
     public void tagCombat(UUID player) { combatUntil.put(player, Instant.now().plusSeconds(30)); }
+    public boolean isInCombat(UUID player) { return combatUntil.getOrDefault(player, Instant.EPOCH).isAfter(Instant.now()); }
     private record Pending(Location origin, BukkitTask task) {}
 }
 

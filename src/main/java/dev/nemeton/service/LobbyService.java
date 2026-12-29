@@ -61,11 +61,13 @@ public final class LobbyService implements Listener, CommandExecutor {
     private final Settings settings;
     private final NamespacedKey entityKey;
     private final NamespacedKey monumentKey;
+    private final NamespacedKey muralKey;
     private final Map<UUID, Boolean> safeState = new HashMap<>();
     private final Map<UUID, Long> npcClickCooldown = new HashMap<>();
     private MarketService market;
     private SupplyDropService supplyDrops;
     private CrownService crown;
+    private SupporterService supporters;
     private boolean building;
 
     public LobbyService(JavaPlugin plugin, Settings settings) {
@@ -73,6 +75,7 @@ public final class LobbyService implements Listener, CommandExecutor {
         this.settings = settings;
         this.entityKey = new NamespacedKey(plugin, "lobby_entity");
         this.monumentKey = new NamespacedKey(plugin, "crown_monument");
+        this.muralKey = new NamespacedKey(plugin, "supporter_mural");
         Bukkit.getScheduler().runTaskLater(plugin, this::spawnLobbyEntities, 200L);
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             World world = world();
@@ -84,6 +87,10 @@ public final class LobbyService implements Listener, CommandExecutor {
         this.market = market;
         this.supplyDrops = supplyDrops;
         this.crown = crown;
+    }
+
+    public void setSupporterService(SupporterService supporters) {
+        this.supporters = supporters;
     }
 
     @EventHandler
@@ -178,6 +185,7 @@ public final class LobbyService implements Listener, CommandExecutor {
                     "§7Aqui é a zona segura da Clareira.",
                     "§f/guia §7abre o livro completo e §f/kit §7entrega o kit inicial.",
                     "§f/coroa §7mostra o ranking mensal dos Clãs e o Boss da Semana.",
+                    "§f/apoiador §7mostra os cosméticos 0% Pay-to-Win e o §eMural de Apoiadores §7na praça Sul-Leste.",
                     "§f/mapa §7abre o mapa ao vivo Java/Bedrock.");
             case "clans" -> npcCard(player, "§c§lBorin, Mestre dos Clãs",
                     "§7Clãs têm PvP aberto 24/7, Cerco TNT e disputa da Coroa da Clareira.",
@@ -213,8 +221,8 @@ public final class LobbyService implements Listener, CommandExecutor {
         switch (role) {
             case "guide" -> {
                 title = "Eira • Guia";
-                content = "Zona segura do Nemeton.\n\n/guia: livro completo\n/kit: ferramentas de começo\n/coroa: ranking mensal e Boss da Semana\n/mapa: mapa ao vivo";
-                buttons = new String[]{"Receber /guia", "Pegar /kit", "Coroa da Clareira", "Abrir /mapa", "Fechar"};
+                content = "Zona segura do Nemeton.\n\n/guia: livro completo\n/kit: ferramentas de começo\n/coroa: ranking mensal e Boss da Semana\n/apoiador: cosméticos 0% P2W e Mural na praça Sul-Leste\n/mapa: mapa ao vivo";
+                buttons = new String[]{"Receber /guia", "Pegar /kit", "Coroa da Clareira", "✨ Apoiador (0% P2W)", "Abrir /mapa", "Fechar"};
             }
             case "clans" -> {
                 title = "Borin • Clãs, Cerco e Coroa";
@@ -247,7 +255,8 @@ public final class LobbyService implements Listener, CommandExecutor {
                 if (index == 0) player.performCommand("guia");
                 else if (index == 1) player.performCommand("kit");
                 else if (index == 2) player.performCommand("coroa");
-                else if (index == 3) player.performCommand("mapa");
+                else if (index == 3) player.performCommand("apoiador");
+                else if (index == 4) player.performCommand("mapa");
             }
             case "clans" -> {
                 if (index == 0) player.performCommand("clan ajuda");
@@ -362,7 +371,14 @@ public final class LobbyService implements Listener, CommandExecutor {
             sender.sendMessage("§eUse /nemetonadmin coroa fechar [YYYY-MM] | monumento");
             return true;
         }
-        sender.sendMessage("Use /nemetonadmin construir|selar|npcs|status|setspawn|avaliar|copiararvore|drop|evento|coroa");
+        if (args[0].equalsIgnoreCase("apoiador")) {
+            if (supporters == null) {
+                sender.sendMessage("§cServiço de Apoiador indisponível.");
+                return true;
+            }
+            return supporters.handleAdminCommand(sender, args);
+        }
+        sender.sendMessage("Use /nemetonadmin construir|selar|npcs|status|setspawn|avaliar|copiararvore|drop|evento|coroa|apoiador");
         return true;
     }
 
@@ -530,6 +546,7 @@ public final class LobbyService implements Listener, CommandExecutor {
                     exit.id(), exit.scale());
         }
         if (crown != null) crown.spawnChampionMonument();
+        if (supporters != null) supporters.spawnMural();
     }
 
     private void loadEntityChunks(World world, int cx, int cz) {
@@ -915,6 +932,7 @@ public final class LobbyService implements Listener, CommandExecutor {
             if (entity instanceof Player) return;
             if (entity.getPersistentDataContainer().has(entityKey, PersistentDataType.STRING)) return;
             if (entity.getPersistentDataContainer().has(monumentKey, PersistentDataType.STRING)) return;
+            if (entity.getPersistentDataContainer().has(muralKey, PersistentDataType.STRING)) return;
             if (entity.hasMetadata("NPC")) return;
             if (!isInside(entity.getLocation())) return;
             if (entity instanceof LivingEntity || entity instanceof Projectile || entity instanceof TNTPrimed

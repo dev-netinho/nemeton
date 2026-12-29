@@ -31,7 +31,8 @@ public final class Database implements AutoCloseable {
                 .locations("classpath:db/migration");
         if (tableExists("clans") && flywayHistoryCount() == 0) {
             if (tableExists("flyway_schema_history")) dropEmptyFlywayHistory();
-            String baseline = tableExists("clan_trophies") ? "4"
+            String baseline = tableExists("supporters") ? "5"
+                    : tableExists("clan_trophies") ? "4"
                     : tableExists("clan_sieges") ? "3"
                     : tableExists("clan_trust") ? "2" : "1";
             flywayConfig.baselineOnMigrate(true).baselineVersion(baseline);
@@ -41,6 +42,7 @@ public final class Database implements AutoCloseable {
         if (!tableExists("clan_trust")) runSqlResource("/db/migration/V2__clan_trust_and_permanent_war.sql");
         if (!tableExists("clan_sieges")) runSqlResource("/db/migration/V3__siege_system.sql");
         if (!tableExists("clan_trophies")) runSqlResource("/db/migration/V4__phase2_bosses_market_events.sql");
+        if (!tableExists("supporters")) runSqlResource("/db/migration/V5__supporters_system.sql");
     }
 
     public Connection connection() throws SQLException { return dataSource.getConnection(); }

@@ -35,7 +35,7 @@ public final class ExperienceService {
         player.showTitle(Title.title(Component.text("Nemeton"), Component.text("A árvore antiga protege a clareira.")));
         player.sendMessage("§6Bem-vindo ao §eNemeton§6.");
         player.sendMessage("§7Pegue §f/kit§7, leia §f/guia§7 e fale com os 5 moradores da clareira.");
-        player.sendMessage("§7Use §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mercado§7 (Mara), §f/coroa§7 e §f/mods itens§7.");
+        player.sendMessage("§7Use §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mercado§7 (Mara), §f/coroa§7, §f/apoiador§7 e §f/mods itens§7.");
     }
 
     public void firstJoin(Player player) {
@@ -127,6 +127,17 @@ public final class ExperienceService {
                         /coroa mostra o ranking mensal dos Clãs (Troféus, Bosses, Cercos e Defesas).
 
                         O Clã #1 ganha estátuas na Clareira e título Campeão do Mês!
+                        """),
+                Component.text("""
+                        Apoiador (0% P2W)
+
+                        /apoiador — cosméticos e conforto seguro:
+
+                        • Cargo ✨ Apoiador, cor/gradiente de nick e título
+                        • /fly na Clareira e próprio Santuário (anti-queda)
+                        • Partículas (off em PvP/Cerco), /hat e /armorstand
+                        • /craft, /loom, /stonecutter
+                        • Mural na Clareira e flair de território
                         """),
                 Component.text("""
                         Discord e Mochila
