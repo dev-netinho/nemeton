@@ -7,36 +7,26 @@
       name="description"
       content="Nemeton — Survival Vanilla+ persistente com cross-play entre Minecraft Java (26.3/26.4.1), Bedrock (26.40–26.71) e Horizon. 0$ pay-to-win."
     />
-    <meta name="theme-color" content="#0c1224" />
+    <meta name="theme-color" content="#0b100e" />
     <link rel="canonical" href="https://nemeton.olua.me/" />
     <link rel="icon" type="image/png" href="assets/plates/brand-emblem.png" />
-    <title>Nemeton — Entre na Clareira</title>
+    <title>Nemeton — Servidor Minecraft Vanilla+ (Java, Bedrock e Horizon)</title>
   </head>
   <body>
     <a class="skip-link" href="#mundo">Pular para o conteúdo</a>
 
-    <section class="hero-stage" id="inicio" aria-label="Observatório 3D do Santuário Nemeton">
-      <div class="celestial-backdrop" aria-hidden="true">
-        <svg class="astrolabe-svg" id="astrolabe-svg" viewBox="0 0 800 800" fill="none">
-          <circle cx="400" cy="400" r="350" stroke="rgba(154,182,232,0.12)" stroke-width="1" />
-          <circle cx="400" cy="400" r="286" stroke="rgba(224,190,124,0.16)" stroke-width="1" />
-          <circle cx="400" cy="400" r="268" stroke="rgba(154,182,232,0.12)" stroke-width="1" stroke-dasharray="3 6" />
-          <circle cx="400" cy="400" r="204" stroke="rgba(224,190,124,0.14)" stroke-width="1" />
-          <line x1="400" y1="36" x2="400" y2="764" stroke="rgba(154,182,232,0.08)" stroke-width="1" />
-          <line x1="36" y1="400" x2="764" y2="400" stroke="rgba(154,182,232,0.08)" stroke-width="1" />
-          <g id="astrolabe-ticks"></g>
-        </svg>
-      </div>
+    <section class="hero-stage" id="inicio" aria-label="Maquete 3D do Santuário Nemeton">
+      <div class="celestial-backdrop" aria-hidden="true"></div>
 
       <div class="webgl-viewport" id="sanctuary-stage-wrap">
         <canvas id="sanctuary-canvas" aria-label="Maquete 3D interativa do Santuário do Nemeton"></canvas>
         <svg class="tether-layer" id="tether-layer" aria-hidden="true">
-          <path id="tether-java" class="tether-line" d="" />
-          <circle id="dot-java" class="tether-dot" cx="0" cy="0" r="3.4" />
-          <path id="tether-bedrock" class="tether-line" d="" />
-          <circle id="dot-bedrock" class="tether-dot" cx="0" cy="0" r="3.4" />
-          <path id="tether-horizon" class="tether-line" d="" />
-          <circle id="dot-horizon" class="tether-dot" cx="0" cy="0" r="3.4" />
+          <path id="tether-java" class="tether-line tether-line--java" d="" />
+          <rect id="dot-java" class="tether-dot tether-dot--java" x="0" y="0" width="7" height="7" />
+          <path id="tether-bedrock" class="tether-line tether-line--bedrock" d="" />
+          <rect id="dot-bedrock" class="tether-dot tether-dot--bedrock" x="0" y="0" width="7" height="7" />
+          <path id="tether-horizon" class="tether-line tether-line--horizon" d="" />
+          <rect id="dot-horizon" class="tether-dot tether-dot--horizon" x="0" y="0" width="7" height="7" />
         </svg>
         <div class="webgl-fallback" id="webgl-fallback" hidden>
           <p>Visualização 3D indisponível neste navegador — todos os endereços, mapa ao vivo e comandos seguem ativos.</p>
@@ -177,14 +167,18 @@
 
       <div class="edition-callout" id="edition-callout" hidden aria-live="polite"></div>
 
-      <button type="button" class="drag-hint" id="reset-camera-btn" aria-label="Arraste o cenário 3D para girar ou clique para centralizar">
-        <svg class="icon-orbit" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <ellipse cx="10" cy="10" rx="7.5" ry="3.2" stroke="currentColor" stroke-width="1.3" />
-          <ellipse cx="10" cy="10" rx="3.2" ry="7.5" stroke="currentColor" stroke-width="1.3" />
-          <circle cx="10" cy="10" r="1.4" fill="currentColor" />
-        </svg>
-        <span id="drag-hint-text">arraste para girar 3D</span>
-      </button>
+      <div class="camera-controls" role="group" aria-label="Controles da câmera 3D">
+        <button type="button" class="cam-zoom-btn" id="zoom-out-btn" aria-label="Afastar câmera 3D" title="Afastar 3D">−</button>
+        <button type="button" class="cam-zoom-btn" id="zoom-in-btn" aria-label="Aproximar câmera 3D" title="Aproximar 3D">+</button>
+        <button type="button" class="drag-hint" id="reset-camera-btn" aria-label="Arraste para girar o 3D ou clique para centralizar">
+          <svg class="icon-orbit" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.5" />
+            <path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="1.2" opacity="0.55" />
+            <rect x="8.2" y="8.2" width="3.6" height="3.6" fill="currentColor" />
+          </svg>
+          <span id="drag-hint-text">Arraste para girar 3D</span>
+        </button>
+      </div>
 
       <article class="resident-spotlight" id="resident-spotlight" hidden aria-live="polite">
         <div class="spotlight-head">
@@ -320,18 +314,17 @@
           <div class="observatory-band observatory-frame reveal-item">
             <div class="observatory-compass" aria-hidden="true">
               <svg viewBox="0 0 180 180" fill="none">
-                <circle cx="90" cy="90" r="78" stroke="rgba(224,190,124,0.34)" stroke-width="1" />
-                <circle cx="90" cy="90" r="60" stroke="rgba(91,231,255,0.28)" stroke-width="1" stroke-dasharray="3 5" />
-                <circle cx="90" cy="90" r="34" stroke="rgba(224,190,124,0.24)" stroke-width="1" />
-                <line x1="90" y1="6" x2="90" y2="174" stroke="rgba(224,190,124,0.22)" stroke-width="1" />
-                <line x1="6" y1="90" x2="174" y2="90" stroke="rgba(224,190,124,0.22)" stroke-width="1" />
-                <polygon points="90,26 96,84 90,90 84,84" fill="#e0be7c" />
-                <polygon points="90,154 96,96 90,90 84,96" fill="rgba(91,231,255,0.65)" />
-                <circle cx="90" cy="90" r="5" fill="#5be7ff" />
-                <text x="90" y="20" text-anchor="middle" fill="#e0be7c" font-family="JetBrains Mono, monospace" font-size="10">N</text>
-                <text x="90" y="170" text-anchor="middle" fill="#93a2c0" font-family="JetBrains Mono, monospace" font-size="10">S</text>
-                <text x="167" y="94" text-anchor="middle" fill="#93a2c0" font-family="JetBrains Mono, monospace" font-size="10">L</text>
-                <text x="13" y="94" text-anchor="middle" fill="#93a2c0" font-family="JetBrains Mono, monospace" font-size="10">O</text>
+                <rect x="12" y="12" width="156" height="156" rx="4" fill="#101814" stroke="rgba(74,222,128,0.34)" stroke-width="2" />
+                <path d="M51 12v156M90 12v156M129 12v156M12 51h156M12 90h156M12 129h156" stroke="rgba(165,205,178,0.12)" stroke-width="1" />
+                <rect x="51" y="51" width="78" height="78" fill="rgba(74,222,128,0.12)" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="4 4" />
+                <rect x="74" y="74" width="32" height="32" fill="rgba(82,229,255,0.16)" stroke="#52e5ff" stroke-width="1.5" />
+                <polygon points="90,34 97,86 90,90 83,86" fill="#ef4444" />
+                <polygon points="90,146 97,94 90,90 83,94" fill="#d4e6da" />
+                <rect x="85" y="85" width="10" height="10" fill="#4ade80" stroke="#0b100e" stroke-width="2" />
+                <text x="90" y="28" text-anchor="middle" fill="#4ade80" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">N</text>
+                <text x="90" y="162" text-anchor="middle" fill="#8fa396" font-family="JetBrains Mono, monospace" font-size="10">S</text>
+                <text x="158" y="94" text-anchor="middle" fill="#8fa396" font-family="JetBrains Mono, monospace" font-size="10">L</text>
+                <text x="22" y="94" text-anchor="middle" fill="#8fa396" font-family="JetBrains Mono, monospace" font-size="10">O</text>
               </svg>
             </div>
 

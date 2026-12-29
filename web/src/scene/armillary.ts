@@ -6,7 +6,7 @@ interface RingState {
   readonly pivot: THREE.Group;
   readonly mesh: THREE.Mesh;
   readonly material: THREE.MeshStandardMaterial;
-  readonly anchorLocal: THREE.Vector3;
+  readonly midRadius: number;
   readonly baseTiltX: number;
   readonly baseTiltZ: number;
   readonly baseSpeed: number;
@@ -21,65 +21,78 @@ export interface ArmillaryHandle {
   setPartedForFocus(parted: boolean): void;
   setCursorInfluence(nx: number, ny: number): void;
   update(dt: number, elapsed: number): void;
-  getAnchorWorld(id: EditionId, target: THREE.Vector3): THREE.Vector3;
+  getAnchorWorld(id: EditionId, camera: THREE.Camera, target: THREE.Vector3): THREE.Vector3;
   dispose(): void;
 }
 
-function createBrassEngravedTexture(engravingText: string, includeCoords: boolean): THREE.CanvasTexture {
+interface RingTheme {
+  readonly stoneBase: string;
+  readonly stoneAlt: string;
+  readonly mortar: string;
+  readonly trim: string;
+  readonly trimBright: string;
+  readonly textColor: string;
+  readonly emissive: number;
+}
+
+function createMinecraftRingTexture(
+  engravingText: string,
+  includeCoords: boolean,
+  theme: RingTheme,
+): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 4096;
-  canvas.height = 192;
+  canvas.width = 2048;
+  canvas.height = 96;
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    grad.addColorStop(0, "#f2d89f");
-    grad.addColorStop(0.18, "#d4b06b");
-    grad.addColorStop(0.5, "#be9652");
-    grad.addColorStop(0.82, "#d4b06b");
-    grad.addColorStop(1, "#8e6a32");
-    ctx.fillStyle = grad;
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = theme.stoneBase;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = "rgba(32, 20, 8, 0.62)";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(0, 18);
-    ctx.lineTo(canvas.width, 18);
-    ctx.moveTo(0, canvas.height - 18);
-    ctx.lineTo(canvas.width, canvas.height - 18);
-    ctx.stroke();
-
-    for (let i = 0; i < 240; i += 1) {
-      const x = (i / 240) * canvas.width;
-      const major = i % 10 === 0;
-      const tickLen = major ? 34 : 18;
-      ctx.strokeStyle = major ? "rgba(28, 18, 8, 0.72)" : "rgba(38, 24, 10, 0.4)";
-      ctx.lineWidth = major ? 3.2 : 1.8;
-      ctx.beginPath();
-      ctx.moveTo(x, 18);
-      ctx.lineTo(x, 18 + tickLen);
-      ctx.moveTo(x, canvas.height - 18);
-      ctx.lineTo(x, canvas.height - 18 - tickLen);
-      ctx.stroke();
+    const blockW = 64;
+    for (let x = 0; x < canvas.width; x += blockW) {
+      ctx.fillStyle = (x / blockW) % 2 === 0 ? theme.stoneBase : theme.stoneAlt;
+      ctx.fillRect(x, 12, blockW, canvas.height - 24);
+      ctx.fillStyle = theme.mortar;
+      ctx.fillRect(x, 12, 4, canvas.height - 24);
+      ctx.fillStyle = theme.trim;
+      ctx.fillRect(x + 8, 16, 8, 6);
+      ctx.fillRect(x + 8, canvas.height - 22, 8, 6);
     }
 
-    ctx.fillStyle = "rgba(24, 15, 6, 0.88)";
-    ctx.font = "700 44px 'JetBrains Mono', monospace";
+    ctx.fillStyle = theme.trim;
+    ctx.fillRect(0, 0, canvas.width, 10);
+    ctx.fillRect(0, canvas.height - 10, canvas.width, 10);
+    ctx.fillStyle = theme.trimBright;
+    ctx.fillRect(0, 2, canvas.width, 4);
+    ctx.fillRect(0, canvas.height - 8, canvas.width, 4);
+
+    ctx.fillStyle = theme.mortar;
+    ctx.fillRect(0, 10, canvas.width, 3);
+    ctx.fillRect(0, canvas.height - 13, canvas.width, 3);
+
+    ctx.font = "700 24px 'JetBrains Mono', monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    const drawPlaque = (label: string, cx: number, width: number): void => {
+      ctx.fillStyle = theme.mortar;
+      ctx.fillRect(cx - width / 2, 16, width, canvas.height - 32);
+      ctx.fillStyle = theme.stoneBase;
+      ctx.fillRect(cx - width / 2 + 4, 20, width - 8, canvas.height - 40);
+      ctx.fillStyle = theme.textColor;
+      ctx.fillText(label, cx, canvas.height * 0.52);
+    };
+
     if (includeCoords) {
-      ctx.fillStyle = "#c49c56";
-      ctx.fillRect(canvas.width * 0.66, 42, canvas.width * 0.18, 108);
-      ctx.fillStyle = "rgba(18, 11, 4, 0.94)";
-      ctx.fillText("X 1340 · Y 72 · Z 1460", canvas.width * 0.75, canvas.height * 0.52);
-      ctx.fillText(engravingText, canvas.width * 0.25, canvas.height * 0.52);
-      ctx.fillText("HORIZON · RUST", canvas.width * 0.5, canvas.height * 0.52);
-      ctx.fillText("HORIZON · RUST", canvas.width * 0.0, canvas.height * 0.52);
+      drawPlaque("X 1340 · Y 72 · Z 1460", canvas.width * 0.75, 420);
+      drawPlaque(engravingText, canvas.width * 0.25, 420);
+      drawPlaque("HORIZON · RUST", canvas.width * 0.5, 320);
+      drawPlaque("HORIZON · RUST", canvas.width * 0.0, 320);
     } else {
       for (let k = 0; k < 4; k += 1) {
-        ctx.fillText(engravingText, canvas.width * (k * 0.25 + 0.125), canvas.height * 0.52);
+        drawPlaque(engravingText, canvas.width * (k * 0.25 + 0.125), 370);
       }
     }
   }
@@ -87,8 +100,10 @@ function createBrassEngravedTexture(engravingText: string, includeCoords: boolea
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.LinearFilter;
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 16;
+  texture.anisotropy = 8;
   return texture;
 }
 
@@ -168,7 +183,7 @@ function flipCylinderInsideOut(geometry: THREE.BufferGeometry): THREE.BufferGeom
 
 function createFlatBandRing(radius: number, thickness: number, height: number): THREE.BufferGeometry {
   const innerRadius = radius - thickness;
-  const segments = 160;
+  const segments = 64;
 
   const outerRaw = new THREE.CylinderGeometry(radius, radius, height, segments, 1, true);
   const outer = outerRaw.toNonIndexed();
@@ -243,36 +258,49 @@ export function createArmillaryRings(envMap: THREE.Texture): ArmillaryHandle {
     anchorFront: boolean;
     label: string;
     includeCoords: boolean;
-    anchor: THREE.Vector3;
-    emissive: number;
+    theme: RingTheme;
   }> = [
     {
       id: "java",
       radius: 56.5,
       thickness: 2.8,
-      height: 2.0,
+      height: 2.1,
       tiltX: -0.18,
       tiltZ: -0.25,
-      speed: 0.036,
+      speed: 0.032,
       anchorFront: false,
       label: "JAVA · 26.3 / 26.4.1",
       includeCoords: false,
-      anchor: new THREE.Vector3(-52.4, 0, 17.0),
-      emissive: 0x4b3516,
+      theme: {
+        stoneBase: "#24352c",
+        stoneAlt: "#2c4136",
+        mortar: "#141f19",
+        trim: "#34b862",
+        trimBright: "#65f096",
+        textColor: "#d9fce5",
+        emissive: 0x164a28,
+      },
     },
     {
       id: "bedrock",
       radius: 59.5,
       thickness: 2.8,
-      height: 2.0,
+      height: 2.1,
       tiltX: 0.2,
       tiltZ: 0.25,
-      speed: -0.032,
+      speed: -0.028,
       anchorFront: false,
       label: "BEDROCK · 26.40–26.71",
       includeCoords: false,
-      anchor: new THREE.Vector3(55.3, 0, 17.9),
-      emissive: 0x3b2f18,
+      theme: {
+        stoneBase: "#233540",
+        stoneAlt: "#2a414f",
+        mortar: "#141f26",
+        trim: "#38c3e0",
+        trimBright: "#7cf0ff",
+        textColor: "#dcfaff",
+        emissive: 0x124452,
+      },
     },
     {
       id: "horizon",
@@ -285,8 +313,15 @@ export function createArmillaryRings(envMap: THREE.Texture): ArmillaryHandle {
       anchorFront: true,
       label: "HORIZON · RUST EDITION",
       includeCoords: true,
-      anchor: new THREE.Vector3(-49.8, 0, 35.1),
-      emissive: 0x463114,
+      theme: {
+        stoneBase: "#3a2d24",
+        stoneAlt: "#47372c",
+        mortar: "#211914",
+        trim: "#d9823b",
+        trimBright: "#f8b468",
+        textColor: "#fff0db",
+        emissive: 0x4f2c12,
+      },
     },
   ];
 
@@ -296,17 +331,17 @@ export function createArmillaryRings(envMap: THREE.Texture): ArmillaryHandle {
     const pivot = new THREE.Group();
     pivot.rotation.set(cfg.tiltX, 0, cfg.tiltZ);
 
-    const tex = createBrassEngravedTexture(cfg.label, cfg.includeCoords);
+    const tex = createMinecraftRingTexture(cfg.label, cfg.includeCoords, cfg.theme);
     const geom = createFlatBandRing(cfg.radius, cfg.thickness, cfg.height);
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       envMap,
-      envMapIntensity: 0.72,
-      color: 0xdcb872,
-      roughness: 0.34,
-      metalness: 0.66,
-      emissive: cfg.emissive,
-      emissiveIntensity: 0.16,
+      envMapIntensity: 0.35,
+      color: 0xffffff,
+      roughness: 0.56,
+      metalness: 0.28,
+      emissive: cfg.theme.emissive,
+      emissiveIntensity: 0.28,
       transparent: true,
       opacity: 0.96,
     });
@@ -321,7 +356,7 @@ export function createArmillaryRings(envMap: THREE.Texture): ArmillaryHandle {
       pivot,
       mesh,
       material: mat,
-      anchorLocal: cfg.anchor.clone(),
+      midRadius: cfg.radius - cfg.thickness * 0.5,
       baseTiltX: cfg.tiltX,
       baseTiltZ: cfg.tiltZ,
       baseSpeed: cfg.speed,
@@ -339,13 +374,19 @@ export function createArmillaryRings(envMap: THREE.Texture): ArmillaryHandle {
   let smoothCursorY = 0;
   let currentScale = 1.0;
 
+  const camRight = new THREE.Vector3();
+  const camForward = new THREE.Vector3();
+  const desiredWorldDir = new THREE.Vector3();
+  const invQuat = new THREE.Quaternion();
+  const localDir = new THREE.Vector3();
+
   return {
     group,
     setHighlightedEdition(id: EditionId | null): void {
       if (id && id !== highlighted) {
         const ring = rings.get(id);
         if (ring && !ring.anchorFront) {
-          ring.angularVelocity += ring.baseSpeed >= 0 ? 0.45 : -0.45;
+          ring.angularVelocity += ring.baseSpeed >= 0 ? 0.42 : -0.42;
         }
       }
       highlighted = id;
@@ -362,44 +403,75 @@ export function createArmillaryRings(envMap: THREE.Texture): ArmillaryHandle {
       smoothCursorX += (cursorX - smoothCursorX) * Math.min(1, clampedDt * 4.5);
       smoothCursorY += (cursorY - smoothCursorY) * Math.min(1, clampedDt * 4.5);
 
-      const targetScale = partedForFocus ? 1.3 : 1.0;
+      const targetScale = partedForFocus ? 1.32 : 1.0;
       currentScale += (targetScale - currentScale) * Math.min(1, clampedDt * 4.2);
       group.scale.setScalar(currentScale);
 
       for (const ring of rings.values()) {
         const isHighlighted = highlighted === ring.id;
         if (ring.anchorFront) {
-          ring.mesh.rotation.y = Math.sin(elapsed * 0.25) * 0.065;
+          ring.mesh.rotation.y = Math.sin(elapsed * 0.25) * 0.055;
         } else {
-          const speedTarget = isHighlighted ? ring.baseSpeed * 2.6 : ring.baseSpeed;
+          const speedTarget = isHighlighted ? ring.baseSpeed * 2.5 : ring.baseSpeed;
           ring.angularVelocity += (speedTarget - ring.angularVelocity) * Math.min(1, clampedDt * 3.0);
           ring.spinAngle += ring.angularVelocity * clampedDt;
           ring.mesh.rotation.y = ring.spinAngle;
         }
 
-        const cursorWeight = ring.anchorFront ? 0.03 : 0.085;
-        const swayX = Math.sin(elapsed * 0.45 + (ring.id === "java" ? 0 : 2.1)) * 0.016;
+        const cursorWeight = ring.anchorFront ? 0.025 : 0.07;
+        const swayX = Math.sin(elapsed * 0.45 + (ring.id === "java" ? 0 : 2.1)) * 0.014;
         const targetTiltX = ring.baseTiltX + smoothCursorY * cursorWeight + swayX;
         const targetTiltZ = ring.baseTiltZ - smoothCursorX * cursorWeight;
 
         ring.pivot.rotation.x += (targetTiltX - ring.pivot.rotation.x) * Math.min(1, clampedDt * 5.0);
         ring.pivot.rotation.z += (targetTiltZ - ring.pivot.rotation.z) * Math.min(1, clampedDt * 5.0);
 
-        const targetOpacity = partedForFocus ? 0.12 : highlighted && !isHighlighted ? 0.56 : 0.96;
+        const targetOpacity = partedForFocus ? 0.06 : highlighted && !isHighlighted ? 0.48 : 0.96;
         ring.material.opacity += (targetOpacity - ring.material.opacity) * Math.min(1, clampedDt * 5.5);
         ring.material.depthWrite = ring.material.opacity > 0.5;
 
-        const targetEmissive = isHighlighted ? 0.72 : 0.18;
+        const targetEmissive = isHighlighted ? 0.92 : 0.28;
         ring.material.emissiveIntensity +=
           (targetEmissive - ring.material.emissiveIntensity) * Math.min(1, clampedDt * 6.0);
       }
     },
-    getAnchorWorld(id: EditionId, target: THREE.Vector3): THREE.Vector3 {
+    getAnchorWorld(id: EditionId, camera: THREE.Camera, target: THREE.Vector3): THREE.Vector3 {
       const ring = rings.get(id);
       if (!ring) {
         return target.set(0, 0, 0);
       }
-      target.copy(ring.anchorLocal);
+      camera.matrixWorld.extractBasis(camRight, target, camForward);
+      camRight.y = 0;
+      camForward.y = 0;
+      if (camRight.lengthSq() < 1e-4) {
+        camRight.set(1, 0, 0);
+      } else {
+        camRight.normalize();
+      }
+      if (camForward.lengthSq() < 1e-4) {
+        camForward.set(0, 0, 1);
+      } else {
+        camForward.normalize();
+      }
+
+      if (id === "java") {
+        desiredWorldDir.copy(camRight).multiplyScalar(-0.96).addScaledVector(camForward, 0.28);
+      } else if (id === "bedrock") {
+        desiredWorldDir.copy(camRight).multiplyScalar(0.96).addScaledVector(camForward, 0.28);
+      } else {
+        desiredWorldDir.copy(camRight).multiplyScalar(-0.80).addScaledVector(camForward, 0.60);
+      }
+
+      ring.pivot.getWorldQuaternion(invQuat).invert();
+      localDir.copy(desiredWorldDir).applyQuaternion(invQuat);
+      localDir.y = 0;
+      if (localDir.lengthSq() < 1e-4) {
+        localDir.set(-1, 0, 0);
+      } else {
+        localDir.normalize();
+      }
+
+      target.copy(localDir).multiplyScalar(ring.midRadius);
       ring.pivot.localToWorld(target);
       return target;
     },

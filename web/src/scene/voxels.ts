@@ -1,80 +1,97 @@
 import * as THREE from "three";
 import { SANCTUARY_VOXELS_B64 } from "../data/sanctuaryVoxelsData";
+import { ATLAS_GRID, createMinecraftBlockAtlas, TILE, type TileIndex } from "./textures";
 
-interface PaletteEntry {
-  readonly color: number;
+interface BlockVisual {
   readonly bucket: "opaque" | "warm" | "crystal" | "water";
+  readonly top: TileIndex;
+  readonly side: TileIndex;
+  readonly bottom: TileIndex;
 }
 
-const PALETTE: readonly PaletteEntry[] = [
-  { color: 0x558d4b, bucket: "opaque" },
-  { color: 0x4f7f3d, bucket: "opaque" },
-  { color: 0x6f5037, bucket: "opaque" },
-  { color: 0x707988, bucket: "opaque" },
-  { color: 0x8690a0, bucket: "opaque" },
-  { color: 0x657d6c, bucket: "opaque" },
-  { color: 0x3b4456, bucket: "opaque" },
-  { color: 0x523928, bucket: "opaque" },
-  { color: 0x795538, bucket: "opaque" },
-  { color: 0x3e753c, bucket: "opaque" },
-  { color: 0x2f5f32, bucket: "opaque" },
-  { color: 0x558c44, bucket: "opaque" },
-  { color: 0x8476a0, bucket: "opaque" },
-  { color: 0x335d45, bucket: "opaque" },
-  { color: 0xdfd4bf, bucket: "opaque" },
-  { color: 0x323b50, bucket: "opaque" },
-  { color: 0x66442c, bucket: "opaque" },
-  { color: 0xb784ff, bucket: "crystal" },
-  { color: 0x6ae9ff, bucket: "crystal" },
-  { color: 0xffe48c, bucket: "warm" },
-  { color: 0xffc652, bucket: "warm" },
-  { color: 0xc88cff, bucket: "crystal" },
-  { color: 0x2c78a8, bucket: "water" },
-  { color: 0x57bf68, bucket: "opaque" },
-  { color: 0xe4c27c, bucket: "opaque" },
-  { color: 0xc9524d, bucket: "opaque" },
-  { color: 0x55c9e8, bucket: "opaque" },
-  { color: 0x9b64e8, bucket: "opaque" },
-  { color: 0xe28d62, bucket: "opaque" },
-  { color: 0x98a6bc, bucket: "opaque" },
-  { color: 0x6cecff, bucket: "crystal" },
+const BLOCK_VISUALS: readonly BlockVisual[] = [
+  { bucket: "opaque", top: TILE.GRASS_TOP, side: TILE.GRASS_SIDE, bottom: TILE.DIRT },
+  { bucket: "opaque", top: TILE.MOSS, side: TILE.MOSS, bottom: TILE.MOSS },
+  { bucket: "opaque", top: TILE.DIRT, side: TILE.DIRT, bottom: TILE.DIRT },
+  { bucket: "opaque", top: TILE.STONE, side: TILE.STONE, bottom: TILE.STONE },
+  { bucket: "opaque", top: TILE.STONE_BRICKS, side: TILE.STONE_BRICKS, bottom: TILE.STONE_BRICKS },
+  { bucket: "opaque", top: TILE.MOSSY_BRICKS, side: TILE.MOSSY_BRICKS, bottom: TILE.MOSSY_BRICKS },
+  { bucket: "opaque", top: TILE.DEEPSLATE, side: TILE.DEEPSLATE, bottom: TILE.DEEPSLATE },
+  { bucket: "opaque", top: TILE.DARK_OAK_TOP, side: TILE.DARK_OAK_BARK, bottom: TILE.DARK_OAK_TOP },
+  { bucket: "opaque", top: TILE.SPRUCE_PLANKS, side: TILE.SPRUCE_PLANKS, bottom: TILE.SPRUCE_PLANKS },
+  { bucket: "opaque", top: TILE.OAK_LEAVES, side: TILE.OAK_LEAVES, bottom: TILE.OAK_LEAVES },
+  { bucket: "opaque", top: TILE.DARK_OAK_LEAVES, side: TILE.DARK_OAK_LEAVES, bottom: TILE.DARK_OAK_LEAVES },
+  { bucket: "opaque", top: TILE.AZALEA_LEAVES, side: TILE.AZALEA_LEAVES, bottom: TILE.AZALEA_LEAVES },
+  { bucket: "opaque", top: TILE.FLOWERING_LEAVES, side: TILE.FLOWERING_LEAVES, bottom: TILE.FLOWERING_LEAVES },
+  { bucket: "opaque", top: TILE.SPRUCE_LEAVES, side: TILE.SPRUCE_LEAVES, bottom: TILE.SPRUCE_LEAVES },
+  { bucket: "opaque", top: TILE.PLASTER, side: TILE.PLASTER, bottom: TILE.PLASTER },
+  { bucket: "opaque", top: TILE.ROOF_SLATE, side: TILE.ROOF_SLATE, bottom: TILE.ROOF_SLATE },
+  { bucket: "opaque", top: TILE.ROOF_TIMBER, side: TILE.ROOF_TIMBER, bottom: TILE.ROOF_TIMBER },
+  { bucket: "crystal", top: TILE.CRYSTAL_AMETHYST, side: TILE.CRYSTAL_AMETHYST, bottom: TILE.CRYSTAL_AMETHYST },
+  { bucket: "crystal", top: TILE.CRYSTAL_CYAN, side: TILE.CRYSTAL_CYAN, bottom: TILE.CRYSTAL_CYAN },
+  { bucket: "warm", top: TILE.WARM_LANTERN, side: TILE.WARM_LANTERN, bottom: TILE.WARM_LANTERN },
+  { bucket: "warm", top: TILE.WARM_WINDOW, side: TILE.WARM_WINDOW, bottom: TILE.WARM_WINDOW },
+  { bucket: "crystal", top: TILE.ARCANE_WINDOW, side: TILE.ARCANE_WINDOW, bottom: TILE.ARCANE_WINDOW },
+  { bucket: "water", top: TILE.WATER, side: TILE.WATER, bottom: TILE.WATER },
+  { bucket: "opaque", top: TILE.WOOL_GREEN, side: TILE.WOOL_GREEN, bottom: TILE.WOOL_GREEN },
+  { bucket: "opaque", top: TILE.WOOL_GOLD, side: TILE.WOOL_GOLD, bottom: TILE.WOOL_GOLD },
+  { bucket: "opaque", top: TILE.WOOL_RED, side: TILE.WOOL_RED, bottom: TILE.WOOL_RED },
+  { bucket: "opaque", top: TILE.WOOL_AQUA, side: TILE.WOOL_AQUA, bottom: TILE.WOOL_AQUA },
+  { bucket: "opaque", top: TILE.WOOL_PURPLE, side: TILE.WOOL_PURPLE, bottom: TILE.WOOL_PURPLE },
+  { bucket: "opaque", top: TILE.FLORA, side: TILE.FLORA, bottom: TILE.FLORA },
+  { bucket: "opaque", top: TILE.IRON, side: TILE.IRON, bottom: TILE.IRON },
+  { bucket: "crystal", top: TILE.SOUL_LANTERN, side: TILE.SOUL_LANTERN, bottom: TILE.SOUL_LANTERN },
 ];
 
 interface FaceDef {
   readonly dir: readonly [number, number, number];
+  readonly kind: "top" | "bottom" | "side";
   readonly corners: readonly (readonly [number, number, number])[];
+  readonly uvs: readonly (readonly [number, number])[];
   readonly shade: number;
 }
 
 const FACES: readonly FaceDef[] = [
   {
     dir: [0, 1, 0],
+    kind: "top",
     corners: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
-    shade: 1.05,
+    uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
+    shade: 1.04,
   },
   {
     dir: [0, -1, 0],
+    kind: "bottom",
     corners: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+    uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
     shade: 0.62,
   },
   {
     dir: [1, 0, 0],
+    kind: "side",
     corners: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
+    uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
     shade: 0.87,
   },
   {
     dir: [-1, 0, 0],
+    kind: "side",
     corners: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+    uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
     shade: 0.81,
   },
   {
     dir: [0, 0, 1],
+    kind: "side",
     corners: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+    uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
     shade: 0.94,
   },
   {
     dir: [0, 0, -1],
+    kind: "side",
     corners: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
+    uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
     shade: 0.89,
   },
 ];
@@ -84,25 +101,27 @@ const AO_CURVE = [1.0, 0.82, 0.64, 0.48] as const;
 interface MeshAccumulator {
   positions: number[];
   normals: number[];
+  uvs: number[];
   colors: number[];
   indices: number[];
 }
 
 function createAccumulator(): MeshAccumulator {
-  return { positions: [], normals: [], colors: [], indices: [] };
+  return { positions: [], normals: [], uvs: [], colors: [], indices: [] };
 }
 
 function hashColorJitter(x: number, y: number, z: number): number {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   const v = ((h ^ (h >>> 16)) & 0xff) / 255;
-  return 0.92 + v * 0.16;
+  return 0.95 + v * 0.1;
 }
 
 function buildGeometry(acc: MeshAccumulator): THREE.BufferGeometry {
   const geom = new THREE.BufferGeometry();
   geom.setAttribute("position", new THREE.Float32BufferAttribute(acc.positions, 3));
   geom.setAttribute("normal", new THREE.Float32BufferAttribute(acc.normals, 3));
+  geom.setAttribute("uv", new THREE.Float32BufferAttribute(acc.uvs, 2));
   geom.setAttribute("color", new THREE.Float32BufferAttribute(acc.colors, 3));
   geom.setIndex(acc.indices);
   geom.computeBoundingSphere();
@@ -118,7 +137,12 @@ function decodeBase64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
-export function buildSanctuaryVoxels(): THREE.Group {
+export interface VoxelsHandle {
+  readonly group: THREE.Group;
+  dispose(): void;
+}
+
+export function buildSanctuaryVoxels(): VoxelsHandle {
   const bytes = decodeBase64ToBytes(SANCTUARY_VOXELS_B64);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const count = view.getUint32(0, true);
@@ -182,7 +206,8 @@ export function buildSanctuaryVoxels(): THREE.Group {
     water: createAccumulator(),
   };
 
-  const scratchColor = new THREE.Color();
+  const tileSpan = 1 / ATLAS_GRID;
+  const pad = 0.0012;
 
   for (let i = 0; i < count; i += 1) {
     const x = xs[i] ?? 0;
@@ -190,11 +215,9 @@ export function buildSanctuaryVoxels(): THREE.Group {
     const z = zs[i] ?? 0;
     const matId = mats[i] ?? 4;
     const shp = shapes[i] ?? 0;
-    const entry = PALETTE[matId] ?? PALETTE[4]!;
-    const acc = buckets[entry.bucket];
-
-    scratchColor.setHex(entry.color);
-    const jitter = entry.bucket === "opaque" ? hashColorJitter(x, y, z) : 1.0;
+    const visual = BLOCK_VISUALS[matId] ?? BLOCK_VISUALS[4]!;
+    const acc = buckets[visual.bucket];
+    const jitter = visual.bucket === "opaque" ? hashColorJitter(x, y, z) : 1.0;
 
     let sx = 1.0;
     let sy = 1.0;
@@ -213,25 +236,35 @@ export function buildSanctuaryVoxels(): THREE.Group {
       oy = 0.05;
       oz = 0.28;
     } else if (shp === 3) {
-      sy = entry.bucket === "water" ? 0.85 : 0.14;
+      sy = visual.bucket === "water" ? 0.85 : 0.14;
     }
 
     for (const face of FACES) {
       const [dx, dy, dz] = face.dir;
-      if (shp === 0 && entry.bucket !== "water" && isSolid(x + dx, y + dy, z + dz) === 1) {
+      if (shp === 0 && visual.bucket !== "water" && isSolid(x + dx, y + dy, z + dz) === 1) {
         continue;
       }
+
+      const tileId = face.kind === "top" ? visual.top : face.kind === "bottom" ? visual.bottom : visual.side;
+      const tx = tileId % ATLAS_GRID;
+      const ty = Math.floor(tileId / ATLAS_GRID);
+      const u0 = tx * tileSpan + pad;
+      const u1 = (tx + 1) * tileSpan - pad;
+      const vTop = 1 - ty * tileSpan - pad;
+      const vBot = 1 - (ty + 1) * tileSpan + pad;
 
       const baseVertex = acc.positions.length / 3;
       const aoValues: number[] = [];
 
-      for (const corner of face.corners) {
-        const [cx, cy, cz] = corner;
+      for (let cIdx = 0; cIdx < face.corners.length; cIdx += 1) {
+        const [cx, cy, cz] = face.corners[cIdx]!;
+        const [lu, lv] = face.uvs[cIdx]!;
         acc.positions.push(x + ox + cx * sx, y + oy + cy * sy, z + oz + cz * sz);
         acc.normals.push(dx, dy, dz);
+        acc.uvs.push(lu === 0 ? u0 : u1, lv === 0 ? vBot : vTop);
 
         let aoFactor = 1.0;
-        if (entry.bucket === "opaque" && shp === 0) {
+        if (visual.bucket === "opaque" && shp === 0) {
           const sxStep = cx === 0 ? -1 : 1;
           const syStep = cy === 0 ? -1 : 1;
           const szStep = cz === 0 ? -1 : 1;
@@ -257,12 +290,8 @@ export function buildSanctuaryVoxels(): THREE.Group {
         }
 
         aoValues.push(aoFactor);
-        const lum = entry.bucket === "opaque" ? face.shade * jitter * aoFactor : face.shade;
-        acc.colors.push(
-          Math.min(1, scratchColor.r * lum),
-          Math.min(1, scratchColor.g * lum),
-          Math.min(1, scratchColor.b * lum),
-        );
+        const lum = Math.min(1, visual.bucket === "opaque" ? face.shade * jitter * aoFactor : face.shade);
+        acc.colors.push(lum, lum, lum);
       }
 
       if ((aoValues[0] ?? 1) + (aoValues[2] ?? 1) < (aoValues[1] ?? 1) + (aoValues[3] ?? 1)) {
@@ -279,52 +308,59 @@ export function buildSanctuaryVoxels(): THREE.Group {
     }
   }
 
+  const atlas = createMinecraftBlockAtlas();
   const group = new THREE.Group();
   group.name = "SanctuaryVoxels";
+  const disposables: Array<{ dispose: () => void }> = [atlas];
 
-  const opaqueMesh = new THREE.Mesh(
-    buildGeometry(buckets.opaque),
-    new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.88,
-      metalness: 0.05,
-    }),
-  );
-  opaqueMesh.castShadow = false;
-  opaqueMesh.receiveShadow = false;
-  group.add(opaqueMesh);
+  const opaqueGeo = buildGeometry(buckets.opaque);
+  const opaqueMat = new THREE.MeshStandardMaterial({
+    map: atlas,
+    vertexColors: true,
+    roughness: 0.92,
+    metalness: 0.02,
+  });
+  disposables.push(opaqueGeo, opaqueMat);
+  group.add(new THREE.Mesh(opaqueGeo, opaqueMat));
 
-  const warmMesh = new THREE.Mesh(
-    buildGeometry(buckets.warm),
-    new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      toneMapped: false,
-    }),
-  );
-  group.add(warmMesh);
+  const warmGeo = buildGeometry(buckets.warm);
+  const warmMat = new THREE.MeshBasicMaterial({
+    map: atlas,
+    vertexColors: true,
+    toneMapped: false,
+  });
+  disposables.push(warmGeo, warmMat);
+  group.add(new THREE.Mesh(warmGeo, warmMat));
 
-  const crystalMesh = new THREE.Mesh(
-    buildGeometry(buckets.crystal),
-    new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      toneMapped: false,
-    }),
-  );
-  group.add(crystalMesh);
+  const crystalGeo = buildGeometry(buckets.crystal);
+  const crystalMat = new THREE.MeshBasicMaterial({
+    map: atlas,
+    vertexColors: true,
+    toneMapped: false,
+  });
+  disposables.push(crystalGeo, crystalMat);
+  group.add(new THREE.Mesh(crystalGeo, crystalMat));
 
   if (buckets.water.positions.length > 0) {
-    const waterMesh = new THREE.Mesh(
-      buildGeometry(buckets.water),
-      new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.78,
-        roughness: 0.18,
-        metalness: 0.2,
-      }),
-    );
-    group.add(waterMesh);
+    const waterGeo = buildGeometry(buckets.water);
+    const waterMat = new THREE.MeshStandardMaterial({
+      map: atlas,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.8,
+      roughness: 0.22,
+      metalness: 0.1,
+    });
+    disposables.push(waterGeo, waterMat);
+    group.add(new THREE.Mesh(waterGeo, waterMat));
   }
 
-  return group;
+  return {
+    group,
+    dispose(): void {
+      for (const item of disposables) {
+        item.dispose();
+      }
+    },
+  };
 }

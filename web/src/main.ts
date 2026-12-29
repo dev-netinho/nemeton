@@ -8,38 +8,6 @@ import {
 } from "./data/nemeton";
 import { SanctuaryScene, type AnchorScreenCoords } from "./scene/SanctuaryScene";
 
-function populateAstrolabeTicks(): void {
-  const container = document.getElementById("astrolabe-ticks");
-  if (!container) {
-    return;
-  }
-  const ns = "http://www.w3.org/2000/svg";
-  const frag = document.createDocumentFragment();
-  for (let i = 0; i < 72; i += 1) {
-    const angle = (i / 72) * Math.PI * 2;
-    const major = i % 6 === 0;
-    const rInner = major ? 268 : 276;
-    const rOuter = 286;
-    const x1 = 400 + Math.cos(angle) * rInner;
-    const y1 = 400 + Math.sin(angle) * rInner;
-    const x2 = 400 + Math.cos(angle) * rOuter;
-    const y2 = 400 + Math.sin(angle) * rOuter;
-
-    const line = document.createElementNS(ns, "line");
-    line.setAttribute("x1", x1.toFixed(1));
-    line.setAttribute("y1", y1.toFixed(1));
-    line.setAttribute("x2", x2.toFixed(1));
-    line.setAttribute("y2", y2.toFixed(1));
-    line.setAttribute(
-      "stroke",
-      major ? "rgba(224,190,124,0.34)" : "rgba(154,182,232,0.16)",
-    );
-    line.setAttribute("stroke-width", major ? "1.3" : "1");
-    frag.appendChild(line);
-  }
-  container.appendChild(frag);
-}
-
 function initScrollReveals(): void {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced || !("IntersectionObserver" in window)) {
@@ -156,8 +124,8 @@ function updateTetherPaths(stageWrap: HTMLElement, anchors: AnchorScreenCoords):
       `M ${startX.toFixed(1)} ${startY.toFixed(1)} L ${midX.toFixed(1)} ${startY.toFixed(1)} L ${endX.toFixed(1)} ${endY.toFixed(1)}`,
     );
     if (dotEl) {
-      dotEl.setAttribute("cx", endX.toFixed(1));
-      dotEl.setAttribute("cy", endY.toFixed(1));
+      dotEl.setAttribute("x", (endX - 3.5).toFixed(1));
+      dotEl.setAttribute("y", (endY - 3.5).toFixed(1));
     }
   }
 }
@@ -245,7 +213,6 @@ function initCommandBook(): void {
 }
 
 function bootstrap(): void {
-  populateAstrolabeTicks();
   initScrollReveals();
   initCopyFeedback();
   initCommandBook();
@@ -254,15 +221,36 @@ function bootstrap(): void {
   const canvas = document.getElementById("sanctuary-canvas");
   const stageWrap = document.getElementById("sanctuary-stage-wrap");
   const fallback = document.getElementById("webgl-fallback");
+  const resetBtn = document.getElementById("reset-camera-btn");
+  const dragHintText = document.getElementById("drag-hint-text");
 
   let scene: SanctuaryScene | null = null;
   let activeResidentFocus: ResidentId | null = null;
   let activeArchiveResident: ResidentId = "eira";
+  let cameraDirty = false;
+
+  const syncCameraButton = (): void => {
+    const showReset = activeResidentFocus !== null || cameraDirty;
+    resetBtn?.classList.toggle("is-dirty", showReset);
+    if (dragHintText) {
+      if (activeResidentFocus !== null) {
+        dragHintText.textContent = "Voltar à Clareira";
+      } else if (cameraDirty) {
+        dragHintText.textContent = "Centralizar 3D";
+      } else {
+        dragHintText.textContent = "Arraste para girar 3D";
+      }
+    }
+  };
 
   if (canvas instanceof HTMLCanvasElement && stageWrap) {
     try {
       scene = new SanctuaryScene(canvas, {
         onAnchorsUpdate: (anchors) => updateTetherPaths(stageWrap, anchors),
+        onCameraDirtyChange: (dirty) => {
+          cameraDirty = dirty;
+          syncCameraButton();
+        },
         onError: () => {
           if (fallback) {
             fallback.hidden = false;
@@ -397,7 +385,6 @@ function bootstrap(): void {
   const spotlightTip = document.getElementById("spotlight-tip");
   const spotlightCommands = document.getElementById("spotlight-commands");
   const spotlightClose = document.getElementById("spotlight-close");
-  const dragHintText = document.getElementById("drag-hint-text");
 
   const setResidentFocus = (id: ResidentId | null, toggleOff = true): void => {
     const nextId = toggleOff && activeResidentFocus === id ? null : id;
@@ -426,9 +413,7 @@ function bootstrap(): void {
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    if (dragHintText) {
-      dragHintText.textContent = nextId ? "voltar à Clareira inteira" : "arraste para girar 3D";
-    }
+    syncCameraButton();
 
     if (!spotlight) {
       return;
@@ -498,12 +483,18 @@ function bootstrap(): void {
   });
 
   spotlightClose?.addEventListener("click", () => setResidentFocus(null));
-  document.getElementById("reset-camera-btn")?.addEventListener("click", () => {
+  resetBtn?.addEventListener("click", () => {
     if (activeResidentFocus !== null) {
       setResidentFocus(null);
     } else {
       scene?.resetView();
     }
+  });
+  document.getElementById("zoom-in-btn")?.addEventListener("click", () => {
+    scene?.zoomBy(0.84);
+  });
+  document.getElementById("zoom-out-btn")?.addEventListener("click", () => {
+    scene?.zoomBy(1.18);
   });
 
   window.addEventListener("keydown", (event) => {

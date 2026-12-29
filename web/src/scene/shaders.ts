@@ -8,47 +8,36 @@ export interface AtmosphereHandle {
 
 const BEACON_VERTEX = `
   varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vViewPos;
   varying float vWorldY;
   void main() {
     vUv = uv;
-    vNormal = normalize(normalMatrix * normal);
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
     vWorldY = worldPos.y;
-    vec4 mvPos = viewMatrix * worldPos;
-    vViewPos = -mvPos.xyz;
-    gl_Position = projectionMatrix * mvPos;
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
 `;
 
 const BEACON_FRAGMENT = `
   uniform float uTime;
+  uniform float uOpacity;
   varying vec2 vUv;
-  varying vec3 vNormal;
-  varying vec3 vViewPos;
   varying float vWorldY;
 
   void main() {
-    vec3 viewDir = normalize(vViewPos);
-    float edge = pow(abs(dot(normalize(vNormal), viewDir)), 1.5);
+    vec3 emeraldCyan = vec3(0.32, 0.94, 0.86);
+    vec3 diamondCyan = vec3(0.32, 0.88, 1.0);
+    vec3 amethystTop = vec3(0.66, 0.44, 1.0);
 
-    vec3 cyan = vec3(0.26, 0.92, 1.0);
-    vec3 amethyst = vec3(0.68, 0.36, 1.0);
-    vec3 softCore = vec3(0.90, 0.94, 1.0);
+    float gradA = smoothstep(26.0, 58.0, vWorldY);
+    float gradB = smoothstep(58.0, 96.0, vWorldY);
+    vec3 baseCol = mix(emeraldCyan, diamondCyan, gradA);
+    baseCol = mix(baseCol, amethystTop, gradB * 0.72);
 
-    float heightGrad = smoothstep(46.0, 78.0, vWorldY);
-    vec3 baseColor = mix(cyan, amethyst, heightGrad);
+    float scrollY = fract(vWorldY * 0.08 - uTime * 0.85);
+    float pixelBand = step(0.18, fract(scrollY * 4.0)) * 0.14 + 0.86;
+    float edgeFade = 1.0 - abs(vUv.x * 2.0 - 1.0) * 0.15;
 
-    float streamA = sin(vWorldY * 0.24 - uTime * 3.0) * 0.5 + 0.5;
-    float streamB = sin(vWorldY * 0.55 - uTime * 5.2 + vUv.x * 6.2831) * 0.5 + 0.5;
-    float pulse = 0.88 + 0.12 * (streamA * 0.65 + streamB * 0.35);
-
-    float coreMask = smoothstep(0.68, 0.98, edge);
-    vec3 col = mix(baseColor, softCore, coreMask * 0.42) * pulse;
-    float alpha = edge * 0.92;
-
-    gl_FragColor = vec4(col, alpha);
+    gl_FragColor = vec4(baseCol * pixelBand * edgeFade, uOpacity);
   }
 `;
 
@@ -63,14 +52,14 @@ const SPORE_VERTEX = `
   void main() {
     vColor = color;
     vec3 p = position;
-    p.y += mod(uTime * 1.35 + aPhase * 18.0, 96.0) - 48.0;
-    p.x += sin(uTime * 0.55 + aPhase * 6.28) * 1.6 + uCursor.x * 4.2;
-    p.z += cos(uTime * 0.48 + aPhase * 6.28) * 1.6 - uCursor.y * 2.8;
+    p.y += mod(uTime * 1.15 + aPhase * 18.0, 94.0) - 47.0;
+    p.x += sin(uTime * 0.45 + aPhase * 6.28) * 1.4 + uCursor.x * 3.0;
+    p.z += cos(uTime * 0.42 + aPhase * 6.28) * 1.4 - uCursor.y * 2.0;
 
     vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = aSize * (290.0 / max(18.0, -mvPos.z));
-    vAlpha = 0.35 + 0.55 * (0.5 + 0.5 * sin(uTime * 1.9 + aPhase * 12.0));
+    gl_PointSize = clamp(aSize * (230.0 / max(28.0, -mvPos.z)), 2.0, 8.5);
+    vAlpha = 0.32 + 0.56 * (0.5 + 0.5 * sin(uTime * 1.8 + aPhase * 12.0));
   }
 `;
 
@@ -79,79 +68,125 @@ const SPORE_FRAGMENT = `
   varying float vAlpha;
 
   void main() {
-    vec2 uv = gl_PointCoord - vec2(0.5);
-    float d = length(uv);
-    if (d > 0.5) discard;
-    float glow = pow(1.0 - d * 2.0, 2.0);
-    gl_FragColor = vec4(vColor, glow * vAlpha);
+    vec2 uv = abs(gl_PointCoord - vec2(0.5));
+    float box = max(uv.x, uv.y);
+    if (box > 0.46) discard;
+    float core = box < 0.28 ? 1.0 : 0.62;
+    gl_FragColor = vec4(vColor, core * vAlpha);
   }
 `;
 
 export function createAtmosphere(): AtmosphereHandle {
   const group = new THREE.Group();
-  group.name = "CelestialAtmosphere";
+  group.name = "MinecraftAtmosphere";
   const disposables: Array<{ dispose: () => void }> = [];
 
-  const beamUniforms = {
+  const innerUniforms = {
     uTime: { value: 0 },
+    uOpacity: { value: 0.92 },
+  };
+  const outerUniforms = {
+    uTime: { value: 0 },
+    uOpacity: { value: 0.28 },
   };
 
-  const beamGeo = new THREE.CylinderGeometry(2.5, 2.7, 220, 32, 1, true);
-  const beamMat = new THREE.ShaderMaterial({
+  const innerBeamGeo = new THREE.CylinderGeometry(1.75, 1.75, 224, 4, 1, true);
+  const innerBeamMat = new THREE.ShaderMaterial({
     vertexShader: BEACON_VERTEX,
     fragmentShader: BEACON_FRAGMENT,
-    uniforms: beamUniforms,
+    uniforms: innerUniforms,
     transparent: true,
     depthWrite: false,
     blending: THREE.NormalBlending,
     side: THREE.DoubleSide,
   });
-  disposables.push(beamGeo, beamMat);
+  const innerBeam = new THREE.Mesh(innerBeamGeo, innerBeamMat);
+  innerBeam.position.set(0.5, 124, 0.5);
+  group.add(innerBeam);
 
-  const mainBeam = new THREE.Mesh(beamGeo, beamMat);
-  mainBeam.position.set(0.5, 124, 0.5);
-  group.add(mainBeam);
+  const outerBeamGeo = new THREE.CylinderGeometry(3.0, 3.0, 224, 4, 1, true);
+  const outerBeamMat = new THREE.ShaderMaterial({
+    vertexShader: BEACON_VERTEX,
+    fragmentShader: BEACON_FRAGMENT,
+    uniforms: outerUniforms,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const outerBeam = new THREE.Mesh(outerBeamGeo, outerBeamMat);
+  outerBeam.position.set(0.5, 124, 0.5);
+  group.add(outerBeam);
+  disposables.push(innerBeamGeo, innerBeamMat, outerBeamGeo, outerBeamMat);
 
-  const heartGeo = new THREE.OctahedronGeometry(3.8, 0);
+  const heartGeo = new THREE.OctahedronGeometry(3.4, 0);
   const heartMat = new THREE.MeshStandardMaterial({
-    color: 0xc682ff,
-    emissive: 0x9042ff,
-    emissiveIntensity: 1.95,
-    roughness: 0.1,
-    metalness: 0.2,
+    color: 0xc07dff,
+    emissive: 0x8a3dff,
+    emissiveIntensity: 1.75,
+    roughness: 0.14,
+    metalness: 0.15,
     flatShading: true,
   });
   const crystalHeart = new THREE.Mesh(heartGeo, heartMat);
   crystalHeart.position.set(0.5, 17.8, 3.8);
-  crystalHeart.scale.set(0.95, 1.6, 0.95);
+  crystalHeart.scale.set(0.92, 1.52, 0.92);
   group.add(crystalHeart);
 
-  const heartGlowGeo = new THREE.OctahedronGeometry(5.0, 0);
+  const heartGlowGeo = new THREE.OctahedronGeometry(4.6, 0);
   const heartGlowMat = new THREE.MeshBasicMaterial({
-    color: 0xa65eff,
+    color: 0x9b5eff,
     transparent: true,
-    opacity: 0.28,
+    opacity: 0.24,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const heartGlow = new THREE.Mesh(heartGlowGeo, heartGlowMat);
   heartGlow.position.copy(crystalHeart.position);
-  heartGlow.scale.set(1.0, 1.65, 1.0);
+  heartGlow.scale.set(0.96, 1.56, 0.96);
   group.add(heartGlow);
   disposables.push(heartGeo, heartMat, heartGlowGeo, heartGlowMat);
 
-  const sporeCount = 780;
+  const cloudGroup = new THREE.Group();
+  const cloudMat = new THREE.MeshBasicMaterial({
+    color: 0xc5dfd1,
+    transparent: true,
+    opacity: 0.085,
+    depthWrite: false,
+  });
+  disposables.push(cloudMat);
+
+  const cloudSpecs: ReadonlyArray<readonly [number, number, number, number, number]> = [
+    [-92, 66, -78, 38, 16],
+    [76, 70, -88, 44, 18],
+    [-124, 58, -32, 30, 14],
+    [118, 62, -26, 36, 14],
+    [-28, 76, -118, 48, 18],
+    [34, 72, -104, 34, 14],
+  ];
+  const cloudMeshes: THREE.Mesh[] = [];
+  for (const [cx, cy, cz, w, d] of cloudSpecs) {
+    const geo = new THREE.BoxGeometry(w, 3.2, d);
+    disposables.push(geo);
+    const mesh = new THREE.Mesh(geo, cloudMat);
+    mesh.position.set(cx, cy, cz);
+    cloudGroup.add(mesh);
+    cloudMeshes.push(mesh);
+  }
+  group.add(cloudGroup);
+
+  const sporeCount = 520;
   const positions = new Float32Array(sporeCount * 3);
   const colors = new Float32Array(sporeCount * 3);
   const sizes = new Float32Array(sporeCount);
   const phases = new Float32Array(sporeCount);
 
   const palette = [
-    new THREE.Color(0x5be7ff),
-    new THREE.Color(0xa370ff),
-    new THREE.Color(0xe0be7c),
-    new THREE.Color(0xf4b259),
-    new THREE.Color(0xd8e4ff),
+    new THREE.Color(0x4ade80),
+    new THREE.Color(0x52e5ff),
+    new THREE.Color(0xffca64),
+    new THREE.Color(0xb87dff),
+    new THREE.Color(0xdcfce7),
   ];
 
   let seed = 42191;
@@ -161,7 +196,7 @@ export function createAtmosphere(): AtmosphereHandle {
   };
 
   for (let i = 0; i < sporeCount; i += 1) {
-    const radius = 14 + rand() * 145;
+    const radius = 16 + rand() * 140;
     const angle = rand() * Math.PI * 2;
     positions[i * 3] = Math.cos(angle) * radius;
     positions[i * 3 + 1] = (rand() - 0.35) * 90;
@@ -172,7 +207,7 @@ export function createAtmosphere(): AtmosphereHandle {
     colors[i * 3 + 1] = col.g;
     colors[i * 3 + 2] = col.b;
 
-    sizes[i] = 1.4 + rand() * 3.1;
+    sizes[i] = 1.6 + rand() * 2.8;
     phases[i] = rand();
   }
 
@@ -203,16 +238,26 @@ export function createAtmosphere(): AtmosphereHandle {
   return {
     group,
     update(elapsed: number, cursorX: number, cursorY: number): void {
-      beamUniforms.uTime.value = elapsed;
+      innerUniforms.uTime.value = elapsed;
+      outerUniforms.uTime.value = elapsed;
+      innerBeam.rotation.y = elapsed * 0.65;
+      outerBeam.rotation.y = -elapsed * 0.42;
+
       sporeUniforms.uTime.value = elapsed;
       sporeUniforms.uCursor.value.set(cursorX, cursorY);
+
+      for (let i = 0; i < cloudMeshes.length; i += 1) {
+        const mesh = cloudMeshes[i]!;
+        const base = cloudSpecs[i]!;
+        mesh.position.x = base[0] + Math.sin(elapsed * 0.06 + i * 1.4) * 14;
+      }
 
       crystalHeart.rotation.y = elapsed * 0.72;
       heartGlow.rotation.y = -elapsed * 0.45;
       const yOff = 17.8 + Math.sin(elapsed * 2.1) * 0.45;
       crystalHeart.position.y = yOff;
       heartGlow.position.y = yOff;
-      heartMat.emissiveIntensity = 1.75 + Math.sin(elapsed * 2.8) * 0.35;
+      heartMat.emissiveIntensity = 1.65 + Math.sin(elapsed * 2.8) * 0.3;
     },
     dispose(): void {
       for (const d of disposables) {

@@ -5,7 +5,7 @@ import { RESIDENTS, type EditionId, type ResidentId } from "../data/nemeton";
 import { createArmillaryRings, type ArmillaryHandle } from "./armillary";
 import { createResidents3D, type Residents3DHandle } from "./npcs3d";
 import { createAtmosphere, type AtmosphereHandle } from "./shaders";
-import { buildSanctuaryVoxels } from "./voxels";
+import { buildSanctuaryVoxels, type VoxelsHandle } from "./voxels";
 
 export interface AnchorScreenCoords {
   readonly java: { x: number; y: number };
@@ -15,12 +15,15 @@ export interface AnchorScreenCoords {
 
 export interface SanctuarySceneCallbacks {
   onAnchorsUpdate?: (anchors: AnchorScreenCoords) => void;
+  onCameraDirtyChange?: (dirty: boolean) => void;
   onReady?: () => void;
   onError?: (message: string) => void;
 }
 
-const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 96, 250);
-const DEFAULT_TARGET = new THREE.Vector3(0, 31, 0);
+const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 94, 248);
+const DEFAULT_TARGET = new THREE.Vector3(0, 30, 0);
+const MIN_MANUAL_DISTANCE = 135;
+const MAX_MANUAL_DISTANCE = 305;
 
 export class SanctuaryScene {
   private readonly canvas: HTMLCanvasElement;
@@ -32,6 +35,7 @@ export class SanctuaryScene {
   private readonly armillary: ArmillaryHandle;
   private readonly residents3d: Residents3DHandle;
   private readonly atmosphere: AtmosphereHandle;
+  private readonly voxels: VoxelsHandle;
   private readonly envTarget: THREE.WebGLRenderTarget;
   private readonly clock = new THREE.Clock();
 
@@ -39,6 +43,7 @@ export class SanctuaryScene {
   private readonly desiredTarget = DEFAULT_TARGET.clone();
   private isTransitioning = false;
   private focusedResident: ResidentId | null = null;
+  private userMovedCamera = false;
   private userDragging = false;
   private reducedMotion = false;
   private cursorX = 0;
@@ -47,6 +52,10 @@ export class SanctuaryScene {
   private disposed = false;
 
   private readonly tempVec = new THREE.Vector3();
+  private readonly anchorScratchA = new THREE.Vector3();
+  private readonly anchorScratchB = new THREE.Vector3();
+  private readonly anchorScratchC = new THREE.Vector3();
+  private readonly offsetScratch = new THREE.Vector3();
 
   constructor(canvas: HTMLCanvasElement, callbacks: SanctuarySceneCallbacks = {}) {
     this.canvas = canvas;
@@ -62,7 +71,7 @@ export class SanctuaryScene {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     this.scene = new THREE.Scene();
@@ -80,18 +89,18 @@ export class SanctuaryScene {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
+    this.controls.enableZoom = false;
     this.controls.minDistance = 16;
     this.controls.maxDistance = 320;
     this.controls.minPolarAngle = 0.25;
     this.controls.maxPolarAngle = Math.PI * 0.46;
     this.controls.target.copy(DEFAULT_TARGET);
-    this.controls.autoRotate = !this.reducedMotion;
-    this.controls.autoRotateSpeed = 0.2;
+    this.controls.autoRotate = false;
 
     this.controls.addEventListener("start", () => {
       this.userDragging = true;
       this.isTransitioning = false;
-      this.controls.autoRotate = false;
+      this.setCameraDirty(true);
     });
     this.controls.addEventListener("end", () => {
       this.userDragging = false;
@@ -108,8 +117,8 @@ export class SanctuaryScene {
     this.atmosphere = createAtmosphere();
     this.scene.add(this.atmosphere.group);
 
-    const voxelGroup = buildSanctuaryVoxels();
-    this.scene.add(voxelGroup);
+    this.voxels = buildSanctuaryVoxels();
+    this.scene.add(this.voxels.group);
 
     this.resize();
     window.addEventListener("resize", this.handleResize);
@@ -120,27 +129,34 @@ export class SanctuaryScene {
     this.animate();
   }
 
+  private setCameraDirty(dirty: boolean): void {
+    if (this.userMovedCamera !== dirty) {
+      this.userMovedCamera = dirty;
+      this.callbacks.onCameraDirtyChange?.(dirty);
+    }
+  }
+
   private setupLights(): void {
-    const hemi = new THREE.HemisphereLight(0xc2d8ff, 0x1b2747, 1.35);
+    const hemi = new THREE.HemisphereLight(0xcbe8db, 0x16211c, 1.38);
     this.scene.add(hemi);
 
-    const moonKey = new THREE.DirectionalLight(0xf6f8ff, 1.9);
+    const moonKey = new THREE.DirectionalLight(0xf6fff9, 1.82);
     moonKey.position.set(64, 118, 86);
     this.scene.add(moonKey);
 
-    const brassFill = new THREE.DirectionalLight(0xffe1a8, 1.35);
-    brassFill.position.set(-76, 62, 92);
-    this.scene.add(brassFill);
+    const torchFill = new THREE.DirectionalLight(0xffdca3, 1.25);
+    torchFill.position.set(-76, 62, 92);
+    this.scene.add(torchFill);
 
-    const rimLight = new THREE.DirectionalLight(0x90bfff, 0.9);
+    const rimLight = new THREE.DirectionalLight(0x88e6d2, 0.78);
     rimLight.position.set(-60, 52, -75);
     this.scene.add(rimLight);
 
-    const heartLight = new THREE.PointLight(0xa864ff, 480, 76, 1.55);
+    const heartLight = new THREE.PointLight(0xa864ff, 440, 74, 1.55);
     heartLight.position.set(0.5, 17.8, 5.2);
     this.scene.add(heartLight);
 
-    const cyanPool = new THREE.PointLight(0x5be7ff, 120, 36, 1.7);
+    const cyanPool = new THREE.PointLight(0x52e5ff, 125, 36, 1.7);
     cyanPool.position.set(0.5, 4.5, 5.5);
     this.scene.add(cyanPool);
 
@@ -153,10 +169,28 @@ export class SanctuaryScene {
       [-16, 7.5, -16],
     ];
     for (const [lx, ly, lz] of cottageLights) {
-      const warm = new THREE.PointLight(0xffb44c, 225, 40, 1.55);
+      const warm = new THREE.PointLight(0xffb44c, 220, 40, 1.55);
       warm.position.set(lx, ly, lz);
       this.scene.add(warm);
     }
+  }
+
+  public zoomBy(scaleFactor: number): void {
+    if (this.focusedResident !== null) {
+      return;
+    }
+    this.offsetScratch.copy(this.camera.position).sub(this.controls.target);
+    const currentDist = this.offsetScratch.length();
+    const nextDist = THREE.MathUtils.clamp(
+      currentDist * scaleFactor,
+      MIN_MANUAL_DISTANCE,
+      MAX_MANUAL_DISTANCE,
+    );
+    this.offsetScratch.setLength(nextDist);
+    this.desiredCamPos.copy(this.controls.target).add(this.offsetScratch);
+    this.desiredTarget.copy(this.controls.target);
+    this.isTransitioning = true;
+    this.setCameraDirty(true);
   }
 
   public focusResident(id: ResidentId | null): void {
@@ -168,7 +202,7 @@ export class SanctuaryScene {
       this.desiredCamPos.copy(DEFAULT_CAMERA_POS);
       this.desiredTarget.copy(DEFAULT_TARGET);
       this.isTransitioning = true;
-      this.controls.autoRotate = !this.reducedMotion;
+      this.setCameraDirty(false);
       return;
     }
 
@@ -178,8 +212,8 @@ export class SanctuaryScene {
     }
     this.desiredCamPos.set(spec.focusCamera[0], spec.focusCamera[1], spec.focusCamera[2]);
     this.desiredTarget.set(spec.focusTarget[0], spec.focusTarget[1], spec.focusTarget[2]);
-    this.controls.autoRotate = false;
     this.isTransitioning = true;
+    this.setCameraDirty(true);
   }
 
   public highlightEdition(id: EditionId | null): void {
@@ -229,7 +263,7 @@ export class SanctuaryScene {
     const elapsed = this.clock.elapsedTime;
 
     if (this.isTransitioning && !this.userDragging) {
-      const lerpAlpha = 1 - Math.exp(-dt * 4.2);
+      const lerpAlpha = 1 - Math.exp(-dt * 4.8);
       this.camera.position.lerp(this.desiredCamPos, lerpAlpha);
       this.controls.target.lerp(this.desiredTarget, lerpAlpha);
       if (
@@ -238,6 +272,12 @@ export class SanctuaryScene {
       ) {
         this.isTransitioning = false;
       }
+    } else if (!this.userMovedCamera && !this.userDragging && !this.reducedMotion && this.focusedResident === null) {
+      const swayAngle = Math.sin(elapsed * 0.26) * 0.12;
+      const radius = DEFAULT_CAMERA_POS.z;
+      this.camera.position.x = Math.sin(swayAngle) * radius;
+      this.camera.position.z = Math.cos(swayAngle) * radius;
+      this.camera.position.y = DEFAULT_CAMERA_POS.y;
     }
 
     this.controls.update();
@@ -248,9 +288,9 @@ export class SanctuaryScene {
     this.renderer.render(this.scene, this.camera);
 
     if (this.callbacks.onAnchorsUpdate && this.focusedResident === null) {
-      const javaW = this.armillary.getAnchorWorld("java", new THREE.Vector3());
-      const bedrockW = this.armillary.getAnchorWorld("bedrock", new THREE.Vector3());
-      const horizonW = this.armillary.getAnchorWorld("horizon", new THREE.Vector3());
+      const javaW = this.armillary.getAnchorWorld("java", this.camera, this.anchorScratchA);
+      const bedrockW = this.armillary.getAnchorWorld("bedrock", this.camera, this.anchorScratchB);
+      const horizonW = this.armillary.getAnchorWorld("horizon", this.camera, this.anchorScratchC);
       this.callbacks.onAnchorsUpdate({
         java: this.projectToViewport(javaW),
         bedrock: this.projectToViewport(bedrockW),
@@ -268,6 +308,7 @@ export class SanctuaryScene {
     this.armillary.dispose();
     this.residents3d.dispose();
     this.atmosphere.dispose();
+    this.voxels.dispose();
     this.envTarget.dispose();
     this.renderer.dispose();
   }
