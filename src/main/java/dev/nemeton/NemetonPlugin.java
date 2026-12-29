@@ -20,6 +20,7 @@ public final class NemetonPlugin extends JavaPlugin {
     private BackpackService backpackService;
     private SupplyDropService supplyDropService;
     private ClaimWandService claimWandService;
+    private TutorialService tutorialService;
     private DiscordBridge discordBridge;
 
     @Override public void onEnable() {
@@ -53,11 +54,16 @@ public final class NemetonPlugin extends JavaPlugin {
             ClaimWandService claimWand = new ClaimWandService(this, state, claims, clans, teleports, supporters);
             this.claimWandService = claimWand;
             commands.setClaimWandService(claimWand);
+            TutorialService tutorial = new TutorialService(this, settings, claims);
+            this.tutorialService = tutorial;
+            tutorial.registerAdvancements();
+            experience.setTutorialService(tutorial);
             ArmorStandPoseService armorStands = new ArmorStandPoseService(this, state, claims, supporters);
             clans.setTagColorProvider(supporters::clanTagColorCode);
             crown.setVisualRefreshHook(supporters::refreshVisual);
             lobby.setPhase2Services(market, supplyDrops, crown);
             lobby.setSupporterService(supporters);
+            lobby.setTutorialService(tutorial);
             ResourcePackService resourcePacks = new ResourcePackService(this);
             registerCommand("clan", commands); registerCommand("santuario", commands); registerCommand("raid", commands); registerCommand("cerco", commands); registerCommand("menu", commands); registerCommand("nemeton", commands); registerCommand("guia", commands); registerCommand("kit", commands);
             registerCommand("lapide", graves); registerCommand("troca", trades);
@@ -67,6 +73,7 @@ public final class NemetonPlugin extends JavaPlugin {
             registerCommand("apoiador", supporters); registerCommand("fly", supporters); registerCommand("hat", supporters);
             registerCommand("craft", supporters); registerCommand("loom", supporters); registerCommand("stonecutter", supporters);
             registerCommand("armorstand", armorStands);
+            registerCommand("tutorial", tutorial);
             PluginCommand adminCommand = getCommand("nemetonadmin"); if (adminCommand == null) throw new IllegalStateException("Comando ausente: nemetonadmin"); adminCommand.setExecutor(lobby);
             Bukkit.getPluginManager().registerEvents(new ProtectionListener(state, claims, raids, sieges, trophies, plus, discord, settings), this);
             Bukkit.getPluginManager().registerEvents(new PlayerListener(this, settings, raids, experience), this);
@@ -78,6 +85,7 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getPluginManager().registerEvents(supplyDrops, this);
             Bukkit.getPluginManager().registerEvents(supporters, this);
             Bukkit.getPluginManager().registerEvents(claimWand, this);
+            Bukkit.getPluginManager().registerEvents(tutorial, this);
             Bukkit.getPluginManager().registerEvents(armorStands, this);
             Bukkit.getPluginManager().registerEvents(lobby, this);
             Bukkit.getPluginManager().registerEvents(backpacks, this);
@@ -96,6 +104,7 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getScheduler().runTaskTimer(this, supplyDrops::tick, 20L, 20L);
             Bukkit.getScheduler().runTaskTimer(this, supporters::tickFlightGuard, 10L, 10L);
             Bukkit.getScheduler().runTaskTimer(this, claimWand::tickBorders, 10L, 10L);
+            Bukkit.getScheduler().runTaskTimer(this, tutorial::tick, 8L, 8L);
             Bukkit.getScheduler().runTaskTimer(this, supporters::tickParticles, settings.supporter().particleIntervalTicks(), settings.supporter().particleIntervalTicks());
             Bukkit.getScheduler().runTaskTimer(this, trophies::tickScoring, 1200L, 1200L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, crown::checkMonthlyRollover, 600L, 6000L);
@@ -121,5 +130,5 @@ public final class NemetonPlugin extends JavaPlugin {
         }
     }
     private void registerCommand(String name, TabExecutor executor) { PluginCommand command = getCommand(name); if (command == null) throw new IllegalStateException("Comando ausente: " + name); command.setExecutor(executor); command.setTabCompleter(executor); }
-    @Override public void onDisable() { if (claimWandService != null) claimWandService.shutdown(); if (supplyDropService != null) supplyDropService.shutdown(); if (discordBridge != null) discordBridge.stopDirectMessageForwarder(); if (backpackService != null) backpackService.shutdown(); if (tradeService != null) tradeService.shutdown(); if (raidService != null) raidService.shutdown(); if (database != null) database.close(); }
+    @Override public void onDisable() { if (tutorialService != null) tutorialService.shutdown(); if (claimWandService != null) claimWandService.shutdown(); if (supplyDropService != null) supplyDropService.shutdown(); if (discordBridge != null) discordBridge.stopDirectMessageForwarder(); if (backpackService != null) backpackService.shutdown(); if (tradeService != null) tradeService.shutdown(); if (raidService != null) raidService.shutdown(); if (database != null) database.close(); }
 }

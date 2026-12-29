@@ -22,6 +22,7 @@ public final class ExperienceService {
     private final Settings settings;
     private final NamespacedKey starterKitKey;
     private final NamespacedKey lascadoKitKey;
+    private TutorialService tutorial;
 
     public ExperienceService(JavaPlugin plugin, Settings settings) {
         this.plugin = plugin;
@@ -30,17 +31,28 @@ public final class ExperienceService {
         this.lascadoKitKey = new NamespacedKey(plugin, "lascado_kit_claimed");
     }
 
+    public void setTutorialService(TutorialService tutorial) {
+        this.tutorial = tutorial;
+    }
+
     public void welcome(Player player) {
         hubLocation().ifPresent(player::setCompassTarget);
         player.showTitle(Title.title(Component.text("Nemeton"), Component.text("A árvore antiga protege a clareira.")));
         player.sendMessage("§6Bem-vindo ao §eNemeton§6.");
-        player.sendMessage("§7Pegue §f/kit§7, leia §f/guia§7 e fale com os 5 moradores da clareira.");
-        player.sendMessage("§7Use §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mercado§7 (Mara), §f/coroa§7, §f/apoiador§7 e §f/mods itens§7.");
+        player.sendMessage("§7Use §a/tutorial §7para o tour visual guiado, §f/kit§7 e §f/guia§7.");
+        player.sendMessage("§7Atalhos: §f/santuario§7, §f/clan§7, §f/cerco§7, §f/mercado§7, §f/coroa§7, §f/apoiador§7 e §f/mods itens§7.");
     }
 
     public void firstJoin(Player player) {
         hubLocation().ifPresent(location -> player.teleportAsync(location).thenRun(() ->
-                Bukkit.getScheduler().runTask(plugin, () -> welcome(player))));
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    welcome(player);
+                    if (tutorial != null) {
+                        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                            if (player.isOnline()) tutorial.startOrResume(player, true);
+                        }, 60L);
+                    }
+                })));
         giveGuide(player, true);
         claimStarterKit(player, true);
     }

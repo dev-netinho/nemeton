@@ -62,12 +62,14 @@ public final class LobbyService implements Listener, CommandExecutor {
     private final NamespacedKey entityKey;
     private final NamespacedKey monumentKey;
     private final NamespacedKey muralKey;
+    private final NamespacedKey tutorialCalloutKey;
     private final Map<UUID, Boolean> safeState = new HashMap<>();
     private final Map<UUID, Long> npcClickCooldown = new HashMap<>();
     private MarketService market;
     private SupplyDropService supplyDrops;
     private CrownService crown;
     private SupporterService supporters;
+    private TutorialService tutorial;
     private boolean building;
 
     public LobbyService(JavaPlugin plugin, Settings settings) {
@@ -76,6 +78,7 @@ public final class LobbyService implements Listener, CommandExecutor {
         this.entityKey = new NamespacedKey(plugin, "lobby_entity");
         this.monumentKey = new NamespacedKey(plugin, "crown_monument");
         this.muralKey = new NamespacedKey(plugin, "supporter_mural");
+        this.tutorialCalloutKey = new NamespacedKey(plugin, "tutorial_callout");
         Bukkit.getScheduler().runTaskLater(plugin, this::spawnLobbyEntities, 200L);
         Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             World world = world();
@@ -91,6 +94,10 @@ public final class LobbyService implements Listener, CommandExecutor {
 
     public void setSupporterService(SupporterService supporters) {
         this.supporters = supporters;
+    }
+
+    public void setTutorialService(TutorialService tutorial) {
+        this.tutorial = tutorial;
     }
 
     @EventHandler
@@ -179,13 +186,14 @@ public final class LobbyService implements Listener, CommandExecutor {
 
     private boolean handleNpcRole(Player player, String role) {
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_YES, 0.8f, 1.1f);
+        if (tutorial != null) tutorial.onNpcInteracted(player, role);
         if (sendNpcForm(player, role)) return true;
         switch (role) {
             case "guide" -> npcCard(player, "§a§lEira, Guia do Nemeton",
                     "§7Aqui é a zona segura da Clareira.",
-                    "§f/guia §7abre o livro completo e §f/kit §7entrega o kit inicial.",
-                    "§f/coroa §7mostra o ranking mensal dos Clãs e o Boss da Semana.",
-                    "§f/apoiador §7mostra os cosméticos 0% Pay-to-Win e o §eMural de Apoiadores §7na praça Sul-Leste.",
+                    "§f/tutorial §7inicia o §atour visual guiado §7com caixinhas flutuantes e toasts!",
+                    "§f/guia §7abre o livro, §f/kit §7entrega o kit inicial e §f/coroa §7mostra o ranking.",
+                    "§f/apoiador §7mostra os cosméticos 0% Pay-to-Win e o §eMural §7na praça Sul-Leste.",
                     "§f/mapa §7abre o mapa ao vivo Java/Bedrock.");
             case "clans" -> npcCard(player, "§c§lBorin, Mestre dos Clãs",
                     "§7Clãs têm PvP aberto 24/7, Cerco TNT e disputa da Coroa da Clareira.",
@@ -221,8 +229,8 @@ public final class LobbyService implements Listener, CommandExecutor {
         switch (role) {
             case "guide" -> {
                 title = "Eira • Guia";
-                content = "Zona segura do Nemeton.\n\n/guia: livro completo\n/kit: ferramentas de começo\n/coroa: ranking mensal e Boss da Semana\n/apoiador: cosméticos 0% P2W e Mural na praça Sul-Leste\n/mapa: mapa ao vivo";
-                buttons = new String[]{"Receber /guia", "Pegar /kit", "Coroa da Clareira", "✨ Apoiador (0% P2W)", "Abrir /mapa", "Fechar"};
+                content = "Zona segura do Nemeton.\n\n/tutorial: tour visual guiado pela Clareira\n/guia: livro completo · /kit: kit inicial\n/coroa: ranking mensal · /apoiador: 0% P2W\n/mapa: mapa ao vivo";
+                buttons = new String[]{"✦ Iniciar /tutorial", "Receber /guia", "Pegar /kit", "Coroa da Clareira", "✨ Apoiador (0% P2W)", "Abrir /mapa", "Fechar"};
             }
             case "clans" -> {
                 title = "Borin • Clãs, Cerco e Coroa";
@@ -252,11 +260,12 @@ public final class LobbyService implements Listener, CommandExecutor {
     private void handleNpcButton(Player player, String role, int index) {
         switch (role) {
             case "guide" -> {
-                if (index == 0) player.performCommand("guia");
-                else if (index == 1) player.performCommand("kit");
-                else if (index == 2) player.performCommand("coroa");
-                else if (index == 3) player.performCommand("apoiador");
-                else if (index == 4) player.performCommand("mapa");
+                if (index == 0) player.performCommand("tutorial");
+                else if (index == 1) player.performCommand("guia");
+                else if (index == 2) player.performCommand("kit");
+                else if (index == 3) player.performCommand("coroa");
+                else if (index == 4) player.performCommand("apoiador");
+                else if (index == 5) player.performCommand("mapa");
             }
             case "clans" -> {
                 if (index == 0) player.performCommand("clan ajuda");
@@ -933,6 +942,7 @@ public final class LobbyService implements Listener, CommandExecutor {
             if (entity.getPersistentDataContainer().has(entityKey, PersistentDataType.STRING)) return;
             if (entity.getPersistentDataContainer().has(monumentKey, PersistentDataType.STRING)) return;
             if (entity.getPersistentDataContainer().has(muralKey, PersistentDataType.STRING)) return;
+            if (entity.getPersistentDataContainer().has(tutorialCalloutKey, PersistentDataType.STRING)) return;
             if (entity.hasMetadata("NPC")) return;
             if (!isInside(entity.getLocation())) return;
             if (entity instanceof LivingEntity || entity instanceof Projectile || entity instanceof TNTPrimed

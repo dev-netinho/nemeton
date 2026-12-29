@@ -30,6 +30,10 @@ commands:
   guia:
     description: Recebe novamente o guia do Nemeton.
     usage: /guia
+  tutorial:
+    description: Tour visual guiado pela Clareira com caixinhas flutuantes e toasts.
+    usage: /tutorial [proximo|pular|reiniciar]
+    aliases: [tour, aprender]
   kit:
     description: Recebe uma vez o kit inicial ou o kit lascado de cobre a cada 10 minutos.
     usage: /kit [lascado]

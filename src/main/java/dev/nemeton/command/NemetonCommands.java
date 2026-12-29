@@ -190,25 +190,26 @@ public final class NemetonCommands implements TabExecutor {
                 "Tudo que você precisa sem decorar comando.\n\nSantuário = paz impenetrável (4 chunks).\nClã = PvP 24/7, Cerco TNT, Troféus e Coroa da Clareira.",
                 index -> {
                     switch (index) {
-                        case 0 -> player.performCommand("guia");
-                        case 1 -> player.performCommand("mercado");
-                        case 2 -> player.performCommand("coroa");
-                        case 3 -> player.performCommand("clan");
-                        case 4 -> player.performCommand("cerco ajuda");
-                        case 5 -> player.performCommand("santuario");
-                        case 6 -> player.performCommand("mods itens");
-                        case 7 -> player.performCommand("troca");
-                        case 8 -> player.performCommand("apoiador");
-                        case 9 -> player.performCommand("mapa");
-                        case 10 -> player.performCommand("mochila");
-                        case 11 -> player.performCommand("lapide");
-                        case 12 -> player.performCommand("nemeton");
+                        case 0 -> player.performCommand("tutorial");
+                        case 1 -> player.performCommand("guia");
+                        case 2 -> player.performCommand("mercado");
+                        case 3 -> player.performCommand("coroa");
+                        case 4 -> player.performCommand("clan");
+                        case 5 -> player.performCommand("cerco ajuda");
+                        case 6 -> player.performCommand("santuario");
+                        case 7 -> player.performCommand("mods itens");
+                        case 8 -> player.performCommand("troca");
+                        case 9 -> player.performCommand("apoiador");
+                        case 10 -> player.performCommand("mapa");
+                        case 11 -> player.performCommand("mochila");
+                        case 12 -> player.performCommand("lapide");
+                        case 13 -> player.performCommand("nemeton");
                         default -> { }
                     }
                 },
-                "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "✨ Apoiador (0% P2W)", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
+                "✦ Tour Visual (/tutorial)", "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "✨ Apoiador (0% P2W)", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
             player.sendMessage("§6Painel do Nemeton");
-            player.sendMessage("§7Use: §f/guia§7, §f/mercado§7 (Mara), §f/coroa§7 (ranking), §f/apoiador§7 (0% P2W), §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mods itens§7 (GUI 3×3), §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
+            player.sendMessage("§7Use: §a/tutorial§7 (tour visual), §f/guia§7, §f/mercado§7, §f/coroa§7, §f/apoiador§7, §f/santuario§7, §f/clan§7, §f/cerco§7, §f/mods itens§7, §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
             return true;
         }
         return true;
@@ -425,7 +426,7 @@ public final class NemetonCommands implements TabExecutor {
             case "santuario" -> List.of("ajuda", "marcar", "expandir", "confirmar", "cancelar", "borda", "info", "remover", "confiar", "desconfiar");
             case "raid" -> List.of("ajuda", "declarar", "agendar", "status", "premio");
             case "cerco" -> List.of("status", "ajuda");
-            case "menu", "painel" -> List.of("clan", "santuario", "mercado", "coroa", "apoiador", "troca", "mapa", "mochila", "mods");
+            case "menu", "painel" -> List.of("tutorial", "clan", "santuario", "mercado", "coroa", "apoiador", "troca", "mapa", "mochila", "mods");
             case "kit" -> List.of("lascado");
             default -> List.of(); };
     }
