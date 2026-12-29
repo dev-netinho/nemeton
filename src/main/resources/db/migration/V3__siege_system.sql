@@ -1,4 +1,4 @@
-CREATE TABLE clan_sieges (
+CREATE TABLE IF NOT EXISTS clan_sieges (
   id CHAR(36) PRIMARY KEY,
   defender_clan_id CHAR(36) NOT NULL,
   attacker_uuid CHAR(36) NOT NULL,
@@ -18,10 +18,10 @@ CREATE TABLE clan_sieges (
   CONSTRAINT fk_siege_defender FOREIGN KEY (defender_clan_id) REFERENCES clans(id) ON DELETE CASCADE
 );
 
-CREATE TABLE clan_siege_shields (
+CREATE TABLE IF NOT EXISTS clan_siege_shields (
   clan_id CHAR(36) PRIMARY KEY,
   shield_until TIMESTAMP(3) NOT NULL,
   CONSTRAINT fk_shield_clan FOREIGN KEY (clan_id) REFERENCES clans(id) ON DELETE CASCADE
 );
 
-CREATE INDEX idx_sieges_defender_state ON clan_sieges(defender_clan_id, state);
+CREATE INDEX IF NOT EXISTS idx_sieges_defender_state ON clan_sieges(defender_clan_id, state);
