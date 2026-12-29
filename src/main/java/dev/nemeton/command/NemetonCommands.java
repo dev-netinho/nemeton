@@ -162,24 +162,25 @@ public final class NemetonCommands implements TabExecutor {
 
     private boolean menu(Player player) {
         if (!BedrockForms.sendSimple(plugin, player, "Painel do Nemeton",
-                "Tudo que você precisa sem decorar comando.\n\nA experiência Bedrock usa telas nativas; Java continua com inventários/chat quando fizer sentido.",
+                "Tudo que você precisa sem decorar comando.\n\nSantuário = paz impenetrável (4 chunks).\nClã = PvP 24/7 e Cerco com TNT.",
                 index -> {
                     switch (index) {
                         case 0 -> player.performCommand("guia");
                         case 1 -> player.performCommand("clan");
-                        case 2 -> player.performCommand("santuario");
-                        case 3 -> player.performCommand("troca");
-                        case 4 -> player.performCommand("mapa");
-                        case 5 -> player.performCommand("mochila");
-                        case 6 -> player.performCommand("lapide");
-                        case 7 -> player.performCommand("mods");
-                        case 8 -> player.performCommand("nemeton");
+                        case 2 -> player.performCommand("cerco ajuda");
+                        case 3 -> player.performCommand("santuario");
+                        case 4 -> player.performCommand("troca");
+                        case 5 -> player.performCommand("mapa");
+                        case 6 -> player.performCommand("mochila");
+                        case 7 -> player.performCommand("lapide");
+                        case 8 -> player.performCommand("mods");
+                        case 9 -> player.performCommand("nemeton");
                         default -> { }
                     }
                 },
-                "Primeiros passos", "Clãs", "Santuário", "Troca", "Mapa", "Mochila", "Lápide", "Nemeton+", "Voltar ao Nemeton", "Fechar")) {
+                "Primeiros passos", "Clãs", "Cerco 24/7", "Santuário", "Troca", "Mapa", "Mochila", "Lápide", "Nemeton+", "Voltar ao Nemeton", "Fechar")) {
             player.sendMessage("§6Painel do Nemeton");
-            player.sendMessage("§7Use: §f/guia§7, §f/clan§7, §f/santuario§7, §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7, §f/mods§7.");
+            player.sendMessage("§7Use: §f/guia§7, §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mods itens§7, §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
             return true;
         }
         return true;
@@ -187,21 +188,23 @@ public final class NemetonCommands implements TabExecutor {
 
     private boolean bedrockGuide(Player player) {
         return BedrockForms.sendSimple(plugin, player, "Guia do Nemeton",
-                "A clareira é segura: sem PvP, sem grife e sem claim privado.\n\n"
-                        + "Depois dos portões começa o survival. Marque seu santuário, negocie com jogadores e forme clãs.",
+                "Clareira (Hub): zona 100% segura.\n\n"
+                        + "Santuário (/santuario): até 4 chunks impenetráveis — estranhos não entram, sem PvP e sem TNT.\n\n"
+                        + "Clãs (/clan + /cerco): PvP aberto 24/7 e Cerco com Carga de Cerco (DM Discord → 3m preparo → 30m explosões/saque → 12h escudo).\n\n"
+                        + "Nemeton+ (/mods): itens especiais forjados com Essência do Nemeton (mineração Survival).",
                 index -> {
                     switch (index) {
                         case 0 -> experience.giveGuide(player, false);
                         case 1 -> experience.claimStarterKit(player);
-                        case 2 -> player.performCommand("mapa");
-                        case 3 -> player.performCommand("santuario");
-                        case 4 -> player.performCommand("clan");
-                        case 5 -> player.performCommand("troca");
-                        case 6 -> player.performCommand("mods");
+                        case 2 -> player.performCommand("santuario");
+                        case 3 -> player.performCommand("clan");
+                        case 4 -> player.performCommand("cerco ajuda");
+                        case 5 -> player.performCommand("mods itens");
+                        case 6 -> player.performCommand("mapa");
                         default -> { }
                     }
                 },
-                "Receber livro", "Pegar /kit", "Abrir mapa", "Santuário", "Clãs", "Troca", "Nemeton+", "Fechar");
+                "Receber livro", "Pegar /kit", "Santuário (Paz)", "Clãs (Guerra)", "Cerco 24/7", "Nemeton+ (/mods)", "Abrir mapa", "Fechar");
     }
 
     private boolean openClanMenu(Player player) {
@@ -311,7 +314,7 @@ public final class NemetonCommands implements TabExecutor {
     private boolean openSanctuaryMenu(Player player) {
         int owned = state.sanctuariesOf(player.getUniqueId()).size();
         return BedrockForms.sendSimple(plugin, player, "Santuário",
-                "Seu santuário pessoal protege até 4 chunks conectados.\n\nChunks marcados: " + owned + "/4\nChunk atual: " + player.getChunk().getX() + ", " + player.getChunk().getZ(),
+                "Seu santuário pessoal protege até 4 chunks conectados com entrada bloqueada para não-confiados (sem PvP, sem TNT, sem roubo).\n\nChunks marcados: " + owned + "/4\nChunk atual: " + player.getChunk().getX() + ", " + player.getChunk().getZ(),
                 index -> {
                     switch (index) {
                         case 0 -> runSafely(player, () -> { claims.sanctuary(player.getUniqueId(), ChunkPos.of(player.getChunk())); player.sendMessage("§aChunk adicionado ao santuário."); });

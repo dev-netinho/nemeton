@@ -34,8 +34,8 @@ public final class ExperienceService {
         hubLocation().ifPresent(player::setCompassTarget);
         player.showTitle(Title.title(Component.text("Nemeton"), Component.text("A árvore antiga protege a clareira.")));
         player.sendMessage("§6Bem-vindo ao §eNemeton§6.");
-        player.sendMessage("§7Pegue §f/kit§7, leia §f/guia§7 e converse com os quatro moradores da clareira.");
-        player.sendMessage("§7Use §f/mapa§7 para se orientar, §f/troca <jogador>§7 para negociar e §f/lapide§7 após morrer.");
+        player.sendMessage("§7Pegue §f/kit§7, leia §f/guia§7 e fale com os 5 moradores da clareira.");
+        player.sendMessage("§7Use §f/santuario§7 (paz), §f/clan§7 e §f/cerco§7 (guerra), §f/mods itens§7 e §f/lapide§7.");
     }
 
     public void firstJoin(Player player) {
@@ -49,82 +49,84 @@ public final class ExperienceService {
         ItemStack guide = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta meta = (BookMeta) guide.getItemMeta();
         meta.title(Component.text("Guia do Nemeton"));
-        meta.author(Component.text("A comunidade"));
+        meta.author(Component.text("Nemeton"));
         meta.addPages(
                 Component.text("""
-                        A clareira
+                        A Clareira (Hub)
 
-                        A arvore antiga e o coracao do mundo.
+                        A árvore antiga protege a clareira em X 1340 · Z 1460.
 
-                        Aqui nao tem PvP, grife ou claim privado.
+                        Aqui não há PvP, grife ou claim privado.
 
-                        O beacon marca o retorno seguro.
+                        Converse com Eira, Mara, Borin, Tarin e Nara.
                         """),
                 Component.text("""
-                        Comeco
+                        Começo Rápido
 
-                        /kit
-                        Pega ferramentas simples uma unica vez.
-
-                        /kit lascado
-                        Kit de cobre de emergencia a cada 10 minutos.
-
-                        /guia
-                        Recebe este livro de novo.
+                        /kit — kit inicial único
+                        /kit lascado — cobre (10m)
+                        /guia — este livro
+                        /menu — painel geral
+                        /mapa — mapa ao vivo
+                        /nemeton — voltar ao Hub
+                        /lapide — última morte
+                        """),
+                Component.text("""
+                        Santuário (Paz)
 
                         /santuario marcar
-                        Protege seu primeiro chunk pessoal.
+                        /santuario expandir
+                        /santuario confiar <nick>
 
-                        /lapide
-                        Mostra sua ultima morte e aponta a bussola.
-
-                        /mapa
-                        Entrega o mapa nativo da clareira.
+                        Até 4 chunks conectados 100% impenetráveis: estranhos não entram, sem PvP e sem TNT.
                         """),
                 Component.text("""
-                        Cla
+                        Clãs (Guerra)
 
                         /clan criar <nome> <tag>
-                        /clan convidar <jogador>
+                        /clan convidar <nick>
                         /clan claim
-                        /clan chat <msg>
+                        /clan cofre definir
 
-                        Claims de cla precisam ficar conectados.
+                        Até 50 chunks conectados com PvP aberto 24/7 e alvo de Cerco.
                         """),
                 Component.text("""
-                        Trocas
+                        Cerco 24/7
+
+                        Use Carga de Cerco a até 64 blocos de um Clã rival.
+
+                        Alarme por DM no Discord -> 3m preparo -> 30m só explosões (Obsidiana = 5 TNTs).
+
+                        Saque real de baús + 50% do Cofre -> 12h escudo.
+                        """),
+                Component.text("""
+                        Nemeton+ (/mods)
+
+                        Itens autorais sem modpack!
+
+                        Minere minérios no Survival para achar Essência do Nemeton.
+
+                        Carga de Cerco: 4 TNT + 4 Essências + 1 Olho do Fim.
+                        Veja /mods itens.
+                        """),
+                Component.text("""
+                        Trocas e Mochila
 
                         /troca <jogador>
-                        Abre uma troca segura entre jogadores.
+                        Troca segura sem moeda virtual (/troca abrir ou cancelar).
 
-                        Voce pode fechar a tela, pegar item no bau e usar /troca abrir.
-
-                        /troca cancelar devolve tudo.
+                        Mochila: couro + linha + baú. Use /mochila (27 espaços).
                         """),
                 Component.text("""
-                        Viagem
+                        Discord e Regras
 
-                        /nemeton
-                        Volta para a clareira com preparo e cooldown.
+                        Sua conta vinculada recebe DMs urgentes de cerco, chat global e voz.
 
-                        A ideia e survival raiz: andar, negociar, explorar e se perder um pouco.
-                        """),
-                Component.text("""
-                        Mochila
+                        Comandos úteis:
+                        /cerco status | ajuda
+                        /mods | /mods itens
 
-                        Receita:
-                        couro + linha + bau
-
-                        Depois de fabricar, clique com ela ou use /mochila.
-
-                        Sao 27 espacos pessoais. Mochila nao entra dentro de mochila.
-                        """),
-                Component.text("""
-                        Alpha
-
-                        Raids e guerras estao fechadas por enquanto.
-
-                        O objetivo agora e testar survival, clãs, claims e comercio entre jogadores.
+                        0% pay-to-win. Bom jogo!
                         """));
         guide.setItemMeta(meta);
         addOrDrop(player, guide);

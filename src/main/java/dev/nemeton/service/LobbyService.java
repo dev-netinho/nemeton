@@ -169,11 +169,10 @@ public final class LobbyService implements Listener, CommandExecutor {
                     "§f/kit §7entrega ferramentas de começo.",
                     "§f/mapa §7abre orientação Java/Bedrock.");
             case "clans" -> npcCard(player, "§c§lBorin, Mestre dos Clãs",
-                    "§7Crie ou entre em uma equipe para jogar junto.",
-                    "§f/clan criar <nome> <tag>",
-                    "§f/clan convidar <jogador>",
-                    "§f/clan claim §7protege território conectado.",
-                    "§f/raid status §7mostra conflitos futuros.");
+                    "§7Clãs têm PvP aberto 24/7 e guerras reais com Cerco TNT.",
+                    "§f/clan criar <nome> <tag> §7e §f/clan claim §7(até 50 chunks).",
+                    "§f/cerco ajuda §7explica a Carga de Cerco (DM Discord + 3m preparo + 30m saque).",
+                    "§f/cerco status §7mostra cercos ativos e escudos de 12h.");
             case "trade" -> npcCard(player, "§6§lMara, Mercadora",
                     "§7Negocie sem loja infinita e sem moeda virtual.",
                     "§f/troca <jogador> §7abre troca segura.",
@@ -181,14 +180,14 @@ public final class LobbyService implements Listener, CommandExecutor {
                     "§7No Bedrock abre uma tela nativa com botões.");
             case "wilds" -> npcCard(player, "§b§lTarin, Batedor",
                     "§7Depois dos portões começa o survival.",
-                    "§f/santuario marcar §7protege sua base pessoal.",
-                    "§f/lapide §7aponta para sua última morte.",
-                    "§f/mochila §7abre sua bolsa pessoal.");
+                    "§f/santuario marcar §7cria seu cofre pessoal impenetrável (até 4 chunks).",
+                    "§f/santuario confiar <nick> §7libera entrada só para quem você escolher.",
+                    "§f/lapide §7aponta sua morte e §f/mochila §7abre sua bolsa.");
             case "mods" -> npcCard(player, "§d§lNara, Artesã do Nemeton+",
-                    "§7Aqui ficam as adições Vanilla+ autorais.",
-                    "§f/mods §7explica minimap e packs opcionais.",
-                    "§f/mods itens §7lista armas, armaduras e drops.",
-                    "§7No Lunar: Right Shift → Mods → Minimap.");
+                    "§7Itens Vanilla+ autorais sem modpack — Java, Bedrock e Horizon.",
+                    "§fEssência do Nemeton: §7drop raro ao minerar minérios no Survival.",
+                    "§f/mods itens §7mostra receitas (Lâmina, Relíquias e Carga de Cerco).",
+                    "§f/mods §7explica minimap e recursos opcionais.");
             default -> { }
         }
         return true;
@@ -201,13 +200,13 @@ public final class LobbyService implements Listener, CommandExecutor {
         switch (role) {
             case "guide" -> {
                 title = "Eira • Guia";
-                content = "Zona segura do Nemeton.\n\n/guia: livro inicial\n/kit: ferramentas de começo\n/mapa: orientação Java/Bedrock";
+                content = "Zona segura do Nemeton.\n\n/guia: livro completo\n/kit: ferramentas de começo\n/mapa: mapa ao vivo";
                 buttons = new String[]{"Receber /guia", "Pegar /kit", "Abrir /mapa", "Fechar"};
             }
             case "clans" -> {
-                title = "Borin • Clãs e Raids";
-                content = "Crie ou entre em uma equipe.\n\n/clan criar <nome> <tag>\n/clan convidar <jogador>\n/clan claim protege território conectado.\n/raid status mostra conflitos futuros.";
-                buttons = new String[]{"Ajuda de clã", "Status de raid", "Fechar"};
+                title = "Borin • Clãs e Cerco 24/7";
+                content = "Clãs têm PvP aberto 24/7 e Cerco com Carga de Cerco.\n\nDM urgente no Discord → 3m preparo → 30m explosões/saque (Obsidiana = 5 TNTs) → 12h escudo.";
+                buttons = new String[]{"Ajuda de clã", "Ajuda de cerco", "Status de cerco", "Fechar"};
             }
             case "trade" -> {
                 title = "Mara • Trocas";
@@ -216,12 +215,12 @@ public final class LobbyService implements Listener, CommandExecutor {
             }
             case "wilds" -> {
                 title = "Tarin • Exploração";
-                content = "Depois dos portões começa o survival.\n\n/santuario marcar protege sua base.\n/lapide aponta para sua morte.\n/mochila abre sua bolsa pessoal.";
+                content = "Depois dos portões começa o survival.\n\n/santuario marcar cria até 4 chunks impenetráveis (entrada bloqueada para estranhos, sem PvP e sem TNT).\n/lapide aponta para sua morte e /mochila abre sua bolsa.";
                 buttons = new String[]{"Ajuda santuário", "Abrir mochila", "Ver lápide", "Fechar"};
             }
             case "mods" -> {
                 title = "Nara • Nemeton+";
-                content = "Conteúdo Vanilla+ autoral.\n\nMinimap no Lunar: Right Shift > Mods > Minimap.\nBedrock usa /mapa e forms nativos.\nItens especiais vêm de mineração, Wither e Dragão.";
+                content = "Itens especiais autorais sem modpack.\n\nMinere minérios no Survival para achar Essência do Nemeton e forjar Relíquias ou Carga de Cerco (4 TNT + 4 Essências + 1 Olho do Fim).";
                 buttons = new String[]{"Abrir /mods", "Ver itens Nemeton+", "Fechar"};
             }
             default -> { return false; }
@@ -238,7 +237,8 @@ public final class LobbyService implements Listener, CommandExecutor {
             }
             case "clans" -> {
                 if (index == 0) player.performCommand("clan ajuda");
-                else if (index == 1) player.performCommand("raid status");
+                else if (index == 1) player.performCommand("cerco ajuda");
+                else if (index == 2) player.performCommand("cerco status");
             }
             case "trade" -> {
                 if (index == 0) player.performCommand("troca");

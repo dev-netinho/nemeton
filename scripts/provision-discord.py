@@ -104,13 +104,16 @@ def find_or_create_channel(token: str, guild_id: str, name: str, channel_type: i
 def post_once(token: str, channel_id: str, key: str, embeds: list[dict], content: str = "") -> None:
     recent = request(token, "GET", f"/channels/{channel_id}/messages?limit=50")
     marker = f"{MARKER}:{key}"
-    if any(any(embed.get("footer", {}).get("text") == marker for embed in message.get("embeds", [])) for message in recent):
-        return
-    for embed in embeds:
-        embed["footer"] = {"text": marker}
+    for embed_item in embeds:
+        embed_item["footer"] = {"text": marker}
     body: dict[str, object] = {"embeds": embeds, "allowed_mentions": {"parse": []}}
     if content:
         body["content"] = content
+    existing = next((message for message in recent
+                     if any(embed_item.get("footer", {}).get("text") == marker for embed_item in message.get("embeds", []))), None)
+    if existing:
+        request(token, "PATCH", f"/channels/{channel_id}/messages/{existing['id']}", body)
+        return
     request(token, "POST", f"/channels/{channel_id}/messages", body)
 
 
@@ -407,25 +410,29 @@ def main() -> None:
 
     art = "https://raw.githubusercontent.com/dev-netinho/nemeton/main/assets/discord/nemeton-welcome.png"
     post_once(token, welcome["id"], "welcome", [embed(
-        "🌳 O Nemeton despertou",
-        "Um survival comunitário Java + Bedrock: próximo do vanilla, com territórios, clãs, trocas e aventuras que deixam história.",
+        "🌳 O Nemeton despertou — Survival Vanilla+ (0% Pay-to-Win)",
+        "Um mundo persistente crossplay **Java (`26.3 / 26.4.1`)**, **Bedrock (`26.40–26.71`)** e **Horizon (Rust Edition)**.\n"
+        "• **Java / Horizon:** `nemeton.olua.me` (`/register` e `/login`)\n"
+        "• **Bedrock:** `b.nemeton.olua.me` porta `59460` (login automático)\n"
+        "• **Site:** https://nemeton.olua.me • **Mapa ao vivo:** https://mapa-nemeton.olua.me",
         0x5DBB8A,
-        [("① Seja aprovado", "A administração libera o cargo **🌿 Aprovado**.", True),
-         ("② Vincule a conta", "Entre no servidor e use `/discord link`; envie o código ao bot.", True),
-         ("③ Comece a jornada", "Use `/menu` no Bedrock ou `/guia` no Java. O Nemeton é sua área segura.", True)],
+        [("① Vincule o Discord (obrigatório)", "Ao entrar no Minecraft pela 1ª vez, aparece um código de 4 dígitos. Envie esse código por **DM ao bot** aqui no Discord e reconecte — isso libera entrada, voz por proximidade e **alarmes urgentes de cerco por DM**.", False),
+         ("② Escolha seu caminho", "**Santuário (`/santuario`)** = paz impenetrável (até 4 chunks). **Clãs (`/clan` + `/cerco`)** = PvP aberto 24/7 e guerra real com canhões de TNT.", False),
+         ("③ Comece na Clareira", "Use `/guia` (livro completo), `/menu` (painel Bedrock), `/kit` e fale com os 5 moradores em `X 1340 · Y 72 · Z 1460`.", False)],
         art)])
     post_once(token, rules["id"], "rules", [embed(
-        "📜 O pacto do Nemeton",
-        "A regra é simples: conflito existe, perda injusta não. Respeite pessoas, construções e os limites do sistema.",
+        "📜 O Pacto do Nemeton — 1 Mapa, 2 Contratos",
+        "Conflito real existe para quem busca guerra; paz absoluta existe para quem quer construir. **0% pay-to-win.**",
         0xD4A85A,
-        [("🏡 Jogador sem clã", "Seu **santuário pessoal** é inviolável: não pode ser atacado, roubado nem depredado.", False),
-         ("⚔️ Jogador em clã", "Entrar ou criar um clã significa aceitar **atacar e ser atacado** pelas regras de raid. As invasões são agendadas e reversíveis.", False),
-         ("🔑 Pessoas de confiança", "Use `/santuario confiar <jogador>` no pessoal ou `/clan confiar <jogador>` no território do clã. Remova com `desconfiar`.", False),
-         ("🛡️ Limites", "Nada de grief, roubo, trapaça, assédio ou tentativa de destruir o Nemeton. Conflito só dentro das mecânicas oficiais.", False)])])
+        [("🏡 Santuário Pessoal (`/santuario` — Paz Absoluta)", "Protege até **4 chunks conectados** com **entrada bloqueada (`ENTRY=DENY`)** para quem não está no `/santuario confiar`. Sem PvP, sem TNT/explosões e sem roubo. Seu cofre pessoal intocável — mesmo se você entrar em um Clã.", False),
+         ("⚔️ Clãs & Cerco 24/7 (`/clan` e `/cerco` — Guerra Real)", "Territórios de Clã (até **50 chunks conectados**) têm **PvP aberto 24/7** e podem ser cercados a qualquer hora com uma **`Carga de Cerco`** (`4x TNT + 4x Essência do Nemeton + 1x Olho do Fim`) ativada a até **64 blocos** do Clã rival.\n• O bot envia **DM urgente** para todo membro do Clã defensor + menção `@cargo`.\n• **3 min de preparo** (montar canhões TNT / defesa) → **30 min de cerco ativo**: só explosões abrem paredes (**Obsidiana = 5 TNTs**, **Crying Obsidian / Respawn Anchor = 6 TNTs**).\n• Baús e Cofre não evaporam na explosão: saque real de itens + **50% dos diamantes do Cofre**.\n• Após o cerco, o Clã defensor ganha **12 horas de escudo**.", False),
+         ("✨ Nemeton+ (`/mods` — Sem Modpack)", "Itens autorais funcionam em Java, Bedrock e Horizon sem instalar nada. **`Essência do Nemeton`** dropa raramente ao minerar minérios no **Survival** (maior chance em Diamante/Esmeralda) e forja Relíquias e a **Carga de Cerco**.", False),
+         ("🛡️ Limites e Respeito", "Proibido hack, x-ray, duping, assédio ou grief fora das mecânicas oficiais. Lápide (`/lapide`) guarda seus itens em barril privado ao morrer.", False)])])
     post_once(token, commands["id"], "commands", [
-        embed("🎮 Primeiros passos", "`/menu` painel Bedrock • `/guia` manual • `/kit` itens iniciais • `/nemeton` retorno ao farol • `/troca` negociação segura", 0x65B891),
-        embed("🏡 Santuário pessoal", "`/santuario marcar` • `expandir` • `remover` • `confiar <jogador>` • `desconfiar <jogador>`\nAté quatro chunks conectados e sempre fora de raids.", 0x6DA9D2),
-        embed("⚔️ Clãs e territórios", "`/clan criar <nome> <tag>` • `convidar` • `aceitar` • `promover` • `claim` • `unclaim` • `confiar` • `desconfiar` • `aliar` • `chat`\nNo Discord: `/clan status`, `/clan recrutar`, `/raid agenda`, `/online`.", 0xD86C5B),
+        embed("🎮 Primeiros Passos & Sobrevivência", "`/guia` livro completo • `/menu` painel Bedrock • `/kit` kit inicial • `/kit lascado` cobre (10m) • `/nemeton` voltar à Clareira • `/mapa` mapa ao vivo • `/troca <nick>` troca segura • `/mochila` bolsa 27 slots • `/lapide` barril da última morte", 0x65B891),
+        embed("🏡 Santuário Pessoal (Impenetrável)", "`/santuario marcar` • `expandir` • `remover` • `confiar <jogador>` • `desconfiar <jogador>`\nAté **4 chunks conectados** com entrada bloqueada para não-confiados, sem PvP e sem explosões.", 0x6DA9D2),
+        embed("⚔️ Clãs & Cerco 24/7", "`/clan criar <nome> <tag>` • `convidar` • `aceitar` • `promover` • `claim` • `unclaim` • `confiar` • `cofre definir|depositar` • `aliar` • `chat` • `info`\n`/cerco status` • `/cerco ajuda` — Ative a **Carga de Cerco** (botão direito a até 64 blocos de um Clã inimigo): DM urgente → 3m preparo → 30m explosões/saque (Obsidiana = 5 TNTs) → 12h escudo.\nNo Discord: `/clan status`, `/clan recrutar`, `/raid agenda`, `/online`.", 0xD86C5B),
+        embed("✨ Nemeton+ (Itens Especiais sem Modpack)", "`/mods` guia • `/mods itens` receitas • `/mods restaurar` corrige visual antigo.\n• **Essência do Nemeton:** drop raro ao minerar minérios no Survival (melhor chance em Diamante/Esmeralda).\n• **Carga de Cerco:** `4x TNT` (cantos) + `4x Essências` (lados) + `1x Olho do Fim` (centro).\n• **Relíquias:** `Lâmina do Nemeton`, `Machado do Guardião` (Wither) e `Peitoral Sentinela` (Dragão).", 0x9B6BFF),
     ])
     post_once(token, recruitment["id"], "recruitment", [embed(
         "🛡️ Encontre sua bandeira",
