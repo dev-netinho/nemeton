@@ -26,8 +26,7 @@ public final class TutorialCinematicRunner {
     private static final int DELAY_AFTER_AUTH_TICKS = 15;
     private static final int DELAY_WITHOUT_AUTHME_TICKS = 25;
     private static final int SKIP_GRACE_TICKS = 8;
-    private static final int CAMERA_STEP_TICKS = 2;
-    private static final int CAMERA_INTERPOLATION_TICKS = 3;
+    private static final double PLAYER_EYE_HEIGHT = 1.62;
 
     private final JavaPlugin plugin;
     private final Settings settings;
@@ -118,14 +117,14 @@ public final class TutorialCinematicRunner {
         CinematicPath.Act firstAct = CinematicPath.acts().getFirst();
         CinematicPath.CameraPose initialPose = bedrock
                 ? CinematicPath.sampleBedrockAct(firstAct.index())
-                : CinematicPath.sampleJava(firstAct.startTick());
-        Location startLoc = poseToLocation(hubWorld, initialPose);
-
-        ItemDisplay cameraRig = bedrock ? null : spawnCameraRig(player, startLoc);
+                : firstAct.keyframePose(0);
+        Location startLoc = bedrock
+                ? bedrockFeetLocation(hubWorld, initialPose)
+                : eyePoseToLocation(hubWorld, initialPose);
 
         player.getPersistentDataContainer().set(returnMarkerKey, PersistentDataType.BYTE, (byte) 1);
         CinematicSession session = new CinematicSession(
-                hubWorld, returnLoc, previousMode, previousAllowFlight, previousFlying, bedrock, firstJoin, onComplete, cameraRig
+                hubWorld, returnLoc, previousMode, previousAllowFlight, previousFlying, bedrock, firstJoin, onComplete
         );
         activeSessions.put(player.getUniqueId(), session);
 
@@ -134,8 +133,8 @@ public final class TutorialCinematicRunner {
             player.setGameMode(GameMode.SPECTATOR);
             player.setVelocity(new Vector(0, 0, 0));
             player.teleport(startLoc, PlayerTeleportEvent.TeleportCause.PLUGIN);
-            if (cameraRig != null && cameraRig.isValid()) {
-                player.setSpectatorTarget(cameraRig);
+            if (!bedrock) {
+                mountActRig(player, session, startLoc);
             }
         });
 
@@ -188,9 +187,6 @@ public final class TutorialCinematicRunner {
 
             if (!session.bedrock) {
                 advanceJavaCamera(player, session, act, session.tick - act.startTick());
-            } else if (actChanged) {
-                CinematicPath.CameraPose pose = CinematicPath.sampleBedrockAct(act.index());
-                teleportPlayerDirect(player, session.world, pose);
             }
 
             emitActParticles(player, session.world, act.index(), session.tick);
@@ -222,46 +218,41 @@ public final class TutorialCinematicRunner {
     private void advanceJavaCamera(Player player, CinematicSession session, CinematicPath.Act act, int actTick) {
         ItemDisplay rig = session.cameraRig;
         if (rig == null || !rig.isValid()) {
-            CinematicPath.CameraPose pose = CinematicPath.sampleJava(session.tick);
-            teleportPlayerDirect(player, session.world, pose);
             return;
         }
 
-        if (actTick == 0) {
-            return;
-        }
-
-        if (player.getSpectatorTarget() != rig) {
+        if (actTick > 0 && player.getSpectatorTarget() != rig) {
             withAuthorizedTransition(player.getUniqueId(), () -> player.setSpectatorTarget(rig));
         }
 
-        if (actTick == 1) {
-            rig.setTeleportDuration(CAMERA_INTERPOLATION_TICKS);
-            int lookAheadTick = Math.min(act.endTick() - 1, act.startTick() + CAMERA_STEP_TICKS + 1);
-            rig.teleport(poseToLocation(session.world, CinematicPath.sampleJava(lookAheadTick)));
-            return;
-        }
-
-        if ((actTick - 1) % CAMERA_STEP_TICKS == 0) {
-            int nextSample = Math.min(act.endTick() - 1, session.tick + CAMERA_STEP_TICKS);
-            rig.teleport(poseToLocation(session.world, CinematicPath.sampleJava(nextSample)));
+        if (actTick == CinematicPath.GLIDE_START_OFFSET) {
+            Location midLoc = eyePoseToLocation(session.world, act.keyframePose(1));
+            rig.teleport(midLoc);
+        } else if (actTick == CinematicPath.GLIDE_START_OFFSET + CinematicPath.SEGMENT_TICKS) {
+            Location endLoc = eyePoseToLocation(session.world, act.keyframePose(2));
+            rig.teleport(endLoc);
         }
     }
 
-    private ItemDisplay spawnCameraRig(Player player, Location location) {
-        ItemDisplay rig = location.getWorld().spawn(location, ItemDisplay.class, display -> {
+    private void mountActRig(Player player, CinematicSession session, Location startLoc) {
+        ItemDisplay previous = session.cameraRig;
+        ItemDisplay next = startLoc.getWorld().spawn(startLoc, ItemDisplay.class, display -> {
             display.setVisibleByDefault(false);
             display.setPersistent(false);
             display.setInvulnerable(true);
             display.setSilent(true);
             display.setItemStack(null);
             display.setViewRange(4.0f);
-            display.setTeleportDuration(0);
-            display.setInterpolationDuration(0);
-            display.setRotation(location.getYaw(), location.getPitch());
+            display.setTeleportDuration(CinematicPath.SEGMENT_TICKS);
+            display.setInterpolationDuration(CinematicPath.SEGMENT_TICKS);
+            display.setRotation(startLoc.getYaw(), startLoc.getPitch());
         });
-        player.showEntity(plugin, rig);
-        return rig;
+        player.showEntity(plugin, next);
+        session.cameraRig = next;
+        player.setSpectatorTarget(next);
+        if (previous != null && previous.isValid()) {
+            previous.remove();
+        }
     }
 
     private void cleanupRig(CinematicSession session) {
@@ -304,35 +295,31 @@ public final class TutorialCinematicRunner {
 
     private void applyActVisuals(Player player, CinematicSession session, CinematicPath.Act act, boolean initial) {
         session.lastActIndex = act.index();
-        CinematicPath.CameraPose pose = session.bedrock
-                ? CinematicPath.sampleBedrockAct(act.index())
-                : CinematicPath.sampleJava(act.startTick());
 
-        if (session.bedrock) {
-            teleportPlayerDirect(player, session.world, pose);
-        } else if (!initial) {
-            Location cutLoc = poseToLocation(session.world, pose);
-            ItemDisplay rig = session.cameraRig;
-            if (rig != null && rig.isValid()) {
-                rig.setTeleportDuration(0);
-                rig.teleport(cutLoc);
-                if (player.getSpectatorTarget() != rig) {
-                    withAuthorizedTransition(player.getUniqueId(), () -> player.setSpectatorTarget(rig));
-                }
+        if (!initial) {
+            if (session.bedrock) {
+                CinematicPath.CameraPose pose = CinematicPath.sampleBedrockAct(act.index());
+                teleportPlayerDirect(player, bedrockFeetLocation(session.world, pose));
             } else {
-                teleportPlayerDirect(player, session.world, pose);
+                Location cutLoc = eyePoseToLocation(session.world, act.keyframePose(0));
+                withAuthorizedTransition(player.getUniqueId(), () -> {
+                    player.setSpectatorTarget(null);
+                    player.setVelocity(new Vector(0, 0, 0));
+                    player.teleport(cutLoc, PlayerTeleportEvent.TeleportCause.PLUGIN);
+                    mountActRig(player, session, cutLoc);
+                });
             }
         }
 
-        Duration fadeIn = initial ? Duration.ofMillis(250) : Duration.ofMillis(200);
-        Duration stay = Duration.ofMillis((act.endTick() - act.startTick()) * 50L - 450L);
+        Duration fadeIn = initial ? Duration.ofMillis(220) : Duration.ofMillis(180);
+        Duration stay = Duration.ofMillis((act.endTick() - act.startTick()) * 50L - 420L);
         if (stay.isNegative()) stay = Duration.ofSeconds(2);
-        Duration fadeOut = Duration.ofMillis(250);
+        Duration fadeOut = Duration.ofMillis(220);
 
         NamedTextColor titleColor = switch (act.index()) {
             case 0 -> NamedTextColor.GOLD;
             case 1 -> NamedTextColor.GREEN;
-            case 2 -> NamedTextColor.RED;
+            case 2 -> NamedTextColor.LIGHT_PURPLE;
             default -> NamedTextColor.AQUA;
         };
         player.showTitle(Title.title(
@@ -348,12 +335,12 @@ public final class TutorialCinematicRunner {
                 player.playSound(soundAt, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.9f, 1.15f);
             }
             case 1 -> {
-                player.playSound(soundAt, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.85f, 1.25f);
+                player.playSound(soundAt, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 1.25f);
                 player.playSound(soundAt, Sound.BLOCK_NOTE_BLOCK_CHIME, 0.75f, 1.35f);
             }
             case 2 -> {
-                player.playSound(soundAt, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.28f, 1.2f);
-                player.playSound(soundAt, Sound.ITEM_TRIDENT_THUNDER, 0.3f, 1.15f);
+                player.playSound(soundAt, Sound.BLOCK_ENCHANTMENT_TABLE_USE, 0.75f, 1.1f);
+                player.playSound(soundAt, Sound.ENTITY_LIGHTNING_BOLT_THUNDER, 0.22f, 1.25f);
             }
             case 3 -> {
                 player.playSound(soundAt, Sound.BLOCK_NOTE_BLOCK_HARP, 0.7f, 1.4f);
@@ -370,35 +357,44 @@ public final class TutorialCinematicRunner {
 
         if (actIndex == 0 && tick % 3 == 0) {
             double angle = tick * 0.22;
-            double r = 2.6 + Math.sin(tick * 0.1) * 0.6;
+            double r = 2.4 + Math.sin(tick * 0.1) * 0.45;
             player.spawnParticle(Particle.END_ROD,
-                    cx + Math.cos(angle) * r, baseY + 3.2 + (tick % 40) * 0.22, cz + Math.sin(angle) * r,
-                    2, 0.15, 0.2, 0.15, 0.01);
+                    cx + Math.cos(angle) * r, baseY + 2.8 + (tick % 36) * 0.2, cz + Math.sin(angle) * r,
+                    2, 0.12, 0.18, 0.12, 0.01);
             player.spawnParticle(Particle.CHERRY_LEAVES,
-                    cx + Math.cos(-angle) * 6.5, baseY + 18.0, cz + Math.sin(-angle) * 6.5,
-                    4, 3.0, 1.5, 3.0, 0.02);
-        } else if (actIndex == 1 && tick % 4 == 0) {
-            Particle.DustOptions emerald = new Particle.DustOptions(Color.fromRGB(0x4ADE80), 1.4f);
-            double a = tick * 0.18;
+                    cx + Math.cos(-angle) * 5.2, baseY + 12.5, cz + Math.sin(-angle) * 5.2,
+                    3, 2.2, 1.2, 2.2, 0.02);
+        } else if (actIndex == 1 && tick % 3 == 0) {
+            Particle.DustOptions gold = new Particle.DustOptions(Color.fromRGB(0xF5B349), 1.25f);
+            Particle.DustOptions emerald = new Particle.DustOptions(Color.fromRGB(0x4ADE80), 1.3f);
+            double a = tick * 0.24;
             player.spawnParticle(Particle.DUST,
-                    cx + Math.cos(a) * 16.0, baseY + 14.0, cz + Math.sin(a) * 16.0,
-                    3, 0.6, 0.4, 0.6, 0, emerald);
-            player.spawnParticle(Particle.END_ROD,
-                    cx, baseY + 26.0 + (tick % 30) * 0.4, cz,
-                    2, 4.0, 2.0, 4.0, 0.01);
+                    cx + 13.0 + Math.cos(a) * 2.2, baseY + 3.2, cz + 21.0 + Math.sin(a) * 2.2,
+                    2, 0.2, 0.25, 0.2, 0, gold);
+            player.spawnParticle(Particle.DUST,
+                    cx + 20.0 + Math.cos(-a) * 2.8, baseY + 2.2, cz + 10.0 + Math.sin(-a) * 2.8,
+                    3, 0.35, 0.2, 0.35, 0, emerald);
         } else if (actIndex == 2 && tick % 3 == 0) {
-            Particle.DustOptions gold = new Particle.DustOptions(Color.fromRGB(0xF5B349), 1.5f);
-            double spread = Math.sin(tick * 0.3) * 5.0;
+            Particle.DustOptions amethyst = new Particle.DustOptions(Color.fromRGB(0xC084FC), 1.35f);
+            Particle.DustOptions crimson = new Particle.DustOptions(Color.fromRGB(0xEF4444), 1.35f);
+            double a = tick * 0.22;
             player.spawnParticle(Particle.DUST,
-                    cx + spread, baseY + 9.5, cz - 46.0 - (tick % 20) * 0.6,
-                    4, 0.8, 0.5, 0.8, 0, gold);
+                    cx + 18.0 + Math.cos(a) * 2.4, baseY + 3.6, cz - 16.0 + Math.sin(a) * 2.4,
+                    3, 0.25, 0.35, 0.25, 0, amethyst);
+            player.spawnParticle(Particle.DUST,
+                    cx + Math.sin(a) * 4.5, baseY + 6.5, cz - 35.0,
+                    3, 0.4, 0.4, 0.4, 0, crimson);
             player.spawnParticle(Particle.FLAME,
-                    cx - spread * 0.6, baseY + 8.5, cz - 42.0,
-                    2, 0.4, 0.4, 0.4, 0.02);
+                    cx - Math.sin(a) * 3.5, baseY + 5.8, cz - 35.0,
+                    2, 0.25, 0.25, 0.25, 0.015);
         } else if (actIndex == 3 && tick % 3 == 0) {
+            Particle.DustOptions crownGold = new Particle.DustOptions(Color.fromRGB(0xFACC15), 1.25f);
+            player.spawnParticle(Particle.DUST,
+                    cx - 9.0, baseY + 3.6, cz + 26.0,
+                    3, 0.9, 0.4, 0.9, 0, crownGold);
             player.spawnParticle(Particle.END_ROD,
-                    cx, baseY + 4.5, cz + 8.0,
-                    3, 2.2, 1.2, 2.2, 0.01);
+                    cx + 9.0, baseY + 3.8, cz + 26.0,
+                    2, 0.8, 0.4, 0.8, 0.01);
         }
     }
 
@@ -440,15 +436,22 @@ public final class TutorialCinematicRunner {
         });
     }
 
-    private Location poseToLocation(World world, CinematicPath.CameraPose pose) {
+    private Location eyePoseToLocation(World world, CinematicPath.CameraPose pose) {
         double cx = settings.hub().centerX();
         double baseY = Math.floor(settings.hub().y()) - 1.0;
         double cz = settings.hub().centerZ();
         return new Location(world, cx + pose.dx(), baseY + pose.dy(), cz + pose.dz(), pose.yaw(), pose.pitch());
     }
 
-    private void teleportPlayerDirect(Player player, World world, CinematicPath.CameraPose pose) {
-        Location target = poseToLocation(world, pose);
+    private Location bedrockFeetLocation(World world, CinematicPath.CameraPose pose) {
+        double cx = settings.hub().centerX();
+        double baseY = Math.floor(settings.hub().y()) - 1.0;
+        double cz = settings.hub().centerZ();
+        double feetDy = Math.max(1.0, pose.dy() - PLAYER_EYE_HEIGHT);
+        return new Location(world, cx + pose.dx(), baseY + feetDy, cz + pose.dz(), pose.yaw(), pose.pitch());
+    }
+
+    private void teleportPlayerDirect(Player player, Location target) {
         withAuthorizedTransition(player.getUniqueId(), () -> {
             player.setVelocity(new Vector(0, 0, 0));
             player.teleport(target, PlayerTeleportEvent.TeleportCause.PLUGIN);
@@ -527,7 +530,7 @@ public final class TutorialCinematicRunner {
 
         private CinematicSession(World world, Location returnLocation, GameMode previousMode,
                                  boolean previousAllowFlight, boolean previousFlying, boolean bedrock,
-                                 boolean firstJoin, Consumer<Player> onComplete, ItemDisplay cameraRig) {
+                                 boolean firstJoin, Consumer<Player> onComplete) {
             this.world = world;
             this.returnLocation = returnLocation;
             this.previousMode = previousMode;
@@ -536,7 +539,6 @@ public final class TutorialCinematicRunner {
             this.bedrock = bedrock;
             this.firstJoin = firstJoin;
             this.onComplete = onComplete;
-            this.cameraRig = cameraRig;
         }
     }
 }

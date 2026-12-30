@@ -22,6 +22,15 @@ export interface TutorialFactItem {
   readonly value: string;
 }
 
+export interface TutorialGuideFigure {
+  readonly name: string;
+  readonly spot: readonly [number, number, number];
+  readonly yawDeg: number;
+  readonly headPortrait: string;
+  readonly tunicHex: number;
+  readonly hairHex: number;
+}
+
 export interface TutorialSpec {
   readonly id: TutorialId;
   readonly num: string;
@@ -37,6 +46,7 @@ export interface TutorialSpec {
   readonly landmarkSpot: readonly [number, number, number];
   readonly focusCamera: readonly [number, number, number];
   readonly focusTarget: readonly [number, number, number];
+  readonly guideFigure?: TutorialGuideFigure;
 }
 
 export interface BossHighlight {
@@ -185,8 +195,16 @@ export const TUTORIALS: readonly TutorialSpec[] = [
     ],
     commands: ["/tutorial", "/tutorial intro", "/kit", "/guia", "/nemeton"],
     landmarkSpot: [0.5, 4.2, 11.5],
-    focusCamera: [17, 17, 36],
-    focusTarget: [0.5, 11.5, 3.5],
+    focusCamera: [4.5, 9.5, 29.0],
+    focusTarget: [-3.0, 6.0, 4.5],
+    guideFigure: {
+      name: "Eira",
+      spot: [-13, 1, 21],
+      yawDeg: -90,
+      headPortrait: "/assets/npcs/eira-head.png",
+      tunicHex: 0x3ba55c,
+      hairHex: 0xc29855,
+    },
   },
   {
     id: "santuario",
@@ -223,9 +241,17 @@ export const TUTORIALS: readonly TutorialSpec[] = [
       { label: "Pós-morte", value: "Lápide privada protegida (/lapide)" },
     ],
     commands: ["/santuario marcar", "/santuario confirmar", "/santuario borda", "/santuario confiar <nick>", "/lapide"],
-    landmarkSpot: [20.5, 1.2, 11.5],
-    focusCamera: [5, 15, 30],
-    focusTarget: [20.5, 4.0, 11.5],
+    landmarkSpot: [20.5, 1.2, 10.5],
+    focusCamera: [6.5, 9.6, 17.5],
+    focusTarget: [20.5, 3.8, 8.2],
+    guideFigure: {
+      name: "Tarin",
+      spot: [20, 1, 10],
+      yawDeg: 90,
+      headPortrait: "/assets/npcs/tarin-head.png",
+      tunicHex: 0x39a9c8,
+      hairHex: 0x2e2724,
+    },
   },
   {
     id: "mercado",
@@ -263,8 +289,16 @@ export const TUTORIALS: readonly TutorialSpec[] = [
     ],
     commands: ["/mercado", "/mercado coletar", "/troca <nick>", "/tutorial demo mercado"],
     landmarkSpot: [13.5, 1.2, 21.5],
-    focusCamera: [-2, 13.5, 35],
-    focusTarget: [13.5, 4.2, 21.5],
+    focusCamera: [-2.5, 9.6, 25.5],
+    focusTarget: [14.5, 4.0, 18.8],
+    guideFigure: {
+      name: "Mara",
+      spot: [13, 1, 21],
+      yawDeg: 90,
+      headPortrait: "/assets/npcs/mara-head.png",
+      tunicHex: 0xc9922c,
+      hairHex: 0x4b2f24,
+    },
   },
   {
     id: "cerco",
@@ -301,9 +335,17 @@ export const TUTORIALS: readonly TutorialSpec[] = [
       { label: "Simulação 3D", value: "Teste ao vivo com /tutorial demo cerco" },
     ],
     commands: ["/clan criar <nome> <tag>", "/clan claim", "/cerco ajuda", "/cerco status", "/tutorial demo cerco"],
-    landmarkSpot: [0.5, 9.2, -41.0],
-    focusCamera: [17, 23, -14],
-    focusTarget: [0.5, 10.0, -42.0],
+    landmarkSpot: [-20.5, 1.2, 10.5],
+    focusCamera: [-6.5, 9.6, 17.5],
+    focusTarget: [-20.5, 3.8, 13.0],
+    guideFigure: {
+      name: "Borin",
+      spot: [-20, 1, 10],
+      yawDeg: -90,
+      headPortrait: "/assets/npcs/borin-head.png",
+      tunicHex: 0xb93838,
+      hairHex: 0x3b271e,
+    },
   },
   {
     id: "bosses",
@@ -340,9 +382,17 @@ export const TUTORIALS: readonly TutorialSpec[] = [
       { label: "Troféus de Clã", value: "Pontuação horária · roubáveis em Cerco" },
     ],
     commands: ["/mods itens", "/mods", "/mochila", "/tutorial demo bosses"],
-    landmarkSpot: [18.5, 1.8, -16.5],
-    focusCamera: [3, 15, 3],
-    focusTarget: [18.5, 5.2, -16.5],
+    landmarkSpot: [18.5, 1.2, -15.5],
+    focusCamera: [12.5, 10.5, 2.0],
+    focusTarget: [15.5, 4.2, -16.5],
+    guideFigure: {
+      name: "Nara",
+      spot: [18, 1, -16],
+      yawDeg: 0,
+      headPortrait: "/assets/npcs/nara-head.png",
+      tunicHex: 0x7d4cc4,
+      hairHex: 0x5c3778,
+    },
   },
   {
     id: "coroa",
@@ -379,9 +429,9 @@ export const TUTORIALS: readonly TutorialSpec[] = [
       { label: "Mural & Coroa", value: "Praça Sul da Clareira · /coroa no Discord" },
     ],
     commands: ["/coroa", "/apoiador", "/fly", "/hat", "/armorstand", "/tutorial demo coroa"],
-    landmarkSpot: [0.5, 2.2, 26.0],
-    focusCamera: [0, 15.5, 48],
-    focusTarget: [0.5, 4.5, 26.0],
+    landmarkSpot: [-3.5, 1.5, 25.5],
+    focusCamera: [11.5, 10.8, 10.0],
+    focusTarget: [1.5, 3.6, 25.5],
   },
 ];
 

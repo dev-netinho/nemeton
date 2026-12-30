@@ -16,7 +16,7 @@ export interface SanctuarySceneCallbacks {
 const LATERAL_CAMERA_POS = new THREE.Vector3(14, 72, 198);
 const EXPANDED_CAMERA_POS = new THREE.Vector3(0, 76, 194);
 const DEFAULT_TARGET = new THREE.Vector3(0, 27, 0);
-const MIN_MANUAL_DISTANCE = 24;
+const MIN_MANUAL_DISTANCE = 12;
 const MAX_MANUAL_DISTANCE = 260;
 
 export class SanctuaryScene {
@@ -86,7 +86,7 @@ export class SanctuaryScene {
     this.controls.minDistance = MIN_MANUAL_DISTANCE;
     this.controls.maxDistance = MAX_MANUAL_DISTANCE;
     this.controls.minPolarAngle = 0.22;
-    this.controls.maxPolarAngle = Math.PI * 0.465;
+    this.controls.maxPolarAngle = Math.PI * 0.495;
     this.controls.target.copy(DEFAULT_TARGET);
     this.controls.autoRotate = false;
 
@@ -291,7 +291,7 @@ export class SanctuaryScene {
 
     this.controls.update();
     this.armillary.update(dt, elapsed);
-    this.landmarks3d.update(elapsed);
+    this.landmarks3d.update(elapsed, this.camera.position);
     this.atmosphere.update(elapsed, this.cursorX, this.cursorY);
 
     this.renderer.render(this.scene, this.camera);
