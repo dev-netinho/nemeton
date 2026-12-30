@@ -9,6 +9,7 @@ RUN apk add --no-cache tzdata \
     && adduser -u 1000 -G nemeton -D -H nemeton
 
 WORKDIR /app
+COPY mercadopago.py /app/mercadopago.py
 COPY server.py /app/server.py
 
 USER 1000:1000

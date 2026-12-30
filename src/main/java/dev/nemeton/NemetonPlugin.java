@@ -111,7 +111,9 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getScheduler().runTaskTimer(this, trophies::tickScoring, 1200L, 1200L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, crown::checkMonthlyRollover, 600L, 6000L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, supporters::tickExpirations, 200L, 1200L);
+            Bukkit.getScheduler().runTaskTimerAsynchronously(this, supporters::pollApprovedOrders, 120L, 200L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, supporters::syncDiscordRoles, 400L, 1200L);
+            Bukkit.getScheduler().runTaskAsynchronously(this, supporters::syncKnownPlayersOnStartup);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, clans::tickWarStates, 1200L, 1200L);
             Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> discord.pollClanChannels(state.clans(), message ->
                     Bukkit.getScheduler().runTask(this, () -> clans.chatFromDiscord(message.clan(), message.displayName(), message.content()))), 60L, 60L);

@@ -113,12 +113,18 @@ services:
       TZ: ${TZ:-America/Belem}
       API_PORT: "8090"
       API_CACHE_TTL_SECONDS: "15"
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://nemeton.olua.me}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+      SUPPORTER_MONTHLY_PRICE_BRL: ${SUPPORTER_MONTHLY_PRICE_BRL:-9.90}
+      SUPPORTER_LIFETIME_PRICE_BRL: ${SUPPORTER_LIFETIME_PRICE_BRL:-39.90}
+      SUPPORTER_MONTHLY_DAYS: ${SUPPORTER_MONTHLY_DAYS:-30}
     networks:
       - default
     deploy:
       resources:
         limits:
-          memory: 64M
+          memory: 96M
 
   site:
     image: nginxinc/nginx-unprivileged:1.27-alpine

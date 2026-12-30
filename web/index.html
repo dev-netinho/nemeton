@@ -349,6 +349,9 @@
             </div>
             <div class="live-sync-bar">
               <span class="live-sync-meta" id="live-updated-at">Carregando dados reais...</span>
+              <button type="button" class="supporter-open-btn" data-open-supporter-modal>
+                Apoiar (0% P2W)
+              </button>
               <button type="button" class="live-refresh-btn" id="live-refresh-btn">Atualizar</button>
             </div>
           </div>
@@ -570,6 +573,130 @@
         </div>
       </div>
     </footer>
+
+    <div class="supporter-modal-backdrop" id="supporter-modal" hidden role="dialog" aria-modal="true" aria-labelledby="supporter-modal-title">
+      <div class="supporter-modal-card observatory-frame">
+        <div class="supporter-modal-head">
+          <div>
+            <span class="supporter-modal-eyebrow">0% PAY-TO-WIN · MERCADO PAGO</span>
+            <h2 id="supporter-modal-title">Apoiar o Nemeton</h2>
+          </div>
+          <button type="button" class="spotlight-close" id="supporter-modal-close" aria-label="Fechar janela de Apoiador">
+            <span>Fechar</span>
+            <svg class="icon-inline" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="supporter-modal-body" id="supporter-form-view">
+          <div class="supporter-plans-grid" id="supporter-plans-grid" role="radiogroup" aria-label="Planos de Apoiador"></div>
+
+          <form class="supporter-form" id="supporter-checkout-form" novalidate>
+            <div class="supporter-field-row">
+              <label class="supporter-field">
+                <span>Nick no Minecraft (Java, Horizon ou Bedrock)</span>
+                <input
+                  type="text"
+                  id="supporter-nick-input"
+                  name="nick"
+                  placeholder="oLuaLascado ou .Nick"
+                  autocomplete="username"
+                  maxlength="20"
+                  required
+                />
+                <small class="supporter-field-hint" id="supporter-nick-status">
+                  É necessário já ter entrado ao menos uma vez na Clareira para evitar erro de digitação.
+                </small>
+              </label>
+
+              <label class="supporter-field">
+                <span>E-mail (comprovante Mercado Pago)</span>
+                <input
+                  type="email"
+                  id="supporter-email-input"
+                  name="email"
+                  placeholder="voce@exemplo.com"
+                  autocomplete="email"
+                  maxlength="120"
+                  required
+                />
+              </label>
+            </div>
+
+            <div class="supporter-method-row" role="radiogroup" aria-label="Forma de pagamento">
+              <button type="button" class="supporter-method-btn is-active" data-pay-method="PIX" aria-pressed="true">
+                <strong>Pix Instantâneo</strong>
+                <span>QR Code aqui · ativa em segundos</span>
+              </button>
+              <button type="button" class="supporter-method-btn" data-pay-method="CARD" aria-pressed="false">
+                <strong>Cartão / Checkout Pro</strong>
+                <span>Crédito, débito ou saldo Mercado Pago</span>
+              </button>
+            </div>
+
+            <p class="supporter-error-box" id="supporter-form-error" hidden role="alert"></p>
+
+            <button type="submit" class="supporter-submit-btn" id="supporter-submit-btn">
+              Gerar QR Code Pix
+            </button>
+          </form>
+
+          <details class="supporter-perks-box" open>
+            <summary>Os 6 benefícios 100% cosméticos (0% vantagem em PvP/Cerco)</summary>
+            <ul class="supporter-perks-list" id="supporter-perks-list"></ul>
+          </details>
+        </div>
+
+        <div class="supporter-order-view" id="supporter-order-view" hidden>
+          <div class="supporter-order-status" id="supporter-order-status"></div>
+
+          <div class="supporter-pix-box" id="supporter-pix-box" hidden>
+            <div class="supporter-qr-frame">
+              <img id="supporter-qr-img" src="" alt="QR Code Pix Mercado Pago" width="220" height="220" />
+            </div>
+            <div class="supporter-pix-details">
+              <p class="supporter-pix-lead">
+                Escaneie o QR Code no app do seu banco ou copie o código Pix abaixo. A ativação no servidor é automática
+                assim que o pagamento confirmar.
+              </p>
+              <textarea class="supporter-pix-code" id="supporter-pix-code" readonly rows="3" aria-label="Código Pix Copia e Cola"></textarea>
+              <div class="supporter-order-actions">
+                <button type="button" class="supporter-submit-btn" id="supporter-copy-pix-btn">Copiar Pix Copia e Cola</button>
+                <button type="button" class="live-refresh-btn" id="supporter-check-now-btn">Já paguei · Verificar agora</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="supporter-card-box" id="supporter-card-box" hidden>
+            <p class="supporter-pix-lead">
+              Clique abaixo para concluir com segurança na página oficial do Mercado Pago (Cartão de Crédito, Débito ou
+              Saldo). Assim que aprovado, seus benefícios entram automaticamente na Clareira.
+            </p>
+            <div class="supporter-order-actions">
+              <a class="supporter-submit-btn" id="supporter-checkout-link" href="#" target="_blank" rel="noreferrer">
+                Abrir Checkout Mercado Pago ↗
+              </a>
+              <button type="button" class="live-refresh-btn" id="supporter-card-check-btn">Verificar aprovação</button>
+            </div>
+          </div>
+
+          <div class="supporter-success-box" id="supporter-success-box" hidden>
+            <strong id="supporter-success-title">Pagamento aprovado!</strong>
+            <p id="supporter-success-detail"></p>
+            <div class="supporter-order-actions">
+              <button type="button" class="supporter-submit-btn" data-copy="/apoiador">Copiar /apoiador</button>
+              <button type="button" class="live-refresh-btn" id="supporter-done-close-btn">Voltar ao site</button>
+            </div>
+          </div>
+
+          <div class="supporter-order-foot">
+            <span class="supporter-order-meta" id="supporter-order-meta"></span>
+            <button type="button" class="supporter-back-link" id="supporter-new-order-btn">← Trocar plano ou nick</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

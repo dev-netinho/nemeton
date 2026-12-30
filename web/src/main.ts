@@ -6,6 +6,17 @@ import {
   type LiveSnapshot,
 } from "./data/liveApi";
 import {
+  createSupporterCheckout,
+  fetchSupporterOrder,
+  fetchSupporterPlans,
+  formatBrl,
+  lookupSupporterPlayer,
+  type CheckoutMethodId,
+  type SupporterOrder,
+  type SupporterPlansResponse,
+  type SupporterTierId,
+} from "./data/supporterCheckout";
+import {
   BOSS_HIGHLIGHTS,
   COMMAND_GROUPS,
   SIEGE_PHASES,
@@ -488,6 +499,13 @@ function initLivePulse(): void {
     const text = document.createElement("p");
     text.textContent =
       "0% Pay-to-Win: cargo Discord, cor de nick, /fly exclusivo na Clareira e próprio Santuário, cor da borda em poeira, /hat, /armorstand, /craft e nome no Mural in-game.";
+    const actions = document.createElement("div");
+    actions.className = "supporters-footnote-actions";
+    const supportBtn = document.createElement("button");
+    supportBtn.type = "button";
+    supportBtn.className = "supporter-open-btn";
+    supportBtn.dataset.openSupporterModal = "1";
+    supportBtn.textContent = "Apoiar via Pix / Cartão";
     const cmd = document.createElement("button");
     cmd.type = "button";
     cmd.className = "inline-cmd";
@@ -497,7 +515,8 @@ function initLivePulse(): void {
     const span = document.createElement("span");
     span.textContent = "ver no jogo";
     cmd.append(code, span);
-    note.append(text, cmd);
+    actions.append(supportBtn, cmd);
+    note.append(text, actions);
     nodes.push(note);
 
     return nodes;
@@ -607,14 +626,467 @@ function initLivePulse(): void {
     void loadData();
   });
 
+  window.addEventListener("nemeton:refresh-live", () => {
+    void loadData();
+  });
+
   void loadData();
+}
+
+function initSupporterCheckout(showToast: (message: string) => void): void {
+  const modal = document.getElementById("supporter-modal");
+  const closeBtn = document.getElementById("supporter-modal-close");
+  const formView = document.getElementById("supporter-form-view");
+  const orderView = document.getElementById("supporter-order-view");
+  const plansGrid = document.getElementById("supporter-plans-grid");
+  const perksList = document.getElementById("supporter-perks-list");
+  const form = document.getElementById("supporter-checkout-form");
+  const nickInput = document.getElementById("supporter-nick-input");
+  const nickStatus = document.getElementById("supporter-nick-status");
+  const emailInput = document.getElementById("supporter-email-input");
+  const formError = document.getElementById("supporter-form-error");
+  const submitBtn = document.getElementById("supporter-submit-btn");
+
+  const orderStatusEl = document.getElementById("supporter-order-status");
+  const pixBox = document.getElementById("supporter-pix-box");
+  const qrImg = document.getElementById("supporter-qr-img");
+  const pixCodeEl = document.getElementById("supporter-pix-code");
+  const copyPixBtn = document.getElementById("supporter-copy-pix-btn");
+  const checkNowBtn = document.getElementById("supporter-check-now-btn");
+  const cardBox = document.getElementById("supporter-card-box");
+  const checkoutLink = document.getElementById("supporter-checkout-link");
+  const cardCheckBtn = document.getElementById("supporter-card-check-btn");
+  const successBox = document.getElementById("supporter-success-box");
+  const successTitle = document.getElementById("supporter-success-title");
+  const successDetail = document.getElementById("supporter-success-detail");
+  const orderMeta = document.getElementById("supporter-order-meta");
+  const newOrderBtn = document.getElementById("supporter-new-order-btn");
+  const doneCloseBtn = document.getElementById("supporter-done-close-btn");
+
+  if (!modal || !plansGrid || !perksList || !(form instanceof HTMLFormElement)) {
+    return;
+  }
+
+  let plansData: SupporterPlansResponse | null = null;
+  let selectedTier: SupporterTierId = "MONTHLY";
+  let selectedMethod: CheckoutMethodId = "PIX";
+  let currentOrder: SupporterOrder | null = null;
+  let pollTimer = 0;
+  let nickTimer = 0;
+  let verifiedNick: string | null = null;
+
+  const stopPolling = (): void => {
+    window.clearInterval(pollTimer);
+    pollTimer = 0;
+  };
+
+  const showError = (msg: string | null): void => {
+    if (!formError) {
+      return;
+    }
+    if (!msg) {
+      formError.hidden = true;
+      formError.textContent = "";
+      return;
+    }
+    formError.textContent = msg;
+    formError.hidden = false;
+  };
+
+  const updateSubmitLabel = (): void => {
+    if (!(submitBtn instanceof HTMLButtonElement)) {
+      return;
+    }
+    const plan = plansData?.plans.find((p) => p.tier === selectedTier);
+    const pricePart = plan ? ` · ${formatBrl(plan.amountBrl)}` : "";
+    submitBtn.textContent =
+      selectedMethod === "PIX" ? `Gerar QR Code Pix${pricePart}` : `Ir para Mercado Pago${pricePart}`;
+  };
+
+  const renderPlans = (): void => {
+    if (!plansData) {
+      return;
+    }
+    plansGrid.replaceChildren(
+      ...plansData.plans.map((plan) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "supporter-plan-card";
+        card.classList.toggle("is-active", plan.tier === selectedTier);
+        card.setAttribute("role", "radio");
+        card.setAttribute("aria-checked", plan.tier === selectedTier ? "true" : "false");
+
+        const top = document.createElement("div");
+        top.className = "supporter-plan-top";
+        const badge = document.createElement("span");
+        badge.className = "supporter-plan-badge";
+        badge.textContent = plan.badge;
+        const price = document.createElement("strong");
+        price.className = "supporter-plan-price";
+        price.textContent = formatBrl(plan.amountBrl);
+        top.append(badge, price);
+
+        const title = document.createElement("span");
+        title.className = "supporter-plan-name";
+        title.textContent = plan.name;
+
+        const desc = document.createElement("span");
+        desc.className = "supporter-plan-desc";
+        desc.textContent = plan.description;
+
+        card.append(top, title, desc);
+        card.addEventListener("click", () => {
+          selectedTier = plan.tier;
+          renderPlans();
+          updateSubmitLabel();
+        });
+        return card;
+      }),
+    );
+
+    perksList.replaceChildren(
+      ...plansData.perks.map((perk) => {
+        const li = document.createElement("li");
+        li.textContent = perk;
+        return li;
+      }),
+    );
+
+    if (!plansData.enabled) {
+      showError("Checkout Mercado Pago temporariamente desativado no servidor.");
+    }
+    updateSubmitLabel();
+  };
+
+  const ensurePlansLoaded = async (): Promise<void> => {
+    if (plansData) {
+      return;
+    }
+    try {
+      plansData = await fetchSupporterPlans();
+      renderPlans();
+    } catch {
+      plansData = {
+        enabled: true,
+        currency: "BRL",
+        monthlyDays: 30,
+        plans: [
+          {
+            tier: "MONTHLY",
+            name: "Passe Mensal (30 dias)",
+            badge: "RENOVÁVEL",
+            amountBrl: 9.9,
+            description: "30 dias acumulam se você renovar antes de expirar.",
+          },
+          {
+            tier: "LIFETIME",
+            name: "Apoiador Vitalício",
+            badge: "PAGAMENTO ÚNICO",
+            amountBrl: 39.9,
+            description: "Permanente na Clareira, sem mensalidade e 0% Pay-to-Win.",
+          },
+        ],
+        perks: [
+          "Cargo ✨ Apoiador no Discord + cor/gradiente RGB de nick + selo pré-aprovado",
+          "/fly exclusivo na Clareira e no próprio Santuário com proteção anti-queda",
+          "Cor personalizada das bordas em poeira + partículas sutis e efeito de entrada",
+          "/hat cosmético + edição de poses de Suportes de Armadura (/armorstand)",
+          "Bancadas portáteis /craft, /loom e /stonecutter fora de combate (sem /ec)",
+          "Nome fixado no Mural de Apoiadores da Clareira e aqui no painel ao vivo",
+        ],
+      };
+      renderPlans();
+    }
+  };
+
+  const renderOrderView = (order: SupporterOrder): void => {
+    currentOrder = order;
+    if (formView) {
+      formView.hidden = true;
+    }
+    if (orderView) {
+      orderView.hidden = false;
+    }
+
+    const tierLabel = order.tier === "LIFETIME" ? "Apoiador Vitalício" : "Passe Mensal (30 dias)";
+    if (orderMeta) {
+      orderMeta.textContent = `${order.playerName} · ${tierLabel} · ${formatBrl(order.amountBrl)}`;
+    }
+
+    const isDone = order.status === "APPROVED" || order.status === "FULFILLED";
+    const isFailed = order.status === "REJECTED" || order.status === "EXPIRED";
+
+    if (orderStatusEl) {
+      orderStatusEl.className = "supporter-order-status";
+      if (isDone) {
+        orderStatusEl.classList.add("is-success");
+        orderStatusEl.textContent =
+          order.status === "FULFILLED"
+            ? "✓ Benefícios entregues na Clareira e no Discord!"
+            : "✓ Pagamento aprovado! Ativando benefícios no servidor (até 10s)...";
+      } else if (isFailed) {
+        orderStatusEl.classList.add("is-error");
+        orderStatusEl.textContent =
+          order.status === "EXPIRED"
+            ? "Pedido expirado ou cancelado. Você pode gerar um novo pagamento."
+            : "Pagamento recusado pelo Mercado Pago. Tente novamente.";
+      } else {
+        orderStatusEl.textContent = "Aguardando confirmação do Mercado Pago...";
+      }
+    }
+
+    if (pixBox) {
+      pixBox.hidden = !(order.status === "PENDING" && order.pixQrBase64 && order.pixQrCode);
+    }
+    if (cardBox) {
+      cardBox.hidden = !(order.status === "PENDING" && order.checkoutUrl && !order.pixQrBase64);
+    }
+    if (successBox) {
+      successBox.hidden = !isDone;
+    }
+
+    if (order.pixQrBase64 && qrImg instanceof HTMLImageElement) {
+      qrImg.src = order.pixQrBase64;
+    }
+    if (order.pixQrCode && pixCodeEl instanceof HTMLTextAreaElement) {
+      pixCodeEl.value = order.pixQrCode;
+    }
+    if (order.checkoutUrl && checkoutLink instanceof HTMLAnchorElement) {
+      checkoutLink.href = order.checkoutUrl;
+    }
+    if (isDone) {
+      if (successTitle) {
+        successTitle.textContent =
+          order.status === "FULFILLED"
+            ? `✨ ${order.playerName} agora é Apoiador do Nemeton!`
+            : `✓ Pagamento aprovado para ${order.playerName}!`;
+      }
+      if (successDetail) {
+        successDetail.textContent =
+          order.status === "FULFILLED"
+            ? "Cargo Discord, Mural na Clareira, cor/gradiente, /fly seguro, /hat, /armorstand e bancadas portáteis já estão liberados. Use /apoiador no jogo!"
+            : "O servidor está sincronizando seu passe com LuckPerms, Discord e o Mural da Clareira em até 10 segundos.";
+      }
+      window.dispatchEvent(new CustomEvent("nemeton:refresh-live"));
+    }
+    if (order.status === "FULFILLED" || isFailed) {
+      stopPolling();
+    }
+  };
+
+  const pollOrderOnce = async (orderId: string): Promise<void> => {
+    try {
+      const updated = await fetchSupporterOrder(orderId, true);
+      renderOrderView(updated);
+    } catch {
+      return;
+    }
+  };
+
+  const startPolling = (orderId: string): void => {
+    stopPolling();
+    pollTimer = window.setInterval(() => {
+      void pollOrderOnce(orderId);
+    }, 5000);
+  };
+
+  const showFormView = (): void => {
+    stopPolling();
+    currentOrder = null;
+    if (orderView) {
+      orderView.hidden = true;
+    }
+    if (formView) {
+      formView.hidden = false;
+    }
+    showError(null);
+  };
+
+  const openModal = (): void => {
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    void ensurePlansLoaded();
+    if (!currentOrder && nickInput instanceof HTMLInputElement) {
+      window.setTimeout(() => nickInput.focus(), 40);
+    }
+  };
+
+  const closeModal = (): void => {
+    modal.hidden = true;
+    document.body.style.overflow = "";
+    stopPolling();
+  };
+
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    if (target.closest("[data-open-supporter-modal]")) {
+      showFormView();
+      openModal();
+    }
+  });
+
+  closeBtn?.addEventListener("click", closeModal);
+  doneCloseBtn?.addEventListener("click", closeModal);
+  newOrderBtn?.addEventListener("click", showFormView);
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) {
+      closeModal();
+    }
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) {
+      closeModal();
+    }
+  });
+
+  modal.querySelectorAll<HTMLButtonElement>("[data-pay-method]").forEach((btn) => {
+    const method = btn.dataset.payMethod as CheckoutMethodId | undefined;
+    if (!method) {
+      return;
+    }
+    btn.addEventListener("click", () => {
+      selectedMethod = method;
+      modal.querySelectorAll<HTMLButtonElement>("[data-pay-method]").forEach((other) => {
+        const active = other.dataset.payMethod === method;
+        other.classList.toggle("is-active", active);
+        other.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      updateSubmitLabel();
+    });
+  });
+
+  if (nickInput instanceof HTMLInputElement) {
+    nickInput.addEventListener("input", () => {
+      window.clearTimeout(nickTimer);
+      verifiedNick = null;
+      const val = nickInput.value.trim();
+      if (!nickStatus) {
+        return;
+      }
+      if (val.length < 3) {
+        nickStatus.className = "supporter-field-hint";
+        nickStatus.textContent =
+          "É necessário já ter entrado ao menos uma vez na Clareira para evitar erro de digitação.";
+        return;
+      }
+      nickStatus.className = "supporter-field-hint";
+      nickStatus.textContent = "Verificando nick na Clareira...";
+      nickTimer = window.setTimeout(async () => {
+        const result = await lookupSupporterPlayer(val);
+        if (nickInput.value.trim() !== val) {
+          return;
+        }
+        if (result.found && result.playerName) {
+          verifiedNick = result.playerName;
+          if (result.activeTier === "LIFETIME") {
+            nickStatus.className = "supporter-field-hint is-warn";
+            nickStatus.textContent = `${result.playerName} já possui Apoiador Vitalício ativo!`;
+          } else if (result.activeTier === "MONTHLY") {
+            nickStatus.className = "supporter-field-hint is-ok";
+            nickStatus.textContent = `✓ ${result.playerName} encontrado (passe mensal ativo — nova compra acumula dias ou faz upgrade para Vitalício).`;
+          } else {
+            nickStatus.className = "supporter-field-hint is-ok";
+            nickStatus.textContent = `✓ Jogador encontrado na Clareira: ${result.playerName}`;
+          }
+        } else {
+          nickStatus.className = "supporter-field-hint is-err";
+          nickStatus.textContent =
+            result.error ?? "Nick ainda não registrado na Clareira. Entre uma vez no servidor antes de apoiar.";
+        }
+      }, 420);
+    });
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    showError(null);
+    if (!(nickInput instanceof HTMLInputElement) || !(emailInput instanceof HTMLInputElement)) {
+      return;
+    }
+    const nick = (verifiedNick ?? nickInput.value).trim();
+    const email = emailInput.value.trim();
+    if (nick.length < 3) {
+      showError("Informe seu nick exato no Minecraft (Java, Horizon ou .Nick no Bedrock).");
+      nickInput.focus();
+      return;
+    }
+    if (!email.includes("@") || !email.includes(".")) {
+      showError("Informe um e-mail válido para o recibo do Mercado Pago.");
+      emailInput.focus();
+      return;
+    }
+    if (submitBtn instanceof HTMLButtonElement) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Conectando ao Mercado Pago...";
+    }
+    try {
+      const order = await createSupporterCheckout({
+        nick,
+        email,
+        tier: selectedTier,
+        method: selectedMethod,
+      });
+      renderOrderView(order);
+      startPolling(order.orderId);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : "Erro ao iniciar pagamento.");
+    } finally {
+      if (submitBtn instanceof HTMLButtonElement) {
+        submitBtn.disabled = false;
+        updateSubmitLabel();
+      }
+    }
+  });
+
+  copyPixBtn?.addEventListener("click", async () => {
+    const code = currentOrder?.pixQrCode;
+    if (!code) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      if (pixCodeEl instanceof HTMLTextAreaElement) {
+        pixCodeEl.select();
+        document.execCommand("copy");
+      }
+    }
+    showToast("Código Pix copiado!");
+  });
+
+  checkNowBtn?.addEventListener("click", () => {
+    if (currentOrder) {
+      void pollOrderOnce(currentOrder.orderId);
+    }
+  });
+
+  cardCheckBtn?.addEventListener("click", () => {
+    if (currentOrder) {
+      void pollOrderOnce(currentOrder.orderId);
+    }
+  });
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const returnedOrderId = urlParams.get("pedido")?.trim();
+  if (returnedOrderId) {
+    openModal();
+    void pollOrderOnce(returnedOrderId).then(() => {
+      if (currentOrder && (currentOrder.status === "PENDING" || currentOrder.status === "APPROVED")) {
+        startPolling(returnedOrderId);
+      }
+    });
+  }
 }
 
 function bootstrap(): void {
   initScrollReveals();
-  initCopyFeedback();
+  const showToast = initCopyFeedback();
   initCommandBook();
   initLivePulse();
+  initSupporterCheckout(showToast);
 
   const heroStage = document.getElementById("inicio");
   const canvas = document.getElementById("sanctuary-canvas");

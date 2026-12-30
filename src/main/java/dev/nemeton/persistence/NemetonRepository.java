@@ -510,6 +510,78 @@ public final class NemetonRepository {
                 supporter.borderColor(), timestamp(supporter.updatedAt()));
     }
 
+    public record ApprovedSupporterOrder(
+            String orderId,
+            UUID playerId,
+            String playerName,
+            SupporterTier tier,
+            String mpPaymentId
+    ) { }
+
+    public void upsertKnownPlayer(UUID playerId, String playerName, Instant seenAt) {
+        if (playerId == null || playerName == null || playerName.isBlank()) return;
+        String cleanName = playerName.trim();
+        String lower = cleanName.toLowerCase(Locale.ROOT);
+        Timestamp ts = timestamp(seenAt == null ? Instant.now() : seenAt);
+        database.transaction(connection -> {
+            try (PreparedStatement clear = connection.prepareStatement(
+                    "DELETE FROM known_players WHERE player_name_lower=? AND player_uuid<>?")) {
+                clear.setString(1, lower);
+                clear.setString(2, playerId.toString());
+                clear.executeUpdate();
+            }
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO known_players(player_uuid,player_name,player_name_lower,first_seen_at,last_seen_at) "
+                            + "VALUES(?,?,?,?,?) "
+                            + "ON DUPLICATE KEY UPDATE player_name=VALUES(player_name), "
+                            + "player_name_lower=VALUES(player_name_lower), last_seen_at=VALUES(last_seen_at)")) {
+                ps.setString(1, playerId.toString());
+                ps.setString(2, cleanName);
+                ps.setString(3, lower);
+                ps.setTimestamp(4, ts);
+                ps.setTimestamp(5, ts);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    public List<ApprovedSupporterOrder> findApprovedSupporterOrders(int limit) {
+        int safeLimit = Math.max(1, Math.min(50, limit));
+        return database.transaction(connection -> {
+            List<ApprovedSupporterOrder> list = new ArrayList<>();
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "SELECT order_id,player_uuid,player_name,tier,mp_payment_id "
+                            + "FROM supporter_orders WHERE status='APPROVED' "
+                            + "ORDER BY approved_at ASC, created_at ASC LIMIT ?")) {
+                ps.setInt(1, safeLimit);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        list.add(new ApprovedSupporterOrder(
+                                rs.getString("order_id"),
+                                UUID.fromString(rs.getString("player_uuid")),
+                                rs.getString("player_name"),
+                                SupporterTier.valueOf(rs.getString("tier")),
+                                rs.getString("mp_payment_id")));
+                    }
+                }
+            }
+            return list;
+        });
+    }
+
+    public boolean markSupporterOrderFulfilled(String orderId, Instant fulfilledAt) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE supporter_orders SET status='FULFILLED', fulfilled_at=? "
+                            + "WHERE order_id=? AND status='APPROVED'")) {
+                ps.setTimestamp(1, timestamp(fulfilledAt == null ? Instant.now() : fulfilledAt));
+                ps.setString(2, orderId);
+                return ps.executeUpdate() > 0;
+            }
+        });
+    }
+
     public Optional<Supporter> findSupporterByExternalPaymentId(String externalPaymentId) {
         if (externalPaymentId == null || externalPaymentId.isBlank()) return Optional.empty();
         return database.transaction(connection -> {

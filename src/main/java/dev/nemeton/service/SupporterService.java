@@ -113,14 +113,17 @@ public final class SupporterService implements Listener, TabExecutor {
         discord.syncSupporterRole(playerId, granted.discordId(), true, true);
         Player online = Bukkit.getPlayer(playerId);
         if (online != null && online.isOnline()) {
-            refreshVisual(online);
-            online.playSound(online.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.15f);
-            online.sendMessage("§8§m                                                ");
-            online.sendMessage("§a§l✨ OBRIGADO POR APOIAR O NEMETON!");
-            online.sendMessage("§7Passe ativado: §e" + granted.tier().displayName()
-                    + (granted.expiresAt() == null ? " §a(sem expiração)" : " §7até §f" + DATE_FORMAT.format(granted.expiresAt())));
-            online.sendMessage("§7Use §f/apoiador §7para configurar cor, título, partículas, §f/fly§7, §f/hat §7e bancadas.");
-            online.sendMessage("§8§m                                                ");
+            runOnMainThread(() -> {
+                if (!online.isOnline()) return;
+                refreshVisual(online);
+                online.playSound(online.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.15f);
+                online.sendMessage("§8§m                                                ");
+                online.sendMessage("§a§l✨ OBRIGADO POR APOIAR O NEMETON!");
+                online.sendMessage("§7Passe ativado: §e" + granted.tier().displayName()
+                        + (granted.expiresAt() == null ? " §a(sem expiração)" : " §7até §f" + DATE_FORMAT.format(granted.expiresAt())));
+                online.sendMessage("§7Use §f/apoiador §7para configurar cor, título, partículas, §f/fly§7, §f/hat §7e bancadas.");
+                online.sendMessage("§8§m                                                ");
+            });
         }
         runOnMainThread(this::spawnMural);
         return granted;
@@ -149,6 +152,52 @@ public final class SupporterService implements Listener, TabExecutor {
         }
         runOnMainThread(this::spawnMural);
         return true;
+    }
+
+    public void syncKnownPlayersOnStartup() {
+        try {
+            Instant now = Instant.now();
+            for (OfflinePlayer offline : Bukkit.getOfflinePlayers()) {
+                if (offline.getName() != null && !offline.getName().isBlank()) {
+                    long seenMs = offline.getLastSeen();
+                    Instant seenAt = seenMs > 0L ? Instant.ofEpochMilli(seenMs) : now;
+                    repository.upsertKnownPlayer(offline.getUniqueId(), offline.getName(), seenAt);
+                }
+            }
+            for (Supporter supporter : state.supporters()) {
+                repository.upsertKnownPlayer(supporter.playerId(), supporter.playerName(), supporter.updatedAt());
+            }
+        } catch (Exception error) {
+            plugin.getLogger().warning("Falha ao sincronizar known_players no boot: " + error.getMessage());
+        }
+    }
+
+    public void pollApprovedOrders() {
+        if (!settings.supporter().enabled()) return;
+        List<NemetonRepository.ApprovedSupporterOrder> approved;
+        try {
+            approved = repository.findApprovedSupporterOrders(20);
+        } catch (Exception error) {
+            plugin.getLogger().warning("Falha ao consultar pedidos aprovados do Mercado Pago: " + error.getMessage());
+            return;
+        }
+        if (approved.isEmpty()) return;
+
+        for (NemetonRepository.ApprovedSupporterOrder order : approved) {
+            try {
+                String externalId = (order.mpPaymentId() != null && !order.mpPaymentId().isBlank())
+                        ? "mp:" + order.mpPaymentId().trim()
+                        : "order:" + order.orderId();
+                if (repository.findSupporterByExternalPaymentId(externalId).isEmpty()) {
+                    grant(order.playerId(), order.playerName(), order.tier(), PaymentProvider.MERCADOPAGO, externalId);
+                }
+                repository.markSupporterOrderFulfilled(order.orderId(), Instant.now());
+                plugin.getLogger().info("Pedido Mercado Pago " + order.orderId()
+                        + " entregue para " + order.playerName() + " (" + order.tier().name() + ").");
+            } catch (Exception error) {
+                plugin.getLogger().warning("Falha ao entregar pedido " + order.orderId() + ": " + error.getMessage());
+            }
+        }
     }
 
     public void tickExpirations() {
@@ -573,6 +622,13 @@ public final class SupporterService implements Listener, TabExecutor {
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player player = event.getPlayer();
+        UUID playerId = player.getUniqueId();
+        String playerName = player.getName();
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            try {
+                repository.upsertKnownPlayer(playerId, playerName, Instant.now());
+            } catch (Exception ignored) { }
+        });
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline()) return;
             Optional<Supporter> existing = state.supporter(player.getUniqueId());

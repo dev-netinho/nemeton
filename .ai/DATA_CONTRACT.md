@@ -9,6 +9,7 @@
   - `V4__phase2_bosses_market_events.sql`: troféus físicos de clã (`clan_trophies`), mercado offline (`market_listings`, `market_deliveries`), placar/campeões mensais da Coroa da Clareira (`season_scores`, `season_champions`) e histórico de abates de Bosses (`boss_kills`).
   - `V5__supporters_system.sql`: tabela `supporters` (`player_uuid` PK, `player_name`, `discord_id`, `tier` `MONTHLY|LIFETIME`, `status` `ACTIVE|EXPIRED|REVOKED`, `started_at`, `expires_at`, `payment_provider` `MANUAL|MERCADOPAGO`, `external_payment_id` UNIQUE nullable, `nick_color`, `title_text`, `particle_style`, `join_effect`, `clan_tag_color`, `territory_greeting`, `updated_at`) pronta para webhook Mercado Pago na Fase 4.
   - `V6__block_exact_territories.sql`: tabelas `sanctuary_areas` e `clan_claim_areas` (`id` PK, `world_name`, `min_x`, `min_z`, `max_x`, `max_z`) com migração automática sem perda das tabelas legadas `sanctuaries`/`clan_claims` + coluna `supporters.border_color` (`DEFAULT` ou cor cosmética da poeira de borda).
+  - `V7__supporter_orders.sql`: tabelas `known_players` (`player_uuid` PK, `player_name`, `player_name_lower` UNIQUE) e `supporter_orders` (`order_id` PK, `player_uuid`, `tier`, `payment_method` `PIX|CHECKOUT_PRO`, `amount_brl`, `status` `PENDING|APPROVED|FULFILLED|REJECTED|EXPIRED`, `mp_payment_id` UNIQUE nullable, `mp_preference_id`, `pix_qr_code`, `pix_qr_base64`, `checkout_url`).
 - Acesso JDBC via variáveis de ambiente (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), recusando senha padrão `change-me`.
 
 ## Contrato de Demarcação Bloco a Bloco (`ClaimWandService`)
@@ -26,8 +27,8 @@
 
 ## Variáveis de Ambiente (`.env` — fora do Git, `chmod 600`)
 
-- Segredos: `MARIADB_ROOT_PASSWORD`, `DB_PASSWORD`, `RCON_PASSWORD`, `DISCORD_BOT_TOKEN`, `RESTIC_PASSWORD`.
-- Configuração runtime: `DB_NAME`, `DB_USER`, `TZ`, `MC_IMAGE`, `MC_VERSION`, `MC_MEMORY`, `MC_INIT_MEMORY`, `MC_MEMORY_LIMIT`, `MC_MAX_PLAYERS`, `MC_VIEW_DISTANCE`, `MC_SIMULATION_DISTANCE`, `DB_MEMORY_LIMIT`, `DISCORD_GUILD_ID`, `RESTIC_REPOSITORY`, `RCLONE_REMOTE`.
+- Segredos: `MARIADB_ROOT_PASSWORD`, `DB_PASSWORD`, `RCON_PASSWORD`, `DISCORD_BOT_TOKEN`, `RESTIC_PASSWORD`, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`.
+- Configuração runtime: `DB_NAME`, `DB_USER`, `TZ`, `MC_IMAGE`, `MC_VERSION`, `MC_MEMORY`, `MC_INIT_MEMORY`, `MC_MEMORY_LIMIT`, `MC_MAX_PLAYERS`, `MC_VIEW_DISTANCE`, `MC_SIMULATION_DISTANCE`, `DB_MEMORY_LIMIT`, `DISCORD_GUILD_ID`, `PUBLIC_BASE_URL`, `SUPPORTER_MONTHLY_PRICE_BRL`, `SUPPORTER_LIFETIME_PRICE_BRL`, `SUPPORTER_MONTHLY_DAYS`, `RESTIC_REPOSITORY`, `RCLONE_REMOTE`.
 
 ## Itens Customizados e Resource Packs (Java ↔ Bedrock)
 
