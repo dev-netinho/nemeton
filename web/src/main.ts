@@ -902,7 +902,13 @@ function initSupporterCheckout(showToast: (message: string) => void): void {
     showError(null);
   };
 
-  const openModal = (): void => {
+  const openModal = (preferredTier?: SupporterTierId): void => {
+    if (preferredTier === "MONTHLY" || preferredTier === "LIFETIME") {
+      selectedTier = preferredTier;
+      if (plansData) {
+        renderPlans();
+      }
+    }
     modal.hidden = false;
     document.body.style.overflow = "hidden";
     void ensurePlansLoaded();
@@ -917,14 +923,68 @@ function initSupporterCheckout(showToast: (message: string) => void): void {
     stopPolling();
   };
 
+  const syncShowcasePrices = (data: SupporterPlansResponse): void => {
+    const monthly = data.plans.find((p) => p.tier === "MONTHLY");
+    const lifetime = data.plans.find((p) => p.tier === "LIFETIME");
+    const monthlyEl = document.getElementById("showcase-monthly-price");
+    const lifetimeEl = document.getElementById("showcase-lifetime-price");
+    if (monthly && monthlyEl) {
+      monthlyEl.textContent = formatBrl(monthly.amountBrl);
+    }
+    if (lifetime && lifetimeEl) {
+      lifetimeEl.textContent = formatBrl(lifetime.amountBrl);
+    }
+  };
+
+  const initNickPreview = (): void => {
+    const swatches = document.getElementById("nick-preview-swatches");
+    const tagEl = document.getElementById("nick-preview-tag");
+    const nameEl = document.getElementById("nick-preview-name");
+    if (!swatches || !tagEl || !nameEl) {
+      return;
+    }
+    swatches.querySelectorAll<HTMLButtonElement>("[data-preview-color]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pair = (btn.dataset.previewColor ?? "#4ade80,#4ade80").split(",");
+        const start = pair[0] ?? "#4ade80";
+        const end = pair[1] ?? start;
+        const title = btn.dataset.previewTitle ?? "Apoiador";
+
+        tagEl.textContent = `[${title}]`;
+        tagEl.style.color = start;
+        nameEl.style.color = end;
+
+        swatches.querySelectorAll<HTMLButtonElement>("[data-preview-color]").forEach((other) => {
+          const active = other === btn;
+          other.classList.toggle("is-active", active);
+          other.setAttribute("aria-checked", active ? "true" : "false");
+        });
+      });
+    });
+  };
+
+  initNickPreview();
+  void fetchSupporterPlans()
+    .then((data) => {
+      plansData = data;
+      syncShowcasePrices(data);
+      renderPlans();
+    })
+    .catch(() => {
+      return;
+    });
+
   document.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Element)) {
       return;
     }
-    if (target.closest("[data-open-supporter-modal]")) {
+    const trigger = target.closest<HTMLElement>("[data-open-supporter-modal]");
+    if (trigger) {
+      const tierAttr = trigger.dataset.openSupporterModal;
+      const tier = tierAttr === "MONTHLY" || tierAttr === "LIFETIME" ? tierAttr : undefined;
       showFormView();
-      openModal();
+      openModal(tier);
     }
   });
 
