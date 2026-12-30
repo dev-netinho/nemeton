@@ -183,13 +183,17 @@ export const TUTORIALS: readonly TutorialSpec[] = [
         detail: "O voo panorâmico de 15s roda suave com Shift para sair na hora. Quando quiser, use /tutorial (ou /jornada) para abrir os 6 capítulos e Dioramas 3D.",
       },
       {
+        title: "Entre na Voz por Proximidade (sem modpack)",
+        detail: "Com o Discord vinculado, entre no canal de voz 🌳 Lobby do Nemeton. Ao chegar a até 48 blocos horizontais (24 verticais) de outros jogadores no jogo, o bot cria e move vocês automaticamente para uma sala de voz privada — funciona em Java, Bedrock e Horizon.",
+      },
+      {
         title: "Evolua nos 8 Marcos Orgânicos",
         detail: "Toasts nativos (nemeton:tutorial/*) disparam apenas no momento real do jogo (sair dos portões, selar base, minerar Essência). Silencie quando quiser com /tutorial silenciar.",
       },
     ],
     facts: [
       { label: "Spawn seguro", value: "X 1340 · Y 72 · Z 1460" },
-      { label: "Economia", value: "0% P2W · Zero moeda virtual" },
+      { label: "Voz proximidade", value: "Discord 🌳 Lobby · 48 blocos (sem mod)" },
       { label: "Marcos no jogo", value: "8 Toasts (0 recompensas em itens)" },
       { label: "Kits iniciais", value: "/kit (único) · /kit lascado (10m)" },
     ],
@@ -503,6 +507,7 @@ export const COMMAND_GROUPS: readonly CommandGroup[] = [
     id: "discord",
     label: "Discord",
     items: [
+      { command: "🌳 Lobby do Nemeton", title: "Voz por proximidade (sem modpack)", description: "Entre nesse canal de voz no Discord com a conta vinculada: ao ficar a até 48 blocos (24 verticais) de outros jogadores, o bot move vocês para uma sala dinâmica e devolve ao Lobby acima de 56 blocos (Java, Bedrock e Horizon)." },
       { command: "/coroa", title: "Placar no Discord", description: "Consulta a liderança mensal da Coroa da Clareira direto no chat do Discord." },
       { command: "/clan status", title: "Resumo do clã", description: "Mostra membros, território, cofre e escudo do clã sem abrir o jogo." },
       { command: "/clan recrutar @pessoa", title: "Recrutar membro", description: "Envia convite oficial pelo Discord (confirmado no jogo com /clan aceitar)." },
