@@ -147,20 +147,20 @@ export function createMinecraftBlockAtlas(maxAnisotropy = 8): THREE.CanvasTextur
     ctx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
 
     drawTile(ctx, TILE.GRASS_TOP, (px, rand) => {
-      fillNoise(px, rand, ["#559b41", "#4b8c38", "#61aa4a", "#437f32", "#6bb653"]);
+      fillNoise(px, rand, ["#4f8a42", "#4a823e", "#559247", "#467b3a", "#5a974c"]);
     });
 
     drawTile(ctx, TILE.GRASS_SIDE, (px, rand) => {
-      const dirtColors = ["#7c5839", "#69482d", "#8d6644", "#5c3f26"];
-      const grassColors = ["#57a042", "#4c8f39", "#65b04d", "#417e31"];
+      const dirtColors = ["#75563b", "#6b4d34", "#7e5e41", "#62462f"];
+      const grassColors = ["#518d43", "#4b833e", "#589649", "#457a39"];
       const overhang = [4, 5, 4, 3, 5, 6, 4, 3, 5, 4, 6, 5, 3, 4, 5, 4];
       for (let y = 0; y < 16; y += 1) {
         for (let x = 0; x < 16; x += 1) {
           const depth = overhang[x] ?? 4;
           if (y < depth) {
-            px(x, y, y === depth - 1 ? "#3c722c" : pick(grassColors, rand()));
-          } else if (rand() < 0.08) {
-            px(x, y, "#8a8e92");
+            px(x, y, y === depth - 1 ? "#3e6f33" : pick(grassColors, rand()));
+          } else if (rand() < 0.05) {
+            px(x, y, "#818588");
           } else {
             px(x, y, pick(dirtColors, rand()));
           }
@@ -171,17 +171,17 @@ export function createMinecraftBlockAtlas(maxAnisotropy = 8): THREE.CanvasTextur
     drawTile(ctx, TILE.DIRT, (px, rand) => {
       for (let y = 0; y < 16; y += 1) {
         for (let x = 0; x < 16; x += 1) {
-          if (rand() < 0.08) {
-            px(x, y, "#878c90");
+          if (rand() < 0.05) {
+            px(x, y, "#7f8387");
           } else {
-            px(x, y, pick(["#7b5738", "#69482d", "#8c6543", "#5b3e26"], rand()));
+            px(x, y, pick(["#75563b", "#6b4d34", "#7d5d40", "#634730"], rand()));
           }
         }
       }
     });
 
     drawTile(ctx, TILE.MOSS, (px, rand) => {
-      fillNoise(px, rand, ["#518b3c", "#62a047", "#437730", "#6fb052", "#3a6929"]);
+      fillNoise(px, rand, ["#4e833e", "#578e45", "#477938", "#5f964c", "#427134"]);
     });
 
     drawTile(ctx, TILE.STONE, (px, rand) => {
@@ -286,10 +286,10 @@ export function createMinecraftBlockAtlas(maxAnisotropy = 8): THREE.CanvasTextur
     ): void => {
       for (let y = 0; y < 16; y += 1) {
         for (let x = 0; x < 16; x += 1) {
-          const checker = (x + y * 3) % 5 === 0 && rand() < 0.55;
-          if (checker) {
+          const patch = ((x >> 1) + (y >> 1) * 3) % 5 === 0 && rand() < 0.42;
+          if (patch) {
             px(x, y, shadow);
-          } else if (blossoms && rand() < 0.13) {
+          } else if (blossoms && rand() < 0.08) {
             px(x, y, pick(blossoms, rand()));
           } else {
             px(x, y, pick(greens, rand()));
@@ -299,29 +299,29 @@ export function createMinecraftBlockAtlas(maxAnisotropy = 8): THREE.CanvasTextur
     };
 
     drawTile(ctx, TILE.OAK_LEAVES, (px, rand) => {
-      drawLeaves(px, rand, ["#46893b", "#57a047", "#3b7731", "#64b052"], "#254e20");
+      drawLeaves(px, rand, ["#467d3d", "#4f8944", "#407438", "#56924b"], "#34622e");
     });
 
     drawTile(ctx, TILE.DARK_OAK_LEAVES, (px, rand) => {
-      drawLeaves(px, rand, ["#356f30", "#42833a", "#2b5c27"], "#1a3c19");
+      drawLeaves(px, rand, ["#376632", "#3f7239", "#315d2d"], "#274c24");
     });
 
     drawTile(ctx, TILE.AZALEA_LEAVES, (px, rand) => {
-      drawLeaves(px, rand, ["#5aa244", "#6db852", "#4b8c38", "#79c45c"], "#2d5c24");
+      drawLeaves(px, rand, ["#548d44", "#5e9a4c", "#4b823d", "#66a353"], "#3c6d31");
     });
 
     drawTile(ctx, TILE.FLOWERING_LEAVES, (px, rand) => {
       drawLeaves(
         px,
         rand,
-        ["#579b43", "#498737", "#67ad50"],
-        "#2b5623",
-        ["#cf82f5", "#e7b2ff", "#b562df"],
+        ["#518942", "#487e3a", "#5b944b"],
+        "#39682f",
+        ["#c689e8", "#d7a8f2", "#b370dc"],
       );
     });
 
     drawTile(ctx, TILE.SPRUCE_LEAVES, (px, rand) => {
-      drawLeaves(px, rand, ["#33684a", "#3f7a58", "#29573d"], "#1b3c2a");
+      drawLeaves(px, rand, ["#346249", "#3d6f54", "#2d5740"], "#244734");
     });
 
     drawTile(ctx, TILE.PLASTER, (px, rand) => {

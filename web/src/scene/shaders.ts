@@ -58,8 +58,8 @@ const SPORE_VERTEX = `
 
     vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = clamp(aSize * (230.0 / max(28.0, -mvPos.z)), 2.0, 8.5);
-    vAlpha = 0.32 + 0.56 * (0.5 + 0.5 * sin(uTime * 1.8 + aPhase * 12.0));
+    gl_PointSize = clamp(aSize * (165.0 / max(32.0, -mvPos.z)), 1.8, 5.2);
+    vAlpha = 0.16 + 0.32 * (0.5 + 0.5 * sin(uTime * 1.4 + aPhase * 12.0));
   }
 `;
 
@@ -175,7 +175,7 @@ export function createAtmosphere(): AtmosphereHandle {
   }
   group.add(cloudGroup);
 
-  const sporeCount = 520;
+  const sporeCount = 96;
   const positions = new Float32Array(sporeCount * 3);
   const colors = new Float32Array(sporeCount * 3);
   const sizes = new Float32Array(sporeCount);
@@ -196,10 +196,10 @@ export function createAtmosphere(): AtmosphereHandle {
   };
 
   for (let i = 0; i < sporeCount; i += 1) {
-    const radius = 16 + rand() * 140;
+    const radius = 12 + rand() * 56;
     const angle = rand() * Math.PI * 2;
     positions[i * 3] = Math.cos(angle) * radius;
-    positions[i * 3 + 1] = (rand() - 0.35) * 90;
+    positions[i * 3 + 1] = 2 + rand() * 58;
     positions[i * 3 + 2] = Math.sin(angle) * radius;
 
     const col = palette[Math.floor(rand() * palette.length)] ?? palette[0]!;
@@ -207,7 +207,7 @@ export function createAtmosphere(): AtmosphereHandle {
     colors[i * 3 + 1] = col.g;
     colors[i * 3 + 2] = col.b;
 
-    sizes[i] = 1.6 + rand() * 2.8;
+    sizes[i] = 1.4 + rand() * 1.8;
     phases[i] = rand();
   }
 

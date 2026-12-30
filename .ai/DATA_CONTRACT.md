@@ -54,6 +54,18 @@
 - Entrega Java: `resource-pack.java-url` + `resource-pack.java-sha1` em `config.yml`.
 - Entrega Bedrock: `Nemeton-Bedrock.mcpack` em `plugins/Geyser-Spigot/packs/` + `nemeton-items.json` em `plugins/Geyser-Spigot/custom_mappings/`.
 
+## API Ao Vivo Somente-Leitura (`api/server.py` → `/api/live` & `/api/health`)
+
+- **Transporte:** Container interno `api:8090` (`python:3.13-alpine` + `PyMySQL`, `read_only`, `user: 1000:1000`, `cap_drop: ALL`, `64M` RAM), acessível somente via proxy reverso same-origin `/api/` no `ops/nginx/site.conf` (sem porta exposta no host).
+- **Segurança & Privacidade:** Sessão SQL estritamente `SET SESSION TRANSACTION READ ONLY`, cache TTL em memória de `15s`, zero exposição de `player_uuid`, `discord_id`, `external_payment_id`, `payment_provider` ou coordenadas privadas de troféus/bases.
+- **Payload `GET /api/live`:**
+  - `season`: `key` (`YYYY-MM` `America/Belem`), `weeklyBoss` (fórmula idêntica a `CrownRules.weeklyHighlightBoss` + `bonusPoints: 150`), `supplyDropTimes` (`["14:00","20:00","23:00"]`).
+  - `summary`: contadores reais (`activeClans`, `activeTrophies`, `totalBossKills`, `activeMarketListings`, `activeSupporters`, `activeSieges`).
+  - `reigningChampion`: último registro de `season_champions` ou `null`.
+  - `leaderboard`: Top 10 de `season_scores` da temporada atual ordenado por `CrownRules.RANK_ORDER`.
+  - `bossKills`: últimos 8 abates de `boss_kills` (sem coordenadas).
+  - `supporters`: apoiadores ativos de `supporters` com `playerName`, `tier`, `titleLabel`, `startHex`/`endHex` e `startedAt`.
+
 ## Regiões WorldGuard & DNS
 
 - Prioridades WorldGuard: `nemeton_hub` (`100`) > `sanctuary_area_*` (`50`, com `ENTRY=DENY`) > `siege_*` (`25`, explosões + acesso a baús durante cerco ativo) > `raid_*` (`20`) > `clan_area_*` (`10`, com `PVP=ALLOW`). Regiões legadas por chunk são limpas automaticamente no boot.

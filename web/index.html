@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Nemeton — Survival Vanilla+ persistente com cross-play entre Minecraft Java (26.3/26.4.1), Bedrock (26.40–26.71) e Horizon. 0% pay-to-win, Santuário bloco a bloco, Cerco 24/7, Mercado Físico e 4 Grandes Bosses."
+      content="Nemeton — Survival Vanilla+ persistente com cross-play entre Minecraft Java (26.3/26.4.1), Bedrock (26.40–26.71) e Horizon. 0% pay-to-win, Santuário bloco a bloco, Cerco 24/7, Mercado Físico, 4 Grandes Bosses e placar ao vivo."
     />
     <meta name="theme-color" content="#0b100e" />
     <link rel="canonical" href="https://nemeton.olua.me/" />
@@ -15,23 +15,8 @@
   <body>
     <a class="skip-link" href="#mundo">Pular para o conteúdo</a>
 
-    <section class="hero-stage" id="inicio" aria-label="Maquete 3D da Clareira do Nemeton">
+    <section class="hero-stage" id="inicio" aria-label="Nemeton — Acesso rápido e maquete 3D da Clareira">
       <div class="celestial-backdrop" aria-hidden="true"></div>
-
-      <div class="webgl-viewport" id="sanctuary-stage-wrap">
-        <canvas id="sanctuary-canvas" aria-label="Maquete 3D interativa da Clareira do Nemeton"></canvas>
-        <svg class="tether-layer" id="tether-layer" aria-hidden="true">
-          <path id="tether-java" class="tether-line tether-line--java" d="" />
-          <rect id="dot-java" class="tether-dot tether-dot--java" x="0" y="0" width="7" height="7" />
-          <path id="tether-bedrock" class="tether-line tether-line--bedrock" d="" />
-          <rect id="dot-bedrock" class="tether-dot tether-dot--bedrock" x="0" y="0" width="7" height="7" />
-          <path id="tether-horizon" class="tether-line tether-line--horizon" d="" />
-          <rect id="dot-horizon" class="tether-dot tether-dot--horizon" x="0" y="0" width="7" height="7" />
-        </svg>
-        <div class="webgl-fallback" id="webgl-fallback" hidden>
-          <p>Visualização 3D indisponível neste navegador — todos os endereços, tutoriais, mapa ao vivo e comandos seguem ativos.</p>
-        </div>
-      </div>
 
       <header class="topbar">
         <a class="brand" href="#inicio" aria-label="Nemeton, voltar ao topo">
@@ -50,9 +35,11 @@
         <nav class="nav-links" aria-label="Navegação principal">
           <a href="#mundo">O Mundo</a>
           <span class="nav-sep" aria-hidden="true">·</span>
+          <a href="#ao-vivo">Ao Vivo</a>
+          <span class="nav-sep" aria-hidden="true">·</span>
           <a href="#tutoriais">Tutoriais</a>
           <span class="nav-sep" aria-hidden="true">·</span>
-          <a href="https://mapa-nemeton.olua.me/?world=minecraft_overworld&zoom=5&x=1340&z=1460" target="_blank" rel="noreferrer">Mapa ao Vivo</a>
+          <a href="https://mapa-nemeton.olua.me/?world=minecraft_overworld&zoom=5&x=1340&z=1460" target="_blank" rel="noreferrer">Mapa</a>
           <span class="nav-sep" aria-hidden="true">·</span>
           <a href="#comandos">Comandos</a>
         </nav>
@@ -65,144 +52,154 @@
         </a>
       </header>
 
-      <div class="hero-copy">
-        <h1 class="hero-headline">ENTRE NA CLAREIRA</h1>
-        <p class="hero-subtitle">
-          Survival Vanilla+ persistente · Java 26.3/26.4.1,<br />
-          Bedrock 26.40–26.71 e Horizon
-        </p>
-        <div class="hero-meta-pills" aria-label="Características do servidor">
-          <span class="meta-pill">0% pay-to-win</span>
-          <span class="meta-pill">Zero moeda virtual</span>
-          <span class="meta-pill meta-pill--mono">X 1340 · Y 72 · Z 1460</span>
-        </div>
-      </div>
-
-      <aside class="connect-dock" aria-label="Endereços de conexão e mapa ao vivo">
-        <div class="connect-row" data-edition-trigger="java">
-          <div class="connect-row-info">
-            <span class="connect-label">JAVA / HORIZON ·</span>
-            <code class="connect-address">nemeton.olua.me</code>
+      <div class="hero-left-col" id="hero-left-col">
+        <div class="hero-copy">
+          <h1 class="hero-headline">UM MUNDO.<br />TRÊS EDIÇÕES.</h1>
+          <p class="hero-subtitle">
+            Survival Vanilla+ persistente com cross-play nativo entre Java 26.3/26.4.1, Bedrock 26.40–26.71 e
+            Horizon (Rust Edition).
+          </p>
+          <div class="hero-meta-pills" aria-label="Características do servidor">
+            <span class="meta-pill">0% pay-to-win</span>
+            <span class="meta-pill">Zero moeda virtual</span>
+            <span class="meta-pill meta-pill--mono">X 1340 · Y 72 · Z 1460</span>
           </div>
-          <button
-            class="copy-btn"
-            type="button"
-            data-copy="nemeton.olua.me"
-            data-edition="java"
-            aria-label="Copiar endereço Java e Horizon nemeton.olua.me"
+        </div>
+
+        <aside class="connect-dock" aria-label="Endereços de conexão e mapa ao vivo">
+          <div class="connect-row" data-edition-trigger="java">
+            <div class="connect-row-info">
+              <span class="connect-label">JAVA / HORIZON ·</span>
+              <code class="connect-address">nemeton.olua.me</code>
+            </div>
+            <button
+              class="copy-btn"
+              type="button"
+              data-copy="nemeton.olua.me"
+              data-edition="java"
+              aria-label="Copiar endereço Java e Horizon nemeton.olua.me"
+            >
+              COPIAR
+            </button>
+          </div>
+
+          <div class="connect-row" data-edition-trigger="bedrock">
+            <div class="connect-row-info">
+              <span class="connect-label">BEDROCK ·</span>
+              <code class="connect-address">b.nemeton.olua.me:59460</code>
+            </div>
+            <button
+              class="copy-btn"
+              type="button"
+              data-copy="b.nemeton.olua.me:59460"
+              data-edition="bedrock"
+              aria-label="Copiar endereço Bedrock b.nemeton.olua.me:59460"
+            >
+              COPIAR
+            </button>
+          </div>
+
+          <a
+            class="map-cta"
+            href="https://mapa-nemeton.olua.me/?world=minecraft_overworld&zoom=5&x=1340&z=1460"
+            target="_blank"
+            rel="noreferrer"
           >
-            COPIAR
-          </button>
-        </div>
-
-        <div class="connect-row" data-edition-trigger="bedrock">
-          <div class="connect-row-info">
-            <span class="connect-label">BEDROCK ·</span>
-            <code class="connect-address">b.nemeton.olua.me:59460</code>
-          </div>
-          <button
-            class="copy-btn"
-            type="button"
-            data-copy="b.nemeton.olua.me:59460"
-            data-edition="bedrock"
-            aria-label="Copiar endereço Bedrock b.nemeton.olua.me:59460"
-          >
-            COPIAR
-          </button>
-        </div>
-
-        <a
-          class="map-cta"
-          href="https://mapa-nemeton.olua.me/?world=minecraft_overworld&zoom=5&x=1340&z=1460"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <span>Abrir Mapa ao Vivo</span>
-          <svg class="icon-inline" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </a>
-      </aside>
-
-      <div class="ring-badges-group" aria-label="Edições representadas nos anéis orbitais">
-        <button
-          type="button"
-          class="ring-badge ring-badge--java"
-          id="badge-java"
-          data-edition-badge="java"
-          data-copy="nemeton.olua.me"
-          aria-label="Anel Java 26.3 / 26.4.1 — copiar endereço"
-        >
-          <strong>JAVA</strong>
-          <span class="ring-dot" aria-hidden="true">·</span>
-          <span>26.3 / 26.4.1</span>
-        </button>
-
-        <button
-          type="button"
-          class="ring-badge ring-badge--bedrock"
-          id="badge-bedrock"
-          data-edition-badge="bedrock"
-          data-copy="b.nemeton.olua.me:59460"
-          aria-label="Anel Bedrock 26.40–26.71 — copiar endereço"
-        >
-          <strong>BEDROCK</strong>
-          <span class="ring-dot" aria-hidden="true">·</span>
-          <span>26.40–26.71</span>
-        </button>
-
-        <button
-          type="button"
-          class="ring-badge ring-badge--horizon"
-          id="badge-horizon"
-          data-edition-badge="horizon"
-          data-copy="nemeton.olua.me"
-          aria-label="Anel Horizon Rust Edition — copiar endereço"
-        >
-          <strong>HORIZON</strong>
-          <span class="ring-dot" aria-hidden="true">·</span>
-          <span>Rust Edition</span>
-        </button>
-      </div>
-
-      <div class="edition-callout" id="edition-callout" hidden aria-live="polite"></div>
-
-      <div class="camera-controls" role="group" aria-label="Controles da câmera 3D">
-        <button type="button" class="cam-zoom-btn" id="zoom-out-btn" aria-label="Afastar câmera 3D" title="Afastar 3D">−</button>
-        <button type="button" class="cam-zoom-btn" id="zoom-in-btn" aria-label="Aproximar câmera 3D" title="Aproximar 3D">+</button>
-        <button type="button" class="drag-hint" id="reset-camera-btn" aria-label="Arraste para girar o 3D ou clique para centralizar">
-          <svg class="icon-orbit" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.5" />
-            <path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="1.2" opacity="0.55" />
-            <rect x="8.2" y="8.2" width="3.6" height="3.6" fill="currentColor" />
-          </svg>
-          <span id="drag-hint-text">Arraste para girar 3D</span>
-        </button>
-      </div>
-
-      <article class="tutorial-spotlight" id="tutorial-spotlight" hidden aria-live="polite">
-        <div class="spotlight-head">
-          <span class="spotlight-badge" id="spotlight-num">01</span>
-          <div class="spotlight-title">
-            <strong id="spotlight-name">Chegada, Vínculo & /tutorial</strong>
-            <span id="spotlight-role">Voo cinematográfico, Dioramas 3D e marcos</span>
-          </div>
-          <button type="button" class="spotlight-close" id="spotlight-close" aria-label="Voltar para a visão geral da Clareira">
-            <span>Clareira</span>
+            <span>Abrir Mapa ao Vivo</span>
             <svg class="icon-inline" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              <path d="M4.5 11.5 11.5 4.5M6 4.5h5.5V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
+          </a>
+        </aside>
+
+        <div class="edition-strip" aria-label="Edições suportadas nos anéis 3D">
+          <button
+            type="button"
+            class="edition-chip edition-chip--java"
+            data-edition-badge="java"
+            data-copy="nemeton.olua.me"
+          >
+            <strong>JAVA</strong>
+            <span>26.3 / 26.4.1</span>
+          </button>
+          <button
+            type="button"
+            class="edition-chip edition-chip--bedrock"
+            data-edition-badge="bedrock"
+            data-copy="b.nemeton.olua.me:59460"
+          >
+            <strong>BEDROCK</strong>
+            <span>26.40–26.71</span>
+          </button>
+          <button
+            type="button"
+            class="edition-chip edition-chip--horizon"
+            data-edition-badge="horizon"
+            data-copy="nemeton.olua.me"
+          >
+            <strong>HORIZON</strong>
+            <span>Rust Edition</span>
           </button>
         </div>
-        <p class="spotlight-summary" id="spotlight-summary"></p>
-        <ol class="spotlight-steps" id="spotlight-steps"></ol>
-        <div class="spotlight-foot">
-          <div class="spotlight-commands" id="spotlight-commands"></div>
-          <a class="spotlight-more" href="#tutoriais" id="spotlight-more">Guia completo</a>
-        </div>
-      </article>
+      </div>
 
-      <div class="tutorial-bar-wrap">
+      <div class="stage-3d-shell" id="sanctuary-stage-wrap" aria-label="Palco 3D interativo da Clareira">
+        <canvas id="sanctuary-canvas" aria-label="Maquete 3D interativa da Clareira do Nemeton"></canvas>
+
+        <div class="stage-3d-hud-top">
+          <span class="stage-status-chip" id="stage-status-chip">
+            <svg class="icon-orbit" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+              <path d="M10 3.5v13M3.5 10h13" stroke="currentColor" stroke-width="1.1" opacity="0.55" />
+              <rect x="8.2" y="8.2" width="3.6" height="3.6" fill="currentColor" />
+            </svg>
+            <span id="stage-status-text">Passe o mouse para abrir 3D · scroll = zoom</span>
+          </span>
+
+          <div class="stage-hud-actions">
+            <button type="button" class="stage-hud-btn" id="reset-camera-btn" hidden>Centralizar 3D</button>
+            <button type="button" class="stage-hud-btn stage-hud-btn--close" id="collapse-stage-btn" hidden>
+              <span>Recolher</span>
+              <svg class="icon-inline" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-mobile-zoom" role="group" aria-label="Zoom 3D">
+          <button type="button" class="cam-zoom-btn" id="zoom-out-btn" aria-label="Afastar câmera 3D" title="Afastar 3D">−</button>
+          <button type="button" class="cam-zoom-btn" id="zoom-in-btn" aria-label="Aproximar câmera 3D" title="Aproximar 3D">+</button>
+        </div>
+
+        <article class="tutorial-spotlight" id="tutorial-spotlight" hidden aria-live="polite">
+          <div class="spotlight-head">
+            <span class="spotlight-badge" id="spotlight-num">01</span>
+            <div class="spotlight-title">
+              <strong id="spotlight-name">Chegada, Vínculo & /tutorial</strong>
+              <span id="spotlight-role">Voo cinematográfico, Dioramas 3D e marcos</span>
+            </div>
+            <button type="button" class="spotlight-close" id="spotlight-close" aria-label="Voltar para a visão geral da Clareira">
+              <span>Voltar</span>
+              <svg class="icon-inline" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <p class="spotlight-summary" id="spotlight-summary"></p>
+          <ol class="spotlight-steps" id="spotlight-steps"></ol>
+          <div class="spotlight-foot">
+            <div class="spotlight-commands" id="spotlight-commands"></div>
+            <a class="spotlight-more" href="#tutoriais" id="spotlight-more">Guia completo</a>
+          </div>
+        </article>
+
+        <div class="webgl-fallback" id="webgl-fallback" hidden>
+          <p>Visualização 3D indisponível neste navegador — endereços, placar ao vivo, tutoriais e comandos seguem ativos.</p>
+        </div>
+      </div>
+
+      <div class="tutorial-bar-wrap" id="tutorial-bar-wrap">
         <div class="tutorial-bar" role="tablist" aria-label="Explorar tutoriais na Clareira 3D">
           <button class="tutorial-pill" type="button" role="tab" aria-selected="false" data-tutorial-focus="despertar">
             <svg class="tutorial-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -334,6 +331,62 @@
                 <span>COPIAR</span>
               </button>
               <p>Mesmo mundo persistente com <code>/register</code>, <code>/login</code>, GUIs compactas e Dioramas 3D.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="live-pulse-section" id="ao-vivo" aria-labelledby="ao-vivo-heading">
+        <div class="container">
+          <div class="section-header-row reveal-item">
+            <div class="section-header">
+              <h2 id="ao-vivo-heading">Pulso Ao Vivo da Clareira</h2>
+              <p>
+                Dados lidos diretamente do MariaDB do servidor em tempo real — placar mensal da
+                <strong>Coroa da Clareira</strong>, histórico dos <strong>4 Grandes Bosses</strong>, agenda de Supply
+                Drops e <strong>Mural de Apoiadores 0% Pay-to-Win</strong>.
+              </p>
+            </div>
+            <div class="live-sync-bar">
+              <span class="live-sync-meta" id="live-updated-at">Carregando dados reais...</span>
+              <button type="button" class="live-refresh-btn" id="live-refresh-btn">Atualizar</button>
+            </div>
+          </div>
+
+          <div class="live-console observatory-frame reveal-item">
+            <div class="live-season-strip" id="live-season-strip">
+              <div class="season-cell">
+                <span class="season-label">TEMPORADA</span>
+                <strong id="live-season-key">—</strong>
+              </div>
+              <div class="season-cell">
+                <span class="season-label">BOSS DA SEMANA (+150 PTS)</span>
+                <strong id="live-weekly-boss">—</strong>
+              </div>
+              <div class="season-cell">
+                <span class="season-label">SUPPLY DROPS (BRT)</span>
+                <strong id="live-supply-times">14:00 · 20:00 · 23:00</strong>
+              </div>
+              <div class="season-cell season-cell--counts" id="live-counts">
+                <span class="season-label">REGISTROS ATIVOS</span>
+                <strong id="live-counts-text">—</strong>
+              </div>
+            </div>
+
+            <div class="live-tabs" role="tablist" aria-label="Painéis ao vivo do servidor">
+              <button type="button" class="live-tab is-active" role="tab" aria-selected="true" data-live-tab="coroa">
+                Coroa da Clareira
+              </button>
+              <button type="button" class="live-tab" role="tab" aria-selected="false" data-live-tab="bosses">
+                Últimos Abates de Boss
+              </button>
+              <button type="button" class="live-tab" role="tab" aria-selected="false" data-live-tab="apoiadores">
+                Mural de Apoiadores (0% P2W)
+              </button>
+            </div>
+
+            <div class="live-body" id="live-panel-body" role="tabpanel" aria-live="polite">
+              <p class="live-empty-text">Consultando MariaDB do Nemeton...</p>
             </div>
           </div>
         </div>

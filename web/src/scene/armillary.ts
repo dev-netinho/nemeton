@@ -42,66 +42,56 @@ function createMinecraftRingTexture(
 ): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
-  canvas.height = 96;
+  canvas.height = 64;
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = theme.stoneBase;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const blockW = 64;
+    const blockW = 128;
     for (let x = 0; x < canvas.width; x += blockW) {
       ctx.fillStyle = (x / blockW) % 2 === 0 ? theme.stoneBase : theme.stoneAlt;
-      ctx.fillRect(x, 12, blockW, canvas.height - 24);
+      ctx.fillRect(x, 8, blockW, canvas.height - 16);
       ctx.fillStyle = theme.mortar;
-      ctx.fillRect(x, 12, 4, canvas.height - 24);
-      ctx.fillStyle = theme.trim;
-      ctx.fillRect(x + 8, 16, 8, 6);
-      ctx.fillRect(x + 8, canvas.height - 22, 8, 6);
+      ctx.fillRect(x, 8, 2, canvas.height - 16);
     }
 
     ctx.fillStyle = theme.trim;
-    ctx.fillRect(0, 0, canvas.width, 10);
-    ctx.fillRect(0, canvas.height - 10, canvas.width, 10);
+    ctx.fillRect(0, 0, canvas.width, 6);
+    ctx.fillRect(0, canvas.height - 6, canvas.width, 6);
     ctx.fillStyle = theme.trimBright;
-    ctx.fillRect(0, 2, canvas.width, 4);
-    ctx.fillRect(0, canvas.height - 8, canvas.width, 4);
+    ctx.fillRect(0, 1, canvas.width, 2);
+    ctx.fillRect(0, canvas.height - 3, canvas.width, 2);
 
-    ctx.fillStyle = theme.mortar;
-    ctx.fillRect(0, 10, canvas.width, 3);
-    ctx.fillRect(0, canvas.height - 13, canvas.width, 3);
-
-    ctx.font = "700 24px 'JetBrains Mono', monospace";
+    ctx.font = "600 18px 'JetBrains Mono', monospace";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     const drawPlaque = (label: string, cx: number, width: number): void => {
       ctx.fillStyle = theme.mortar;
-      ctx.fillRect(cx - width / 2, 16, width, canvas.height - 32);
+      ctx.fillRect(cx - width / 2, 12, width, canvas.height - 24);
       ctx.fillStyle = theme.stoneBase;
-      ctx.fillRect(cx - width / 2 + 4, 20, width - 8, canvas.height - 40);
+      ctx.fillRect(cx - width / 2 + 2, 14, width - 4, canvas.height - 28);
       ctx.fillStyle = theme.textColor;
       ctx.fillText(label, cx, canvas.height * 0.52);
     };
 
     if (includeCoords) {
-      drawPlaque("X 1340 · Y 72 · Z 1460", canvas.width * 0.75, 420);
-      drawPlaque(engravingText, canvas.width * 0.25, 420);
-      drawPlaque("HORIZON · RUST", canvas.width * 0.5, 320);
-      drawPlaque("HORIZON · RUST", canvas.width * 0.0, 320);
+      drawPlaque("X 1340 · Y 72 · Z 1460", canvas.width * 0.75, 340);
+      drawPlaque(engravingText, canvas.width * 0.25, 340);
     } else {
-      for (let k = 0; k < 4; k += 1) {
-        drawPlaque(engravingText, canvas.width * (k * 0.25 + 0.125), 370);
-      }
+      drawPlaque(engravingText, canvas.width * 0.25, 310);
+      drawPlaque(engravingText, canvas.width * 0.75, 310);
     }
   }
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   return texture;
@@ -262,65 +252,65 @@ export function createArmillaryRings(envMap: THREE.Texture): ArmillaryHandle {
   }> = [
     {
       id: "java",
-      radius: 56.5,
-      thickness: 2.8,
-      height: 2.1,
-      tiltX: -0.18,
-      tiltZ: -0.25,
-      speed: 0.032,
+      radius: 59.5,
+      thickness: 1.9,
+      height: 1.35,
+      tiltX: -0.14,
+      tiltZ: -0.18,
+      speed: 0.022,
       anchorFront: false,
       label: "JAVA · 26.3 / 26.4.1",
       includeCoords: false,
       theme: {
-        stoneBase: "#24352c",
-        stoneAlt: "#2c4136",
-        mortar: "#141f19",
-        trim: "#34b862",
-        trimBright: "#65f096",
-        textColor: "#d9fce5",
-        emissive: 0x164a28,
+        stoneBase: "#1c2a23",
+        stoneAlt: "#203028",
+        mortar: "#121c17",
+        trim: "#2f9e57",
+        trimBright: "#54d685",
+        textColor: "#b8ebd0",
+        emissive: 0x10381e,
       },
     },
     {
       id: "bedrock",
-      radius: 59.5,
-      thickness: 2.8,
-      height: 2.1,
-      tiltX: 0.2,
-      tiltZ: 0.25,
-      speed: -0.028,
+      radius: 63.0,
+      thickness: 1.9,
+      height: 1.35,
+      tiltX: 0.15,
+      tiltZ: 0.19,
+      speed: -0.019,
       anchorFront: false,
       label: "BEDROCK · 26.40–26.71",
       includeCoords: false,
       theme: {
-        stoneBase: "#233540",
-        stoneAlt: "#2a414f",
-        mortar: "#141f26",
-        trim: "#38c3e0",
-        trimBright: "#7cf0ff",
-        textColor: "#dcfaff",
-        emissive: 0x124452,
+        stoneBase: "#1b2a33",
+        stoneAlt: "#20323c",
+        mortar: "#121c22",
+        trim: "#2ea3bd",
+        trimBright: "#66dbf0",
+        textColor: "#bfeef7",
+        emissive: 0x0e333d,
       },
     },
     {
       id: "horizon",
-      radius: 63.5,
-      thickness: 5.0,
-      height: 2.4,
-      tiltX: 0.065,
-      tiltZ: -0.012,
+      radius: 67.0,
+      thickness: 3.1,
+      height: 1.5,
+      tiltX: 0.055,
+      tiltZ: -0.01,
       speed: 0.0,
       anchorFront: true,
       label: "HORIZON · RUST EDITION",
       includeCoords: true,
       theme: {
-        stoneBase: "#3a2d24",
-        stoneAlt: "#47372c",
-        mortar: "#211914",
-        trim: "#d9823b",
-        trimBright: "#f8b468",
-        textColor: "#fff0db",
-        emissive: 0x4f2c12,
+        stoneBase: "#2d241d",
+        stoneAlt: "#352a22",
+        mortar: "#1b1511",
+        trim: "#b87138",
+        trimBright: "#e39c58",
+        textColor: "#f2dec4",
+        emissive: 0x3b210e,
       },
     },
   ];
@@ -426,11 +416,11 @@ export function createArmillaryRings(envMap: THREE.Texture): ArmillaryHandle {
         ring.pivot.rotation.x += (targetTiltX - ring.pivot.rotation.x) * Math.min(1, clampedDt * 5.0);
         ring.pivot.rotation.z += (targetTiltZ - ring.pivot.rotation.z) * Math.min(1, clampedDt * 5.0);
 
-        const targetOpacity = partedForFocus ? 0.06 : highlighted && !isHighlighted ? 0.48 : 0.96;
+        const targetOpacity = partedForFocus ? 0.05 : highlighted && !isHighlighted ? 0.36 : 0.78;
         ring.material.opacity += (targetOpacity - ring.material.opacity) * Math.min(1, clampedDt * 5.5);
         ring.material.depthWrite = ring.material.opacity > 0.5;
 
-        const targetEmissive = isHighlighted ? 0.92 : 0.28;
+        const targetEmissive = isHighlighted ? 0.85 : 0.18;
         ring.material.emissiveIntensity +=
           (targetEmissive - ring.material.emissiveIntensity) * Math.min(1, clampedDt * 6.0);
       }

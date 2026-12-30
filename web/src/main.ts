@@ -1,14 +1,21 @@
 import "./styles/main.css";
 import {
+  fetchLiveSnapshot,
+  formatLiveDateTime,
+  formatLiveTime,
+  type LiveSnapshot,
+} from "./data/liveApi";
+import {
   BOSS_HIGHLIGHTS,
   COMMAND_GROUPS,
-  EDITIONS,
   SIEGE_PHASES,
   TUTORIALS,
   type EditionId,
   type TutorialId,
 } from "./data/nemeton";
-import { SanctuaryScene, type AnchorScreenCoords } from "./scene/SanctuaryScene";
+import { SanctuaryScene } from "./scene/SanctuaryScene";
+
+type LiveTabId = "coroa" | "bosses" | "apoiadores";
 
 function initScrollReveals(): void {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -91,47 +98,6 @@ function initCopyFeedback(): (text: string) => void {
   return showToast;
 }
 
-function updateTetherPaths(stageWrap: HTMLElement, anchors: AnchorScreenCoords): void {
-  if (window.innerWidth <= 1080) {
-    return;
-  }
-  const wrapRect = stageWrap.getBoundingClientRect();
-  const pairs: ReadonlyArray<{
-    badgeId: string;
-    pathId: string;
-    dotId: string;
-    anchor: { x: number; y: number };
-    fromRight: boolean;
-  }> = [
-    { badgeId: "badge-java", pathId: "tether-java", dotId: "dot-java", anchor: anchors.java, fromRight: true },
-    { badgeId: "badge-bedrock", pathId: "tether-bedrock", dotId: "dot-bedrock", anchor: anchors.bedrock, fromRight: false },
-    { badgeId: "badge-horizon", pathId: "tether-horizon", dotId: "dot-horizon", anchor: anchors.horizon, fromRight: true },
-  ];
-
-  for (const item of pairs) {
-    const badge = document.getElementById(item.badgeId);
-    const pathEl = document.getElementById(item.pathId);
-    const dotEl = document.getElementById(item.dotId);
-    if (!badge || !pathEl) {
-      continue;
-    }
-    const rect = badge.getBoundingClientRect();
-    const startX = (item.fromRight ? rect.right : rect.left) - wrapRect.left;
-    const startY = rect.top + rect.height * 0.5 - wrapRect.top;
-    const midX = startX + (item.fromRight ? 18 : -18);
-    const endX = item.anchor.x;
-    const endY = item.anchor.y;
-    pathEl.setAttribute(
-      "d",
-      `M ${startX.toFixed(1)} ${startY.toFixed(1)} L ${midX.toFixed(1)} ${startY.toFixed(1)} L ${endX.toFixed(1)} ${endY.toFixed(1)}`,
-    );
-    if (dotEl) {
-      dotEl.setAttribute("x", (endX - 3.5).toFixed(1));
-      dotEl.setAttribute("y", (endY - 3.5).toFixed(1));
-    }
-  }
-}
-
 function initCommandBook(): void {
   const tabsRoot = document.getElementById("command-tabs");
   const listRoot = document.getElementById("command-list");
@@ -204,8 +170,7 @@ function initCommandBook(): void {
       }
       event.preventDefault();
       selectGroup(next.id);
-      const nextBtn = tabsRoot.querySelector<HTMLButtonElement>(`[data-group-id="${next.id}"]`);
-      nextBtn?.focus();
+      tabsRoot.querySelector<HTMLButtonElement>(`[data-group-id="${next.id}"]`)?.focus();
     });
     return btn;
   });
@@ -279,44 +244,438 @@ function renderTutorialExtra(container: HTMLElement, id: TutorialId): void {
   container.replaceChildren();
 }
 
+function initLivePulse(): void {
+  const seasonKeyEl = document.getElementById("live-season-key");
+  const weeklyBossEl = document.getElementById("live-weekly-boss");
+  const supplyTimesEl = document.getElementById("live-supply-times");
+  const countsTextEl = document.getElementById("live-counts-text");
+  const updatedAtEl = document.getElementById("live-updated-at");
+  const refreshBtn = document.getElementById("live-refresh-btn");
+  const panelBody = document.getElementById("live-panel-body");
+
+  if (!panelBody) {
+    return;
+  }
+
+  let activeTab: LiveTabId = "coroa";
+  let snapshot: LiveSnapshot | null = null;
+  let loadError: string | null = null;
+  let loading = true;
+
+  const makeEmptyBox = (title: string, detail: string, copyCmd: string): HTMLElement => {
+    const box = document.createElement("div");
+    box.className = "live-empty-box";
+
+    const strong = document.createElement("strong");
+    strong.textContent = title;
+    const p = document.createElement("p");
+    p.textContent = detail;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "inline-cmd";
+    btn.dataset.copy = copyCmd;
+    const code = document.createElement("code");
+    code.textContent = copyCmd;
+    const span = document.createElement("span");
+    span.textContent = "copiar";
+    btn.append(code, span);
+
+    box.append(strong, p, btn);
+    return box;
+  };
+
+  const renderCoroaTab = (data: LiveSnapshot): HTMLElement[] => {
+    const nodes: HTMLElement[] = [];
+
+    if (data.reigningChampion) {
+      const champ = data.reigningChampion;
+      const banner = document.createElement("div");
+      banner.className = "champion-banner";
+      const label = document.createElement("span");
+      label.className = "champion-label";
+      label.textContent = `CAMPEÃO ATUAL · ${champ.seasonKey}`;
+      const name = document.createElement("strong");
+      name.textContent = `[${champ.clanTag}] ${champ.clanName} — ${champ.totalPoints} pts`;
+      const members = document.createElement("span");
+      members.className = "champion-members";
+      members.textContent = champ.members.length > 0 ? champ.members.join(", ") : "";
+      banner.append(label, name, members);
+      nodes.push(banner);
+    }
+
+    if (data.leaderboard.length === 0) {
+      nodes.push(
+        makeEmptyBox(
+          `Temporada ${data.season.key} aberta — nenhum clã pontuou ainda`,
+          "Funde seu clã, conquiste Troféus dos 4 Grandes Bosses ou vença Cercos 24/7 para assumir o topo da Coroa da Clareira.",
+          "/clan criar <nome> <tag>",
+        ),
+      );
+      return nodes;
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = "live-table-wrap";
+    const table = document.createElement("table");
+    table.className = "live-table";
+
+    const thead = document.createElement("thead");
+    const headRow = document.createElement("tr");
+    for (const label of ["#", "Clã", "Membros", "Troféus", "Bosses", "Cercos", "Defesas", "Total"]) {
+      const th = document.createElement("th");
+      th.textContent = label;
+      headRow.append(th);
+    }
+    thead.append(headRow);
+
+    const tbody = document.createElement("tbody");
+    for (const row of data.leaderboard) {
+      const tr = document.createElement("tr");
+
+      const rankTd = document.createElement("td");
+      rankTd.className = "col-num col-rank";
+      rankTd.textContent = `#${row.rank}`;
+
+      const clanTd = document.createElement("td");
+      clanTd.className = "col-clan";
+      const tag = document.createElement("span");
+      tag.className = "clan-tag-chip";
+      tag.textContent = `[${row.clanTag}]`;
+      const clanName = document.createElement("strong");
+      clanName.textContent = row.clanName;
+      clanTd.append(tag, clanName);
+
+      const vals = [
+        String(row.members),
+        `${row.activeTrophies} (${row.trophyPoints} pts)`,
+        String(row.bossPoints),
+        String(row.siegePoints),
+        String(row.defensePoints),
+        `${row.totalPoints} pts`,
+      ];
+      tr.append(rankTd, clanTd);
+      vals.forEach((v, idx) => {
+        const td = document.createElement("td");
+        td.className = idx === vals.length - 1 ? "col-num col-total" : "col-num";
+        td.textContent = v;
+        tr.append(td);
+      });
+      tbody.append(tr);
+    }
+
+    table.append(thead, tbody);
+    wrap.append(table);
+    nodes.push(wrap);
+    return nodes;
+  };
+
+  const renderBossesTab = (data: LiveSnapshot): HTMLElement[] => {
+    const highlight = document.createElement("div");
+    highlight.className = "weekly-boss-banner";
+    highlight.style.setProperty("--boss-accent", data.season.weeklyBoss.accentHex);
+
+    const hLeft = document.createElement("div");
+    const hTag = document.createElement("span");
+    hTag.className = "weekly-boss-tag";
+    hTag.textContent = `BOSS EM DESTAQUE DA SEMANA · +${data.season.weeklyBoss.bonusPoints} PTS NA COROA`;
+    const hName = document.createElement("strong");
+    hName.textContent = `${data.season.weeklyBoss.name} — ${data.season.weeklyBoss.relic} & ${data.season.weeklyBoss.trophy}`;
+    hLeft.append(hTag, hName);
+
+    const hCmd = document.createElement("button");
+    hCmd.type = "button";
+    hCmd.className = "inline-cmd";
+    hCmd.dataset.copy = "/mods itens";
+    const hCode = document.createElement("code");
+    hCode.textContent = "/mods itens";
+    const hSpan = document.createElement("span");
+    hSpan.textContent = "receitas 3×3";
+    hCmd.append(hCode, hSpan);
+
+    highlight.append(hLeft, hCmd);
+
+    if (data.bossKills.length === 0) {
+      return [
+        highlight,
+        makeEmptyBox(
+          "Nenhum dos 4 Grandes Bosses foi abatido ainda",
+          "Wither, Dragão do End, Elder Guardian (1.6× HP) e Warden (1.25× HP) aguardam os primeiros caçadores — cada abate registra aqui e no Discord.",
+          "/coroa",
+        ),
+      ];
+    }
+
+    const list = document.createElement("div");
+    list.className = "boss-kills-list";
+    for (const kill of data.bossKills) {
+      const item = document.createElement("div");
+      item.className = "boss-kill-row";
+      item.style.setProperty("--boss-accent", kill.accentHex);
+
+      const dot = document.createElement("span");
+      dot.className = "boss-dot";
+
+      const main = document.createElement("div");
+      main.className = "boss-kill-main";
+      const title = document.createElement("strong");
+      title.textContent = kill.bossName;
+      const detail = document.createElement("span");
+      const clanPart = kill.clanTag ? ` [${kill.clanTag}]` : "";
+      const groupPart = kill.participantsCount > 1 ? ` · ${kill.participantsCount} participantes` : "";
+      detail.textContent = `Golpe final: ${kill.killerName}${clanPart}${groupPart}`;
+      main.append(title, detail);
+
+      const timeEl = document.createElement("span");
+      timeEl.className = "boss-kill-time";
+      timeEl.textContent = formatLiveDateTime(kill.killedAt);
+
+      item.append(dot, main, timeEl);
+      list.append(item);
+    }
+
+    return [highlight, list];
+  };
+
+  const renderSupportersTab = (data: LiveSnapshot): HTMLElement[] => {
+    const nodes: HTMLElement[] = [];
+
+    if (data.supporters.length === 0) {
+      nodes.push(
+        makeEmptyBox(
+          "Mural de Apoiadores aguardando os primeiros nomes",
+          "Apoiadores do Nemeton ajudam a custear a hospedagem com 6 regalias 100% cosméticas (0% Pay-to-Win).",
+          "/apoiador",
+        ),
+      );
+    } else {
+      const grid = document.createElement("div");
+      grid.className = "supporters-wall";
+      for (const sup of data.supporters) {
+        const card = document.createElement("div");
+        card.className = "supporter-entry";
+        card.style.setProperty("--sup-start", sup.startHex);
+        card.style.setProperty("--sup-end", sup.endHex);
+
+        const head = document.createElement("div");
+        head.className = "supporter-entry-head";
+
+        const swatch = document.createElement("span");
+        swatch.className = "supporter-swatch";
+
+        const name = document.createElement("strong");
+        name.className = "supporter-name";
+        name.textContent = sup.playerName;
+
+        const tier = document.createElement("span");
+        tier.className = "supporter-tier";
+        tier.textContent = sup.tier === "LIFETIME" ? "VITALÍCIO" : "MENSAL 30D";
+
+        head.append(swatch, name, tier);
+
+        const meta = document.createElement("div");
+        meta.className = "supporter-meta";
+        meta.textContent = sup.titleLabel ? `Selo: ${sup.titleLabel}` : "Apoiador da Clareira";
+
+        card.append(head, meta);
+        grid.append(card);
+      }
+      nodes.push(grid);
+    }
+
+    const note = document.createElement("div");
+    note.className = "supporters-footnote";
+    const text = document.createElement("p");
+    text.textContent =
+      "0% Pay-to-Win: cargo Discord, cor de nick, /fly exclusivo na Clareira e próprio Santuário, cor da borda em poeira, /hat, /armorstand, /craft e nome no Mural in-game.";
+    const cmd = document.createElement("button");
+    cmd.type = "button";
+    cmd.className = "inline-cmd";
+    cmd.dataset.copy = "/apoiador";
+    const code = document.createElement("code");
+    code.textContent = "/apoiador";
+    const span = document.createElement("span");
+    span.textContent = "ver no jogo";
+    cmd.append(code, span);
+    note.append(text, cmd);
+    nodes.push(note);
+
+    return nodes;
+  };
+
+  const renderPanel = (): void => {
+    document.querySelectorAll<HTMLButtonElement>("[data-live-tab]").forEach((tab) => {
+      const active = tab.dataset.liveTab === activeTab;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+
+    if (loading && !snapshot) {
+      panelBody.replaceChildren(
+        Object.assign(document.createElement("p"), {
+          className: "live-empty-text",
+          textContent: "Consultando dados ao vivo no MariaDB...",
+        }),
+      );
+      return;
+    }
+
+    if (!snapshot) {
+      panelBody.replaceChildren(
+        makeEmptyBox(
+          "Painel ao vivo temporariamente offline",
+          loadError
+            ? `Não foi possível ler /api/live agora (${loadError}). Todos os comandos funcionam normalmente dentro do jogo.`
+            : "Consulte o ranking diretamente no jogo ou no Discord com /coroa.",
+          "/coroa",
+        ),
+      );
+      return;
+    }
+
+    if (activeTab === "coroa") {
+      panelBody.replaceChildren(...renderCoroaTab(snapshot));
+    } else if (activeTab === "bosses") {
+      panelBody.replaceChildren(...renderBossesTab(snapshot));
+    } else {
+      panelBody.replaceChildren(...renderSupportersTab(snapshot));
+    }
+  };
+
+  const loadData = async (): Promise<void> => {
+    loading = true;
+    loadError = null;
+    if (refreshBtn instanceof HTMLButtonElement) {
+      refreshBtn.disabled = true;
+    }
+    try {
+      const data = await fetchLiveSnapshot();
+      snapshot = data;
+      if (seasonKeyEl) {
+        seasonKeyEl.textContent = data.season.key;
+      }
+      if (weeklyBossEl) {
+        weeklyBossEl.textContent = data.season.weeklyBoss.name;
+        weeklyBossEl.style.color = data.season.weeklyBoss.accentHex;
+      }
+      if (supplyTimesEl) {
+        supplyTimesEl.textContent = data.season.supplyDropTimes.join(" · ");
+      }
+      if (countsTextEl) {
+        const s = data.summary;
+        const parts = [
+          `${s.activeClans} clãs`,
+          `${s.activeTrophies} troféus`,
+          `${s.activeMarketListings} ofertas`,
+          `${s.activeSupporters} apoiador${s.activeSupporters === 1 ? "" : "es"}`,
+        ];
+        if (s.activeSieges > 0) {
+          parts.unshift(`${s.activeSieges} cerco ativo`);
+        }
+        countsTextEl.textContent = parts.join(" · ");
+      }
+      if (updatedAtEl) {
+        const hhmm = formatLiveTime(data.generatedAt);
+        updatedAtEl.textContent = hhmm ? `Sincronizado às ${hhmm} (BRT)` : "Sincronizado com o servidor";
+      }
+    } catch (err) {
+      loadError = err instanceof Error ? err.message : "erro de rede";
+      if (updatedAtEl) {
+        updatedAtEl.textContent = "API ao vivo indisponível";
+      }
+    } finally {
+      loading = false;
+      if (refreshBtn instanceof HTMLButtonElement) {
+        refreshBtn.disabled = false;
+      }
+      renderPanel();
+    }
+  };
+
+  document.querySelectorAll<HTMLButtonElement>("[data-live-tab]").forEach((tab) => {
+    const id = tab.dataset.liveTab as LiveTabId | undefined;
+    if (!id) {
+      return;
+    }
+    tab.addEventListener("click", () => {
+      activeTab = id;
+      renderPanel();
+    });
+  });
+
+  refreshBtn?.addEventListener("click", () => {
+    void loadData();
+  });
+
+  void loadData();
+}
+
 function bootstrap(): void {
   initScrollReveals();
   initCopyFeedback();
   initCommandBook();
+  initLivePulse();
 
   const heroStage = document.getElementById("inicio");
   const canvas = document.getElementById("sanctuary-canvas");
   const stageWrap = document.getElementById("sanctuary-stage-wrap");
+  const tutorialBarWrap = document.getElementById("tutorial-bar-wrap");
   const fallback = document.getElementById("webgl-fallback");
   const resetBtn = document.getElementById("reset-camera-btn");
-  const dragHintText = document.getElementById("drag-hint-text");
+  const collapseBtn = document.getElementById("collapse-stage-btn");
+  const statusText = document.getElementById("stage-status-text");
 
   let scene: SanctuaryScene | null = null;
   let activeTutorialFocus: TutorialId | null = null;
   let activePanelTutorial: TutorialId = "despertar";
   let cameraDirty = false;
+  let isExpanded = false;
+  let expandTimer = 0;
+  let collapseTimer = 0;
 
-  const syncCameraButton = (): void => {
-    const showReset = activeTutorialFocus !== null || cameraDirty;
-    resetBtn?.classList.toggle("is-dirty", showReset);
-    if (dragHintText) {
+  const isDesktopHover = (): boolean => window.innerWidth > 1080;
+
+  const syncStageHud = (): void => {
+    heroStage?.classList.toggle("is-expanded", isExpanded);
+    heroStage?.classList.toggle("is-inspecting", activeTutorialFocus !== null);
+
+    const zoomActive = isDesktopHover() && (isExpanded || activeTutorialFocus !== null);
+    scene?.setZoomEnabled(zoomActive);
+    scene?.setExpanded(isExpanded || activeTutorialFocus !== null);
+
+    if (resetBtn) {
+      resetBtn.hidden = !cameraDirty && activeTutorialFocus === null;
+    }
+    if (collapseBtn) {
+      collapseBtn.hidden = !(isExpanded || activeTutorialFocus !== null);
+    }
+    if (statusText) {
       if (activeTutorialFocus !== null) {
-        dragHintText.textContent = "Voltar à Clareira";
-      } else if (cameraDirty) {
-        dragHintText.textContent = "Centralizar 3D";
+        statusText.textContent = "Scroll: zoom livre · Arraste: girar 360° · Esc para voltar";
+      } else if (isExpanded) {
+        statusText.textContent = "Scroll: zoom 3D · Tire o mouse para voltar ao scroll da página";
       } else {
-        dragHintText.textContent = "Arraste para girar 3D";
+        statusText.textContent = "Passe o mouse para expandir 3D · scroll = zoom";
       }
     }
+  };
+
+  const setExpanded = (next: boolean): void => {
+    window.clearTimeout(expandTimer);
+    window.clearTimeout(collapseTimer);
+    if (isExpanded === next) {
+      return;
+    }
+    isExpanded = next;
+    syncStageHud();
   };
 
   if (canvas instanceof HTMLCanvasElement && stageWrap) {
     try {
       scene = new SanctuaryScene(canvas, {
-        onAnchorsUpdate: (anchors) => updateTetherPaths(stageWrap, anchors),
         onCameraDirtyChange: (dirty) => {
           cameraDirty = dirty;
-          syncCameraButton();
+          syncStageHud();
         },
         onError: () => {
           if (fallback) {
@@ -331,8 +690,63 @@ function bootstrap(): void {
     }
   }
 
-  const editionCallout = document.getElementById("edition-callout");
-  let calloutTimer = 0;
+  window.addEventListener(
+    "wheel",
+    () => {
+      if (!isExpanded && activeTutorialFocus === null) {
+        window.clearTimeout(expandTimer);
+      }
+    },
+    { passive: true },
+  );
+
+  stageWrap?.addEventListener("pointerenter", (event) => {
+    if (!isDesktopHover() || event.pointerType === "touch") {
+      return;
+    }
+    window.clearTimeout(collapseTimer);
+    if (isExpanded) {
+      return;
+    }
+    expandTimer = window.setTimeout(() => {
+      setExpanded(true);
+    }, 130);
+  });
+
+  stageWrap?.addEventListener("pointerleave", (event) => {
+    window.clearTimeout(expandTimer);
+    if (!isDesktopHover() || event.pointerType === "touch" || activeTutorialFocus !== null || scene?.isDragging()) {
+      return;
+    }
+    const related = event.relatedTarget;
+    if (related instanceof Node && tutorialBarWrap?.contains(related)) {
+      return;
+    }
+    collapseTimer = window.setTimeout(() => {
+      if (activeTutorialFocus === null && !scene?.isDragging()) {
+        setExpanded(false);
+      }
+    }, 180);
+  });
+
+  tutorialBarWrap?.addEventListener("pointerenter", () => {
+    window.clearTimeout(collapseTimer);
+  });
+
+  tutorialBarWrap?.addEventListener("pointerleave", (event) => {
+    if (!isDesktopHover() || activeTutorialFocus !== null || scene?.isDragging()) {
+      return;
+    }
+    const related = event.relatedTarget;
+    if (related instanceof Node && stageWrap?.contains(related)) {
+      return;
+    }
+    collapseTimer = window.setTimeout(() => {
+      if (activeTutorialFocus === null && !scene?.isDragging()) {
+        setExpanded(false);
+      }
+    }, 160);
+  });
 
   const setEditionHover = (id: EditionId | null): void => {
     scene?.highlightEdition(id);
@@ -344,31 +758,6 @@ function bootstrap(): void {
       const matches = target === id || (id === "horizon" && target === "java");
       el.classList.toggle("is-highlighted", matches);
     });
-    (["java", "bedrock", "horizon"] as const).forEach((ed) => {
-      document.getElementById(`tether-${ed}`)?.classList.toggle("is-active", ed === id);
-      document.getElementById(`dot-${ed}`)?.classList.toggle("is-active", ed === id);
-    });
-  };
-
-  const showEditionCallout = (id: EditionId): void => {
-    if (!editionCallout) {
-      return;
-    }
-    const spec = EDITIONS.find((e) => e.id === id);
-    if (!spec) {
-      return;
-    }
-    editionCallout.innerHTML = "";
-    const title = document.createElement("strong");
-    title.textContent = `Anel ${spec.ringLabel} (${spec.version})`;
-    const desc = document.createElement("span");
-    desc.textContent = `${spec.address} — ${spec.authNote}`;
-    editionCallout.append(title, desc);
-    editionCallout.hidden = false;
-    window.clearTimeout(calloutTimer);
-    calloutTimer = window.setTimeout(() => {
-      editionCallout.hidden = true;
-    }, 4500);
   };
 
   document.querySelectorAll<HTMLElement>("[data-edition-badge]").forEach((badge) => {
@@ -380,7 +769,6 @@ function bootstrap(): void {
     badge.addEventListener("mouseleave", () => setEditionHover(null));
     badge.addEventListener("focus", () => setEditionHover(id));
     badge.addEventListener("blur", () => setEditionHover(null));
-    badge.addEventListener("click", () => showEditionCallout(id));
   });
 
   document.querySelectorAll<HTMLElement>("[data-edition-trigger]").forEach((row) => {
@@ -551,23 +939,15 @@ function bootstrap(): void {
   const setTutorialFocus = (id: TutorialId | null, toggleOff = true): void => {
     const nextId = toggleOff && activeTutorialFocus === id ? null : id;
     activeTutorialFocus = nextId;
-    scene?.focusTutorial(nextId);
-    heroStage?.classList.toggle("is-inspecting", nextId !== null);
 
-    if (nextId) {
+    if (nextId !== null) {
+      isExpanded = true;
       renderTutorialPanel(nextId);
+    } else {
+      isExpanded = false;
     }
 
-    const dimmed = nextId !== null;
-    document.querySelectorAll<HTMLElement>("[data-edition-badge]").forEach((el) => {
-      el.classList.toggle("is-dimmed", dimmed);
-    });
-    document.querySelectorAll<SVGElement>(".tether-line, .tether-dot").forEach((el) => {
-      el.classList.toggle("is-dimmed", dimmed);
-    });
-    if (editionCallout && dimmed) {
-      editionCallout.hidden = true;
-    }
+    scene?.focusTutorial(nextId);
 
     document.querySelectorAll<HTMLButtonElement>("[data-tutorial-focus]").forEach((btn) => {
       const active = btn.dataset.tutorialFocus === nextId;
@@ -575,7 +955,7 @@ function bootstrap(): void {
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
 
-    syncCameraButton();
+    syncStageHud();
 
     if (!spotlight) {
       return;
@@ -647,11 +1027,20 @@ function bootstrap(): void {
 
   spotlightMore?.addEventListener("click", () => {
     if (activeTutorialFocus) {
-      renderTutorialPanel(activeTutorialFocus);
+      const targetId = activeTutorialFocus;
+      setTutorialFocus(null);
+      renderTutorialPanel(targetId);
     }
   });
 
   spotlightClose?.addEventListener("click", () => setTutorialFocus(null));
+  collapseBtn?.addEventListener("click", () => {
+    if (activeTutorialFocus !== null) {
+      setTutorialFocus(null);
+    } else {
+      setExpanded(false);
+    }
+  });
   resetBtn?.addEventListener("click", () => {
     if (activeTutorialFocus !== null) {
       setTutorialFocus(null);
@@ -667,12 +1056,25 @@ function bootstrap(): void {
   });
 
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && activeTutorialFocus !== null) {
-      setTutorialFocus(null);
+    if (event.key === "Escape") {
+      if (activeTutorialFocus !== null) {
+        setTutorialFocus(null);
+      } else if (isExpanded) {
+        setExpanded(false);
+      }
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (!isDesktopHover() && isExpanded && activeTutorialFocus === null) {
+      setExpanded(false);
+    } else {
+      syncStageHud();
     }
   });
 
   renderTutorialPanel("despertar");
+  syncStageHud();
 }
 
 bootstrap();
