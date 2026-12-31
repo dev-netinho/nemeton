@@ -3,8 +3,8 @@
 ## Rotina
 
 - Verificar `docker compose -f compose.yml ps` e o histórico de alertas.
-- Testar Java em `100.123.99.34:25565` dentro da Tailnet e Bedrock público em `documents-voicing.gl.at.ply.gg:59460`.
-- Endereços públicos desejados: Java em `nemeton.olua.me` via registro SRV para o túnel TCP do Playit; Bedrock em `b.nemeton.olua.me`, porta `59460`, como CNAME DNS-only para o túnel UDP do Playit; site em `https://nemeton.olua.me` via Cloudflare Tunnel dedicado.
+- Testar Java em `100.123.99.34:25565` dentro da Tailnet e sinalização Bedrock HTTPS em `https://nemeton.olua.me/v1/join` (WebRTC UDP em `147.185.221.212:59460`).
+- Endereços públicos: Java e Horizon em `nemeton.olua.me` via registro SRV para o túnel TCP do Playit; Bedrock (`26.40–26.71` NetherNet) unificado em `nemeton.olua.me` porta `443` (sinalização HTTPS `/v1/join` via Nginx `ops/nginx/site.conf` → `minecraft:19132` + mídia UDP IPv4 `147.185.221.212:59460` no Playit com `Proxy Protocol: None`); site em `https://nemeton.olua.me` via `cloudflared-olua-central` + `olua-traefik`.
 - Confirmar que o `playit` está rodando: `ps -p "$(cat runtime/playit/state/playit.pid)" -o pid,etime,cmd`.
 - Comandos da experiência alpha: `/menu`, `/guia`, `/kit`, `/nemeton`, `/spawn`, `/mapa`, `/mochila`, `/lapide`, `/troca`, `/mods`, `/mods itens`, `/santuario ajuda` e `/clan ajuda`.
 - Em troca com Bedrock, evitar a interface Java: o plugin abre formulário nativo quando possível. Se o jogador fechar ou o Floodgate não responder, usar `/troca oferecer [qtd]`, `/troca ver`, `/troca aceitar` e `/troca cancelar`.
@@ -35,9 +35,9 @@ O domínio base é `olua.me`, gerenciado no Cloudflare. O proxy laranja da Cloud
 
 Endereços ativos da alpha:
 
-- Java: `nemeton.olua.me`, via SRV `_minecraft._tcp.nemeton.olua.me -> test-sellers.gl.joinmc.link:10727`.
-- Bedrock: `b.nemeton.olua.me`, porta `59460`, via CNAME para `documents-voicing.gl.at.ply.gg`.
-- Site: `https://nemeton.olua.me`, via CNAME proxied para o tunnel dedicado `nemeton-site-olua`.
+- Java / Horizon: `nemeton.olua.me`, via SRV `_minecraft._tcp.nemeton.olua.me -> test-sellers.gl.joinmc.link:10727`.
+- Bedrock (`26.40–26.71` NetherNet): `nemeton.olua.me`, porta `443` (sinalização HTTPS `/v1/join` via Nginx + mídia WebRTC UDP via Playit IPv4 `147.185.221.212:59460` com `Proxy Protocol: None` + fallback NXS `assisted-joins`).
+- Site: `https://nemeton.olua.me`, via CNAME proxied no túnel central `vps-olua-central` + `olua-traefik`.
 
 Quando houver token Cloudflare com `Zone:Read` e `DNS:Edit`, configure o Bedrock com:
 
@@ -59,12 +59,12 @@ Para publicar o site junto, use `NEMETON_SITE_TUNNEL_ID` com o ID do tunnel dedi
 Validação esperada:
 
 ```bash
-dig +short b.nemeton.olua.me CNAME
+curl -sS -i https://nemeton.olua.me/v1/join
 dig +short _minecraft._tcp.nemeton.olua.me SRV
 curl -I https://nemeton.olua.me/
 ```
 
-No Bedrock, divulgar `b.nemeton.olua.me` com a porta `59460`. No Java, divulgar apenas `nemeton.olua.me`. No navegador, o mesmo `nemeton.olua.me` abre o site; o cliente Java usa o SRV. Não criar nem divulgar CNAME Java direto: o gateway Minecraft Java gratuito do Playit valida hostname no handshake; o caminho seguro é o SRV apontando para o domínio Java atribuído pelo Playit.
+No Bedrock, divulgar `nemeton.olua.me` com a porta `443` (ou o botão 1-clique `minecraft://?addExternalServer=Nemeton|nemeton.olua.me:443` no site). No Java e Horizon, divulgar apenas `nemeton.olua.me`. No navegador, o mesmo `nemeton.olua.me` abre o site; o cliente Java usa o SRV e o Bedrock usa sinalização HTTPS `/v1/join` na porta `443`. Não criar nem divulgar CNAME Java direto: o gateway Minecraft Java gratuito do Playit valida hostname no handshake; o caminho seguro é o SRV apontando para o domínio Java atribuído pelo Playit.
 
 ## Backup
 

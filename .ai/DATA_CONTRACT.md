@@ -67,10 +67,14 @@
   - `bossKills`: últimos 8 abates de `boss_kills` (sem coordenadas).
   - `supporters`: apoiadores ativos de `supporters` com `playerName`, `tier`, `titleLabel`, `startHex`/`endHex` e `startedAt`.
 
-## Regiões WorldGuard & DNS
+## Regiões WorldGuard, Sinalização Bedrock NetherNet & DNS
 
 - Prioridades WorldGuard: `nemeton_hub` (`100`) > `sanctuary_area_*` (`50`, com `ENTRY=DENY`) > `siege_*` (`25`, explosões + acesso a baús durante cerco ativo) > `raid_*` (`20`) > `clan_area_*` (`10`, com `PVP=ALLOW`). Regiões legadas por chunk são limpas automaticamente no boot.
+- **Sinalização Bedrock NetherNet (`ops/nginx/site.conf` + `Geyser-Spigot/config.yml`):**
+  - Endpoints HTTP/2 públicos: `GET https://nemeton.olua.me/v1/join` (metadados/ping JSON `transportLayer: 2`, `Cache-Control: no-store`) e `POST https://nemeton.olua.me/v1/join/<id>` (handshake SDP/ICE autenticado), encaminhados por `nemeton-site-1` (`location ^~ /v1/join`) para `http://minecraft:19132` na rede Docker `nemeton_default` (`172.22.0.0/16`) com `X-Forwarded-For` limpo via `CF-Connecting-IP` (fallback `$remote_addr`), `X-Forwarded-Proto: https` e `client_max_body_size 64k`.
+  - Mídia WebRTC UDP: `bedrock.signaling.mode: hybrid`, `advertise-addresses: ["147.185.221.212:59460"]` (IPv4 puro no Playit com `Proxy Protocol: None`), `advanced.bedrock.signaling-trusted-proxies: ["172.22.0.0/16"]`, `advanced.bedrock.prefer-signaling-proxy-address: true` e `advanced.nxs.assisted-joins: true`.
+  - Deep link 1-clique: `minecraft://?addExternalServer=Nemeton|nemeton.olua.me:443`.
 - DNS (`olua.me`):
-  - Java: `SRV _minecraft._tcp.nemeton.olua.me` (DNS-only → Playit TCP).
-  - Bedrock: `CNAME b.nemeton.olua.me` (DNS-only → Playit UDP).
-  - Site: `https://nemeton.olua.me` (Cloudflare proxied).
+  - Java / Horizon: `SRV _minecraft._tcp.nemeton.olua.me` (DNS-only → Playit TCP).
+  - Site + Bedrock NetherNet (porta `443`): `https://nemeton.olua.me` (Cloudflare proxied → `cloudflared-olua-central` → `olua-traefik` → `nemeton-site-1`).
+  - Mapa ao vivo: `https://mapa-nemeton.olua.me` (Cloudflare proxied → `olua-traefik` → `minecraft:8080`).

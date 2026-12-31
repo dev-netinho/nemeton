@@ -15,8 +15,8 @@ Servidor SMP comunitário crossplay **Minecraft Java + Bedrock** hospedado em in
   - `database` (`mariadb:11.7`, `512M` RAM)
   - `minecraft` (`itzg/minecraft-server:java25`, `TYPE=PAPER`, `MODRINTH_PROJECTS` + plugins montados de `./runtime/plugins`)
   - `api` (`./api`, `python:3.13-alpine` + `PyMySQL`, `user: 1000:1000`, `read_only`, `cap_drop: ALL`, `64M` RAM, rede interna `default`, cache TTL 15s, somente-leitura no MariaDB expondo `/api/health` e `/api/live`)
-  - `site` (`nginxinc/nginx-unprivileged:1.27-alpine`, `read_only`, `64M` RAM, servindo `./site` + proxy reverso `/api/` via `ops/nginx/site.conf` para `nemeton.olua.me`)
-  - Conectividade pública de jogo: Playit (TCP Java via SRV `_minecraft._tcp.nemeton.olua.me` e UDP Bedrock via CNAME `b.nemeton.olua.me`), mapa web (`squaremap` em `127.0.0.1:8100`).
+  - `site` (`nginxinc/nginx-unprivileged:1.27-alpine`, `read_only`, `64M` RAM, servindo `./site` + proxy reverso `/api/` para `api:8090` + proxy de sinalização Bedrock NetherNet `^~ /v1/join` para `minecraft:19132` via `ops/nginx/site.conf` em `nemeton.olua.me`)
+  - Conectividade pública de jogo: Java/Horizon em `nemeton.olua.me` (SRV `_minecraft._tcp.nemeton.olua.me` → Playit TCP), Bedrock `26.40–26.71` em `nemeton.olua.me:443` (sinalização HTTPS `/v1/join` via Cloudflare Edge TLS + Traefik + Nginx → `minecraft:19132` + mídia WebRTC UDP via Playit IPv4 `147.185.221.212:59460` com fallback `NXS` `hybrid`/`assisted-joins`), mapa web (`squaremap` em `127.0.0.1:8100` → `https://mapa-nemeton.olua.me`).
 - **Site Público 3D v3 (`web/` → `site/`, `PRODUCT.md`, `DESIGN.md`)**:
   - Projeto estático **Vite + TypeScript (`strict: true`) + Three.js + WebGL2/GLSL** em `web/`, compilando para arquivos estáticos puros em `site/`.
   - **Layout lateral assimétrico (Opção 2):** coluna esquerda com manifesto + dock de conexão + selos de edição (scroll 100% livre); palco 3D dedicado na direita que expande suavemente no hover (`hover-expand`) ativando `OrbitControls.enableZoom = true` na rodinha do mouse e devolvendo o scroll normal da página ao sair.

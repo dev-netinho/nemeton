@@ -424,7 +424,7 @@ def main() -> None:
         "🌳 O Nemeton despertou — Survival Vanilla+ (0% Pay-to-Win)",
         "Um mundo persistente crossplay **Java (`26.3 / 26.4.1`)**, **Bedrock (`26.40–26.71`)** e **Horizon (Rust Edition)**.\n"
         "• **Java / Horizon:** `nemeton.olua.me` (`/register` e `/login`)\n"
-        "• **Bedrock:** `b.nemeton.olua.me` porta `59460` (login automático)\n"
+        "• **Bedrock (`26.40–26.71`):** `nemeton.olua.me` porta `443` (login automático · 1 clique no site)\n"
         "• **Site:** https://nemeton.olua.me • **Mapa ao vivo:** https://mapa-nemeton.olua.me",
         0x5DBB8A,
         [("① Vincule o Discord (obrigatório)", "Ao entrar no Minecraft pela 1ª vez, aparece um código de 4 dígitos. Envie esse código por **DM ao bot** aqui no Discord e reconecte — isso libera entrada, voz por proximidade e **alarmes urgentes de cerco por DM**.", False),

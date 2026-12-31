@@ -24,8 +24,8 @@ Um survival comunitário **cross-play**, próximo do vanilla e com alguns confor
 IP: `nemeton.olua.me`
 
 **Bedrock Edition (celular/Windows)**
-IP: `b.nemeton.olua.me`  
-Porta: `59460`
+IP: `nemeton.olua.me`  
+Porta: `443` (ou adicione em 1 clique pelo site)
 
 **Discord**  
 https://discord.gg/GdsnyHGXw5

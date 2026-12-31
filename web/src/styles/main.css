@@ -374,8 +374,18 @@ button {
   text-overflow: ellipsis;
 }
 
+.connect-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .copy-btn {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 30px;
   padding: 0 12px;
   border-radius: 4px;
@@ -387,7 +397,22 @@ button {
   font-weight: 600;
   letter-spacing: 0.06em;
   color: #e2f0e6;
+  text-decoration: none;
+  white-space: nowrap;
   transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.copy-btn--bedrock {
+  padding: 0 10px;
+  border-color: rgba(82, 229, 255, 0.42);
+  background: rgba(16, 44, 52, 0.92);
+  color: var(--diamond);
+}
+
+.copy-btn--bedrock:hover {
+  border-color: var(--diamond);
+  color: #c8f9ff;
+  background: rgba(20, 62, 74, 0.96);
 }
 
 .copy-btn:hover {
@@ -1149,6 +1174,43 @@ button {
   color: var(--copper);
 }
 
+.rail-copy-group {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.rail-copy-group .rail-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rail-add-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid rgba(82, 229, 255, 0.42);
+  background: rgba(16, 44, 52, 0.9);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--diamond);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.rail-add-btn:hover {
+  border-color: var(--diamond);
+  color: #c8f9ff;
+  background: rgba(20, 62, 74, 0.96);
+}
+
 .rail-copy {
   display: flex;
   align-items: center;
@@ -1167,6 +1229,7 @@ button {
   font-size: 13px;
   color: var(--ink-primary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .rail-copy span {

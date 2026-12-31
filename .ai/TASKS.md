@@ -4,11 +4,15 @@ Checklist sequencial de execução em tarefas atômicas. Conclua, valide e marqu
 
 ## Em Andamento
 
-- *(Fases 1–3 `T-12A`/`T-12B`/`T-12C` concluídas e validadas ao vivo — aguardando aprovação in-game do usuário para iniciar a Fase 4 `T-12D`)*
+- [ ] **T-10 (Bedrock NetherNet `nemeton.olua.me:443` — infra, Geyser, Site e Discord no ar; aguardando apenas toggle `Proxy Protocol: None` no `playit.gg` + teste de entrada Bedrock ao vivo):**
+  1. **Sinalização HTTPS (`/v1/join`) no Nginx (`ops/nginx/site.conf`):** `location ^~ /v1/join` encaminhando para `http://minecraft:19132` com IP real via `map $http_cf_connecting_ip $client_real_ip`, `X-Forwarded-Proto: https`, `Cache-Control: no-store` e `client_max_body_size 64k` — validado ao vivo (`GET /v1/join` `HTTP/2 200` JSON `26.71` + `POST /v1/join/<id>` `HTTP/2 401` do Geyser + `/` e `/api/health` `HTTP 200`).
+  2. **Geyser NetherNet (`Geyser-Spigot/config.yml`):** `advertise-addresses: ["147.185.221.212:59460"]` (IPv4 puro, `0` erros IPv6), `signaling-trusted-proxies: ["172.22.0.0/16"]`, `prefer-signaling-proxy-address: true` e `assisted-joins: true` (`mode: hybrid`) — boot limpo com **`NXS: IPv4 is available for player connections`**.
+  3. **Site, Discord e Docs:** endereço unificado `nemeton.olua.me` porta `443` + botão 1-clique `minecraft://?addExternalServer=Nemeton|nemeton.olua.me:443` validados em `1440×900` e `390×844`, painel `welcome` atualizado via `PATCH` preservando `linking.yml` e `accounts.aof`.
+  4. **Pendente (ação do usuário):** mudar `Proxy Protocol` para `None` no túnel UDP `documents-voicing.gl.at.ply.gg:59460` no painel `playit.gg` (captura `tcpdump` confirmou o pacote `PROXY v2` de 28 bytes ainda chegando antes do STUN), revalidar `tcpdump` e concluir 1 login real de cliente Bedrock em `nemeton.olua.me:443`.
 
 ## Próximas Tarefas
 
-- [ ] **T-10 (causa raiz comprovada em `2026-12-30`)**: Túnel Playit atual (`documents-voicing.gl.at.ply.gg:59460`) é UDP-only e descarta a sinalização TCP HTTP do `Geyser 2.13.0` (`transport: nethernet`, Bedrock `26.60–26.71`). Migrar o túnel Bedrock no painel do `playit.gg` para `Minecraft Bedrock (NetherNet)` (TCP+UDP → `127.0.0.1:19132`) ou expor `19132/tcp+udp` direto na VPS conforme decisão do usuário, atualizar `advertise-addresses`/DNS e validar TCP+UDP+NXS ao vivo.
+- *(Fases 1–3 `T-12A`/`T-12B`/`T-12C`, Site v3 `T-12D-A`, Checkout Mercado Pago `T-12D-MP` e Voz por Proximidade `T-12E` concluídas; fechar validação final do cliente Bedrock em `T-10` e limpar `mute: true` residual de `olualascado` ao entrar em call no Discord.)*
 
 ## Concluídas
 

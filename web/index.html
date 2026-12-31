@@ -87,18 +87,28 @@
 
           <div class="connect-row" data-edition-trigger="bedrock">
             <div class="connect-row-info">
-              <span class="connect-label">BEDROCK ·</span>
-              <code class="connect-address">b.nemeton.olua.me:59460</code>
+              <span class="connect-label">BEDROCK · PORTA 443</span>
+              <code class="connect-address">nemeton.olua.me</code>
             </div>
-            <button
-              class="copy-btn"
-              type="button"
-              data-copy="b.nemeton.olua.me:59460"
-              data-edition="bedrock"
-              aria-label="Copiar endereço Bedrock b.nemeton.olua.me:59460"
-            >
-              COPIAR
-            </button>
+            <div class="connect-row-actions">
+              <a
+                class="copy-btn copy-btn--bedrock"
+                href="minecraft://?addExternalServer=Nemeton|nemeton.olua.me:443"
+                aria-label="Adicionar Nemeton no Minecraft Bedrock em 1 clique (nemeton.olua.me porta 443)"
+                title="Adicionar em 1 clique no Minecraft Bedrock"
+              >
+                + JOGO
+              </a>
+              <button
+                class="copy-btn"
+                type="button"
+                data-copy="nemeton.olua.me"
+                data-edition="bedrock"
+                aria-label="Copiar endereço Bedrock nemeton.olua.me (porta 443)"
+              >
+                COPIAR
+              </button>
+            </div>
           </div>
 
           <a
@@ -128,7 +138,7 @@
             type="button"
             class="edition-chip edition-chip--bedrock"
             data-edition-badge="bedrock"
-            data-copy="b.nemeton.olua.me:59460"
+            data-copy="nemeton.olua.me"
           >
             <strong>BEDROCK</strong>
             <span>26.40–26.71</span>
@@ -319,11 +329,21 @@
 
             <div class="rail-cell">
               <div class="rail-edition">BEDROCK · 26.40–26.71</div>
-              <button type="button" class="rail-copy" data-copy="b.nemeton.olua.me:59460">
-                <code>b.nemeton.olua.me:59460</code>
-                <span>COPIAR</span>
-              </button>
-              <p>Login automático sem senha via Floodgate/FloodPass e formulários nativos em <code>/tutorial</code> e <code>/mercado</code>.</p>
+              <div class="rail-copy-group">
+                <button type="button" class="rail-copy" data-copy="nemeton.olua.me">
+                  <code>nemeton.olua.me</code>
+                  <span>COPIAR</span>
+                </button>
+                <a
+                  class="rail-add-btn"
+                  href="minecraft://?addExternalServer=Nemeton|nemeton.olua.me:443"
+                  aria-label="Adicionar Nemeton no Minecraft Bedrock em 1 clique"
+                  title="Abrir direto no Minecraft Bedrock (nemeton.olua.me porta 443)"
+                >
+                  + JOGO
+                </a>
+              </div>
+              <p>Use porta <code>443</code> (NetherNet HTTPS). Login automático sem senha via Floodgate/FloodPass e formulários nativos em <code>/tutorial</code> e <code>/mercado</code>.</p>
             </div>
 
             <div class="rail-cell">
