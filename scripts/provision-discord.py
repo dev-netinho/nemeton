@@ -218,9 +218,9 @@ def apply_server_config(root: pathlib.Path, result: dict, invite_url: str) -> No
     replace(voice, r"^Lobby channel:.*$", f"Lobby channel: {result['voice_lobby_id']}")
     replace(voice, r"^Mute users who bypass speak permissions in the lobby:.*$",
             "Mute users who bypass speak permissions in the lobby: false")
-    replace(voice, r"^  Vertical Strength:.*$", "  Vertical Strength: 24")
-    replace(voice, r"^  Horizontal Strength:.*$", "  Horizontal Strength: 48")
-    replace(voice, r"^  Falloff:.*$", "  Falloff: 8")
+    replace(voice, r"^  Vertical Strength:.*$", "  Vertical Strength: 250")
+    replace(voice, r"^  Horizontal Strength:.*$", "  Horizontal Strength: 250")
+    replace(voice, r"^  Falloff:.*$", "  Falloff: 16")
 
     output = root / "discord-provision.json"
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
@@ -430,7 +430,7 @@ def main() -> None:
         [("① Vincule o Discord (obrigatório)", "Ao entrar no Minecraft pela 1ª vez, aparece um código de 4 dígitos. Envie esse código por **DM ao bot** aqui no Discord e reconecte — isso libera entrada, voz por proximidade e **alarmes urgentes de cerco por DM**.", False),
          ("② Escolha seu caminho", "**Santuário (`/santuario`)** = paz impenetrável (até 4 chunks). **Clãs (`/clan` + `/cerco` + `/coroa`)** = PvP aberto 24/7, guerra real com TNT, Troféus roubáveis e disputa mensal pela **Coroa da Clareira**.", False),
          ("③ Comece na Clareira", "Use `/tutorial` (Voo Cinematográfico + Dioramas 3D), `/ponto` (5 checkpoints iguais para todos — 0% P2W) + `/tpa` (teleporte entre jogadores), `/guia` (livro completo), `/menu` (painel Bedrock), `/mercado` (Mercado Offline da Mara em Esmeraldas/Diamantes), `/apoiador` (cosméticos 0% Pay-to-Win), `/mods itens` (GUI visual 3×3) e fale com os 5 guias em `X 1340 · Y 72 · Z 1460`.", False),
-         ("④ Voz por Proximidade (sem modpack)", "Funciona em **Java, Bedrock e Horizon**! Com a conta vinculada, basta entrar no canal de voz **`🔊 🌳 Lobby do Nemeton`** aqui no Discord. Quando você se aproxima a até **48 blocos** (24 verticais) de outros jogadores no Minecraft, o bot move vocês automaticamente para uma sala privada — e devolve ao Lobby ao se afastar mais de **56 blocos**.", False)],
+         ("④ Voz por Proximidade (sem modpack)", "Funciona em **Java, Bedrock e Horizon**! Com a conta vinculada, basta entrar no canal de voz **`🔊 🌳 Lobby do Nemeton`** aqui no Discord. Quando você se aproxima a até **250 blocos** de outros jogadores no Minecraft, o bot move vocês automaticamente para uma sala privada — e devolve ao Lobby ao se afastar mais de **266 blocos**.", False)],
         art)])
     post_once(token, rules["id"], "rules", [embed(
         "📜 O Pacto do Nemeton — 1 Mapa, 2 Contratos",
@@ -447,7 +447,7 @@ def main() -> None:
         embed("⚔️ Clãs, Cerco 24/7 & Coroa da Clareira", "`/clan criar <nome> <tag>` • `convidar` • `aceitar` • `promover` • `claim` (mão vazia → Enxada) • `confirmar` • `borda` • `unclaim` • `confiar` • `cofre definir|depositar` • `aliar` • `chat` • `info`\n`/cerco status` • `/cerco ajuda` • `/coroa` (ranking mensal + Boss da Semana + Troféus ativos).\nNo Discord: `/coroa`, `/clan status`, `/clan recrutar`, `/raid agenda`, `/online`.", 0xD86C5B),
         embed("✨ Nemeton+ (GUI Visual 3×3 sem Modpack)", "`/mods` guia • `/mods itens` abre o **catálogo visual 3×3** com todas as receitas montadas • `/mods restaurar` corrige visual antigo.\n• **Relíquias:** `Lâmina do Nemeton`, `Machado do Guardião` (Wither), `Peitoral Sentinela` (Dragão), `Tridente das Marés` (Elder Guardian) e `Botas do Eco Silencioso` (Warden).\n• **Rituais & Guerra:** `Carga de Cerco`, `Oferenda das Marés` (altar Prismarino + Lanterna do Mar) e `Oferenda do Eco` (altar Sculk + Shrieker/Sensor).", 0x9B6BFF),
         embed("🌟 Apoiador — 0% Pay-to-Win (`/apoiador`)", "`/apoiador` (ou `/vip`) abre o painel cosmético • `/fly` voo seguro exclusivo na Clareira e próprio Santuário • `/hat` • `/armorstand` (ou Shift+Clique Direito em Suportes no Santuário/Clã) • `/craft` • `/loom` • `/stonecutter` (bloqueados em combate e Cerco; **sem `/enderchest`**) • `/apoiador mensagem <texto>` • Apoie via Pix/Cartão em https://nemeton.olua.me/#apoiar.", 0xF5B349),
-        embed("🔊 Voz por Proximidade (Java, Bedrock & Horizon — Sem Modpack)", "1. Vincule sua conta enviando o código de 4 dígitos por DM ao bot.\n2. Entre no canal de voz **`🌳 Lobby do Nemeton`** (categoria `🔊 VOZ • PROXIMIDADE`) — lá você fica mutado até encontrar alguém no mundo.\n3. Chegou a até **48 blocos horizontais** (**24 verticais**) de outro jogador? O bot cria e move vocês automaticamente para uma sala de voz dinâmica! Ao afastar **56+ blocos** (`48 + 8` de margem), você volta sozinho para o Lobby.", 0x38BDF8),
+        embed("🔊 Voz por Proximidade (Java, Bedrock & Horizon — Sem Modpack)", "1. Vincule sua conta enviando o código de 4 dígitos por DM ao bot.\n2. Entre no canal de voz **`🌳 Lobby do Nemeton`** (categoria `🔊 VOZ • PROXIMIDADE`) — lá você fica mutado até encontrar alguém no mundo.\n3. Chegou a até **250 blocos** de outro jogador? O bot cria e move vocês automaticamente para uma sala de voz dinâmica! Ao afastar **266+ blocos** (`250 + 16` de margem), você volta sozinho para o Lobby.", 0x38BDF8),
     ])
     post_once(token, recruitment["id"], "recruitment", [embed(
         "🛡️ Encontre sua bandeira",
