@@ -72,8 +72,28 @@ public final class NemetonRepository {
             loadSieges(connection, state);
             loadTrophies(connection, state);
             loadSupporters(connection, state);
+            loadCheckpoints(connection, state);
             return state;
         });
+    }
+
+    private void loadCheckpoints(Connection connection, ServerState state) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM player_checkpoints"); ResultSet rs = statement.executeQuery()) {
+            while (rs.next()) {
+                state.putCheckpoint(new PlayerCheckpoint(
+                        UUID.fromString(rs.getString("player_uuid")),
+                        rs.getString("name_lower"),
+                        rs.getString("display_name"),
+                        rs.getString("world_name"),
+                        rs.getDouble("x"),
+                        rs.getDouble("y"),
+                        rs.getDouble("z"),
+                        rs.getFloat("yaw"),
+                        rs.getFloat("pitch"),
+                        rs.getTimestamp("created_at").toInstant(),
+                        rs.getTimestamp("updated_at").toInstant()));
+            }
+        }
     }
 
     private void loadSupporters(Connection connection, ServerState state) throws SQLException {
@@ -590,6 +610,27 @@ public final class NemetonRepository {
                 try (ResultSet rs = ps.executeQuery()) {
                     return rs.next() ? Optional.of(readSupporter(rs)) : Optional.empty();
                 }
+            }
+        });
+    }
+
+    public void upsertCheckpoint(PlayerCheckpoint checkpoint) {
+        update("INSERT INTO player_checkpoints(player_uuid,name_lower,display_name,world_name,x,y,z,yaw,pitch,created_at,updated_at) "
+                        + "VALUES(?,?,?,?,?,?,?,?,?,?,?) "
+                        + "ON DUPLICATE KEY UPDATE display_name=VALUES(display_name), world_name=VALUES(world_name), "
+                        + "x=VALUES(x), y=VALUES(y), z=VALUES(z), yaw=VALUES(yaw), pitch=VALUES(pitch), updated_at=VALUES(updated_at)",
+                checkpoint.playerId().toString(), checkpoint.nameLower(), checkpoint.displayName(), checkpoint.world(),
+                checkpoint.x(), checkpoint.y(), checkpoint.z(), checkpoint.yaw(), checkpoint.pitch(),
+                timestamp(checkpoint.createdAt()), timestamp(checkpoint.updatedAt()));
+    }
+
+    public boolean deleteCheckpoint(UUID playerId, String nameLower) {
+        return database.transaction(connection -> {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "DELETE FROM player_checkpoints WHERE player_uuid=? AND name_lower=?")) {
+                ps.setString(1, playerId.toString());
+                ps.setString(2, nameLower.toLowerCase(Locale.ROOT));
+                return ps.executeUpdate() > 0;
             }
         });
     }

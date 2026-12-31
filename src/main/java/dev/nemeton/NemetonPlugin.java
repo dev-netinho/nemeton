@@ -42,6 +42,7 @@ public final class NemetonPlugin extends JavaPlugin {
             CrownService crown = new CrownService(this, settings, state, repository, discord);
             SiegeService sieges = new SiegeService(state, repository, regions, claims, discord, settings); sieges.setAllianceService(alliances); sieges.setCrownService(crown);
             TeleportService teleports = new TeleportService(this, settings, state); ExperienceService experience = new ExperienceService(this, settings); NemetonCommands commands = new NemetonCommands(this, settings, state, clans, claims, alliances, raids, sieges, teleports, experience, repository);
+            CheckpointService checkpoints = new CheckpointService(this, settings, state, repository, teleports);
             GraveService graves = new GraveService(this); TradeService trades = new TradeService(this); this.tradeService = trades;
             MarketService market = new MarketService(this, settings, repository);
             LobbyService lobby = new LobbyService(this, settings); MapService maps = new MapService(this, settings);
@@ -76,6 +77,8 @@ public final class NemetonPlugin extends JavaPlugin {
             registerCommand("craft", supporters); registerCommand("loom", supporters); registerCommand("stonecutter", supporters);
             registerCommand("armorstand", armorStands);
             registerCommand("tutorial", tutorial);
+            registerCommand("ponto", checkpoints); registerCommand("sethome", checkpoints); registerCommand("delhome", checkpoints);
+            registerCommand("tpa", checkpoints); registerCommand("tpahere", checkpoints); registerCommand("tpaccept", checkpoints); registerCommand("tpadeny", checkpoints);
             PluginCommand adminCommand = getCommand("nemetonadmin"); if (adminCommand == null) throw new IllegalStateException("Comando ausente: nemetonadmin"); adminCommand.setExecutor(lobby);
             Bukkit.getPluginManager().registerEvents(new ProtectionListener(state, claims, raids, sieges, trophies, plus, discord, settings), this);
             Bukkit.getPluginManager().registerEvents(new PlayerListener(this, settings, raids, experience), this);
@@ -88,6 +91,7 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getPluginManager().registerEvents(supporters, this);
             Bukkit.getPluginManager().registerEvents(claimWand, this);
             Bukkit.getPluginManager().registerEvents(tutorial, this);
+            Bukkit.getPluginManager().registerEvents(checkpoints, this);
             Bukkit.getPluginManager().registerEvents(armorStands, this);
             Bukkit.getPluginManager().registerEvents(lobby, this);
             Bukkit.getPluginManager().registerEvents(backpacks, this);
@@ -95,11 +99,15 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getPluginManager().registerEvents(resourcePacks, this);
             Bukkit.getPluginManager().registerEvents(new org.bukkit.event.Listener() {
                 @org.bukkit.event.EventHandler public void move(org.bukkit.event.player.PlayerMoveEvent event) { if (event.getTo() != null) teleports.moved(event.getPlayer()); }
+                @org.bukkit.event.EventHandler(ignoreCancelled = true) public void damage(org.bukkit.event.entity.EntityDamageEvent event) {
+                    if (event.getEntity() instanceof org.bukkit.entity.Player victim && event.getFinalDamage() > 0) teleports.onDamage(victim);
+                }
                 @org.bukkit.event.EventHandler(ignoreCancelled = true) public void combat(org.bukkit.event.entity.EntityDamageByEntityEvent event) {
                     if (event.getEntity() instanceof org.bukkit.entity.Player victim) teleports.tagCombat(victim.getUniqueId());
                     if (event.getDamager() instanceof org.bukkit.entity.Player attacker) teleports.tagCombat(attacker.getUniqueId());
                     else if (event.getDamager() instanceof org.bukkit.entity.Projectile proj && proj.getShooter() instanceof org.bukkit.entity.Player shooter) teleports.tagCombat(shooter.getUniqueId());
                 }
+                @org.bukkit.event.EventHandler public void quit(org.bukkit.event.player.PlayerQuitEvent event) { teleports.onQuit(event.getPlayer().getUniqueId()); }
             }, this);
             Bukkit.getScheduler().runTaskTimer(this, raids::tick, 20L, 20L);
             Bukkit.getScheduler().runTaskTimer(this, sieges::tick, 20L, 20L);
@@ -127,7 +135,8 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getScheduler().runTaskLater(this, crown::spawnChampionMonument, 220L);
             Bukkit.getScheduler().runTaskLater(this, supporters::spawnMural, 225L);
             discord.startDirectMessageForwarder(this);
-            getLogger().info("NemetonCore ativo: " + state.clans().size() + " clãs, " + state.trophies().size() + " troféus e "
+            getLogger().info("NemetonCore ativo: " + state.clans().size() + " clãs, " + state.trophies().size() + " troféus, "
+                    + state.totalCheckpoints() + " checkpoints e "
                     + state.activeSupporters(java.time.Instant.now()).size() + " apoiadores carregados.");
         } catch (Exception exception) {
             getLogger().severe("Não foi possível iniciar o NemetonCore: " + exception.getMessage()); exception.printStackTrace(); Bukkit.getPluginManager().disablePlugin(this);

@@ -27,6 +27,33 @@ commands:
     description: Retorna ao Nemeton.
     usage: /nemeton
     aliases: [spawn]
+  ponto:
+    description: Gerencia até 5 checkpoints pessoais (0% Pay-to-Win).
+    usage: /ponto [marcar <nome>|ir <nome>|remover <nome>|lista]
+    aliases: [home, checkpoint, pontos, homes]
+  sethome:
+    description: Marca um checkpoint na sua posição atual (até 5).
+    usage: /sethome [nome]
+    aliases: [marcarponto]
+  delhome:
+    description: Remove um checkpoint salvo.
+    usage: /delhome <nome>
+    aliases: [removerponto]
+  tpa:
+    description: Pede para teleportar até outro jogador.
+    usage: /tpa <jogador>
+  tpahere:
+    description: Convida outro jogador para teleportar até você.
+    usage: /tpahere <jogador>
+    aliases: [tpaqui]
+  tpaccept:
+    description: Aceita um pedido de teleporte pendente.
+    usage: /tpaccept [jogador]
+    aliases: [tpaceitar]
+  tpadeny:
+    description: Recusa um pedido de teleporte pendente.
+    usage: /tpadeny [jogador]
+    aliases: [tprecusar]
   guia:
     description: Recebe novamente o guia do Nemeton.
     usage: /guia

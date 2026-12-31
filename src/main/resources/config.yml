@@ -19,6 +19,12 @@ nemeton:
   teleport-warmup-seconds: 3
   teleport-cooldown-minutes: 5
 
+teleports:
+  max-checkpoints: 5
+  warmup-seconds: 3
+  cooldown-seconds: 60
+  tpa-expire-seconds: 60
+
 claims:
   sanctuary-limit: 4
   clan-base: 6

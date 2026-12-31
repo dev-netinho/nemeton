@@ -20,10 +20,11 @@ public final class Settings {
     private final MarketConfig market;
     private final EventsConfig events;
     private final SupporterConfig supporter;
+    private final TeleportConfig teleports;
 
     public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord,
                     BossConfig bosses, TrophyConfig trophies, MarketConfig market, EventsConfig events,
-                    SupporterConfig supporter) {
+                    SupporterConfig supporter, TeleportConfig teleports) {
         this.database = database;
         this.hub = hub;
         this.claims = claims;
@@ -35,6 +36,13 @@ public final class Settings {
         this.market = market;
         this.events = events;
         this.supporter = supporter;
+        this.teleports = teleports;
+    }
+
+    public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord,
+                    BossConfig bosses, TrophyConfig trophies, MarketConfig market, EventsConfig events,
+                    SupporterConfig supporter) {
+        this(database, hub, claims, war, siege, discord, bosses, trophies, market, events, supporter, TeleportConfig.defaults());
     }
 
     public Settings(Database database, Hub hub, Claims claims, War war, SiegeConfig siege, Discord discord,
@@ -137,8 +145,13 @@ public final class Settings {
                 Math.max(4, config.getInt("supporter.particle-interval-ticks", 10)),
                 Math.max(2, config.getInt("supporter.fall-protection-seconds", 8)),
                 Math.max(4, config.getInt("supporter.mural-max-entries", 14)));
+        TeleportConfig teleports = new TeleportConfig(
+                Math.max(1, config.getInt("teleports.max-checkpoints", 5)),
+                Duration.ofSeconds(Math.max(0, config.getLong("teleports.warmup-seconds", 3))),
+                Duration.ofSeconds(Math.max(0, config.getLong("teleports.cooldown-seconds", 60))),
+                Duration.ofSeconds(Math.max(10, config.getLong("teleports.tpa-expire-seconds", 60))));
         return new Settings(database, hub, claims, war, siege, discord, bosses, trophies, market,
-                new EventsConfig(supplyDrop, crown), supporter);
+                new EventsConfig(supplyDrop, crown), supporter, teleports);
     }
 
     private static String env(String value) {
@@ -160,6 +173,7 @@ public final class Settings {
     public MarketConfig market() { return market; }
     public EventsConfig events() { return events; }
     public SupporterConfig supporter() { return supporter; }
+    public TeleportConfig teleports() { return teleports; }
     public void updateHub(Hub hub) { this.hub = hub; }
 
     public record Database(String host, int port, String name, String username, String password, int poolSize) {
@@ -200,6 +214,12 @@ public final class Settings {
                                   int particleIntervalTicks, int fallProtectionSeconds, int muralMaxEntries) {
         public static SupporterConfig defaults() {
             return new SupporterConfig(true, "apoiador", 30, 10, 8, 14);
+        }
+    }
+
+    public record TeleportConfig(int maxCheckpoints, Duration warmup, Duration cooldown, Duration tpaExpire) {
+        public static TeleportConfig defaults() {
+            return new TeleportConfig(5, Duration.ofSeconds(3), Duration.ofSeconds(60), Duration.ofSeconds(60));
         }
     }
 

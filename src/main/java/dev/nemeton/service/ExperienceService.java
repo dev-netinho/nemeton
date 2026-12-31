@@ -40,7 +40,7 @@ public final class ExperienceService {
         player.showTitle(Title.title(Component.text("Nemeton"), Component.text("A árvore antiga protege a clareira.")));
         player.sendMessage("§6Bem-vindo ao §eNemeton§6.");
         player.sendMessage("§7Use §a/tutorial §7para Capítulos & Dioramas 3D, §f/kit§7 e §f/guia§7.");
-        player.sendMessage("§7Atalhos: §f/santuario§7, §f/clan§7, §f/cerco§7, §f/mercado§7, §f/coroa§7, §f/apoiador§7 e §f/mods itens§7.");
+        player.sendMessage("§7Atalhos: §f/ponto§7, §f/tpa§7, §f/santuario§7, §f/clan§7, §f/cerco§7, §f/mercado§7, §f/coroa§7, §f/apoiador§7 e §f/mods itens§7.");
     }
 
     public void firstJoin(Player player) {
@@ -82,6 +82,17 @@ public final class ExperienceService {
                         /mapa — mapa ao vivo
                         /nemeton — voltar ao Hub
                         /lapide — última morte
+                        """),
+                Component.text("""
+                        Checkpoints & TPA
+
+                        /ponto (ou /home) — GUI com até 5 pontos iguais para todos (0% P2W) no Overworld, Nether e End.
+
+                        /sethome [nome] · /delhome
+                        /tpa <nick> · /tpahere
+                        /tpaccept · /tpadeny
+
+                        Warmup 3s parado · 60s cd. Bloqueado em combate, Cerco/Raid e terreno alheio.
                         """),
                 Component.text("""
                         Santuário (Paz)

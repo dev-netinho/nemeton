@@ -26,6 +26,7 @@ public final class ServerState {
     private final Map<UUID, ClanTrophy> trophies = new ConcurrentHashMap<>();
     private final Map<String, UUID> trophyByPosition = new ConcurrentHashMap<>();
     private final Map<UUID, Supporter> supporters = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<String, PlayerCheckpoint>> checkpointsByPlayer = new ConcurrentHashMap<>();
 
     public Collection<Clan> clans() { return Collections.unmodifiableCollection(clans.values()); }
     public Collection<Raid> raids() { return Collections.unmodifiableCollection(raids.values()); }
@@ -48,6 +49,42 @@ public final class ServerState {
     }
     public void putSupporter(Supporter supporter) { supporters.put(supporter.playerId(), supporter); }
     public void removeSupporter(UUID playerId) { supporters.remove(playerId); }
+
+    public List<PlayerCheckpoint> checkpointsOf(UUID playerId) {
+        Map<String, PlayerCheckpoint> map = checkpointsByPlayer.get(playerId);
+        if (map == null || map.isEmpty()) return List.of();
+        return map.values().stream()
+                .sorted(Comparator.comparing(PlayerCheckpoint::createdAt).thenComparing(PlayerCheckpoint::nameLower))
+                .toList();
+    }
+
+    public Optional<PlayerCheckpoint> checkpoint(UUID playerId, String nameLower) {
+        if (playerId == null || nameLower == null) return Optional.empty();
+        Map<String, PlayerCheckpoint> map = checkpointsByPlayer.get(playerId);
+        return map == null ? Optional.empty() : Optional.ofNullable(map.get(nameLower.toLowerCase(Locale.ROOT)));
+    }
+
+    public int checkpointCount(UUID playerId) {
+        Map<String, PlayerCheckpoint> map = checkpointsByPlayer.get(playerId);
+        return map == null ? 0 : map.size();
+    }
+
+    public int totalCheckpoints() {
+        return checkpointsByPlayer.values().stream().mapToInt(Map::size).sum();
+    }
+
+    public void putCheckpoint(PlayerCheckpoint checkpoint) {
+        checkpointsByPlayer.computeIfAbsent(checkpoint.playerId(), ignored -> new ConcurrentHashMap<>())
+                .put(checkpoint.nameLower(), checkpoint);
+    }
+
+    public Optional<PlayerCheckpoint> removeCheckpoint(UUID playerId, String nameLower) {
+        Map<String, PlayerCheckpoint> map = checkpointsByPlayer.get(playerId);
+        if (map == null) return Optional.empty();
+        PlayerCheckpoint removed = map.remove(nameLower.toLowerCase(Locale.ROOT));
+        if (map.isEmpty()) checkpointsByPlayer.remove(playerId, map);
+        return Optional.ofNullable(removed);
+    }
 
     public List<ClanTrophy> trophiesOfClan(UUID clanId) {
         return trophies.values().stream().filter(t -> t.clanId().equals(clanId)).toList();

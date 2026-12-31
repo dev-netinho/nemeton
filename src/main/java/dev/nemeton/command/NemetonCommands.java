@@ -191,25 +191,27 @@ public final class NemetonCommands implements TabExecutor {
                 index -> {
                     switch (index) {
                         case 0 -> player.performCommand("tutorial");
-                        case 1 -> player.performCommand("guia");
-                        case 2 -> player.performCommand("mercado");
-                        case 3 -> player.performCommand("coroa");
-                        case 4 -> player.performCommand("clan");
-                        case 5 -> player.performCommand("cerco ajuda");
-                        case 6 -> player.performCommand("santuario");
-                        case 7 -> player.performCommand("mods itens");
-                        case 8 -> player.performCommand("troca");
-                        case 9 -> player.performCommand("apoiador");
-                        case 10 -> player.performCommand("mapa");
-                        case 11 -> player.performCommand("mochila");
-                        case 12 -> player.performCommand("lapide");
-                        case 13 -> player.performCommand("nemeton");
+                        case 1 -> player.performCommand("ponto");
+                        case 2 -> player.performCommand("tpa");
+                        case 3 -> player.performCommand("guia");
+                        case 4 -> player.performCommand("mercado");
+                        case 5 -> player.performCommand("coroa");
+                        case 6 -> player.performCommand("clan");
+                        case 7 -> player.performCommand("cerco ajuda");
+                        case 8 -> player.performCommand("santuario");
+                        case 9 -> player.performCommand("mods itens");
+                        case 10 -> player.performCommand("troca");
+                        case 11 -> player.performCommand("apoiador");
+                        case 12 -> player.performCommand("mapa");
+                        case 13 -> player.performCommand("mochila");
+                        case 14 -> player.performCommand("lapide");
+                        case 15 -> player.performCommand("nemeton");
                         default -> { }
                     }
                 },
-                "✦ Jornada (/tutorial)", "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "✨ Apoiador (0% P2W)", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
+                "✦ Jornada (/tutorial)", "📍 Checkpoints (/ponto)", "🧭 Teleporte (/tpa)", "Primeiros passos", "Mercado da Mara", "Coroa da Clareira", "Clãs", "Cerco 24/7", "Santuário", "Receitas 3×3 (/mods)", "Troca", "✨ Apoiador (0% P2W)", "Mapa", "Mochila", "Lápide", "Voltar ao Nemeton", "Fechar")) {
             player.sendMessage("§6Painel do Nemeton");
-            player.sendMessage("§7Use: §a/tutorial§7 (Jornada & Dioramas 3D), §f/guia§7, §f/mercado§7, §f/coroa§7, §f/apoiador§7, §f/santuario§7, §f/clan§7, §f/cerco§7, §f/mods itens§7, §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
+            player.sendMessage("§7Use: §a/tutorial§7 (Jornada & Dioramas 3D), §f/ponto§7 (5 checkpoints), §f/tpa§7, §f/guia§7, §f/mercado§7, §f/coroa§7, §f/apoiador§7, §f/santuario§7, §f/clan§7, §f/cerco§7, §f/mods itens§7, §f/troca§7, §f/mapa§7, §f/mochila§7, §f/lapide§7.");
             return true;
         }
         return true;
@@ -218,6 +220,7 @@ public final class NemetonCommands implements TabExecutor {
     private boolean bedrockGuide(Player player) {
         return BedrockForms.sendSimple(plugin, player, "Guia do Nemeton",
                 "Clareira (Hub): zona 100% segura.\n\n"
+                        + "Checkpoints & TPA (/ponto + /tpa): até 5 pontos iguais para todos (0% P2W) no Overworld, Nether e End + /tpa e /tpahere com 3s parado e 60s cooldown (bloqueados em combate, Cerco/Raid e territórios alheios).\n\n"
                         + "Santuário (/santuario): até 4 chunks impenetráveis — estranhos não entram, sem PvP e sem TNT.\n\n"
                         + "Clãs (/clan + /cerco + /coroa): PvP 24/7, Troféus colocáveis de Boss, Cerco com Carga de Cerco (DM Discord → 3m preparo → 30m saque/roubo de Troféus → 12h escudo).\n\n"
                         + "Mercado da Mara (/mercado): compra e venda offline 100% em Esmeraldas e Diamantes.\n\n"
@@ -426,7 +429,7 @@ public final class NemetonCommands implements TabExecutor {
             case "santuario" -> List.of("ajuda", "marcar", "expandir", "confirmar", "cancelar", "borda", "info", "remover", "confiar", "desconfiar");
             case "raid" -> List.of("ajuda", "declarar", "agendar", "status", "premio");
             case "cerco" -> List.of("status", "ajuda");
-            case "menu", "painel" -> List.of("tutorial", "clan", "santuario", "mercado", "coroa", "apoiador", "troca", "mapa", "mochila", "mods");
+            case "menu", "painel" -> List.of("tutorial", "ponto", "tpa", "clan", "santuario", "mercado", "coroa", "apoiador", "troca", "mapa", "mochila", "mods");
             case "kit" -> List.of("lascado");
             default -> List.of(); };
     }

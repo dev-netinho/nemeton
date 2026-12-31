@@ -10,7 +10,14 @@
   - `V5__supporters_system.sql`: tabela `supporters` (`player_uuid` PK, `player_name`, `discord_id`, `tier` `MONTHLY|LIFETIME`, `status` `ACTIVE|EXPIRED|REVOKED`, `started_at`, `expires_at`, `payment_provider` `MANUAL|MERCADOPAGO`, `external_payment_id` UNIQUE nullable, `nick_color`, `title_text`, `particle_style`, `join_effect`, `clan_tag_color`, `territory_greeting`, `updated_at`) pronta para webhook Mercado Pago na Fase 4.
   - `V6__block_exact_territories.sql`: tabelas `sanctuary_areas` e `clan_claim_areas` (`id` PK, `world_name`, `min_x`, `min_z`, `max_x`, `max_z`) com migração automática sem perda das tabelas legadas `sanctuaries`/`clan_claims` + coluna `supporters.border_color` (`DEFAULT` ou cor cosmética da poeira de borda).
   - `V7__supporter_orders.sql`: tabelas `known_players` (`player_uuid` PK, `player_name`, `player_name_lower` UNIQUE) e `supporter_orders` (`order_id` PK, `player_uuid`, `tier`, `payment_method` `PIX|CHECKOUT_PRO`, `amount_brl`, `status` `PENDING|APPROVED|FULFILLED|REJECTED|EXPIRED`, `mp_payment_id` UNIQUE nullable, `mp_preference_id`, `pix_qr_code`, `pix_qr_base64`, `checkout_url`).
+  - `V8__player_checkpoints.sql`: tabela `player_checkpoints` (`player_uuid`, `name_lower`, `display_name`, `world_name`, `x`, `y`, `z`, `yaw`, `pitch`, `created_at`, `updated_at`, PK `(player_uuid, name_lower)`).
 - Acesso JDBC via variáveis de ambiente (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), recusando senha padrão `change-me`.
+
+## Contrato de Checkpoints & TPA (`CheckpointService` + `TeleportService`)
+
+- **Configuração (`config.yml`):** bloco `teleports:` com `max-checkpoints: 5` (igual para todos — estritamente 0% P2W), `warmup-seconds: 3` (cancela ao mover `> 0.5` bloco, tomar dano ou entrar em combate), `cooldown-seconds: 60` e `tpa-expire-seconds: 60`.
+- **Comandos crossplay (Java/Horizon GUI 27 slots `<= 26` chars + Bedrock Cumulus `SimpleForm`/`CustomForm`/`ModalForm`):** `/ponto` (`/home`, `/checkpoint`, `/pontos`, `/homes`), `/ponto marcar <nome>` (`/sethome [nome]`), `/ponto ir <nome>` (`/home <nome>`), `/ponto remover <nome>` (`/delhome <nome>`), `/ponto lista`, `/tpa <jogador>`, `/tpahere <jogador>`, `/tpaccept [jogador]` e `/tpadeny [jogador]`.
+- **Regras anti-exploit:** funciona em Overworld, Nether e The End; bloqueia marcação e teleporte durante combate (`30s`), Cerco 24/7 ou Raid ativa (remetente e destino), em Santuário alheio (`ENTRY=DENY`) sem confiança e em Território de Clã alheio sem ser membro ou confiado; valida destino seguro (sem sufocamento, lava/perigo ou vazio) e preserva anti-queda do `/fly` via `SupporterService.onTeleport`.
 
 ## Contrato de Demarcação Bloco a Bloco (`ClaimWandService`)
 
