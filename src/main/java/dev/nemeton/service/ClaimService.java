@@ -16,6 +16,7 @@ public final class ClaimService {
     private final ClanService clans;
     private final Settings settings;
     private AllianceService alliances;
+    private java.util.function.Consumer<Clan> clanVisualRefreshHook = ignored -> {};
 
     public ClaimService(ServerState state, NemetonRepository repository, RegionGateway regions, ClanService clans, Settings settings) {
         this.state = state;
@@ -26,6 +27,7 @@ public final class ClaimService {
     }
 
     public void setAllianceService(AllianceService alliances) { this.alliances = alliances; }
+    public void setClanVisualRefreshHook(java.util.function.Consumer<Clan> hook) { this.clanVisualRefreshHook = Objects.requireNonNull(hook); }
 
     public long sanctuaryMaxBlocks() {
         return TerritoryRules.sanctuaryMaxBlocks(settings.claims().sanctuaryLimit());
@@ -97,6 +99,7 @@ public final class ClaimService {
         clan.addClaimArea(candidate);
         state.indexClaimArea(candidate, clan.id());
         regions.createClanArea(candidate, clans.claimAccessors(clan));
+        clanVisualRefreshHook.accept(clan);
         return candidate;
     }
 
@@ -128,6 +131,7 @@ public final class ClaimService {
         clan.removeClaimArea(target.id());
         state.unindexClaimArea(target.id());
         regions.removeClanArea(target);
+        clanVisualRefreshHook.accept(clan);
         return target;
     }
 

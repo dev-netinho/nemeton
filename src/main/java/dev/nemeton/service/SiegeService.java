@@ -27,6 +27,7 @@ public final class SiegeService {
     private final Settings settings;
     private AllianceService alliances;
     private CrownService crown;
+    private java.util.function.Consumer<Clan> clanVisualRefreshHook = ignored -> {};
     private final SiegeBlastTracker blastTracker = new SiegeBlastTracker();
     private final Map<UUID, Set<Long>> announcedMarks = new HashMap<>();
 
@@ -46,6 +47,10 @@ public final class SiegeService {
 
     public void setCrownService(CrownService crown) {
         this.crown = crown;
+    }
+
+    public void setClanVisualRefreshHook(java.util.function.Consumer<Clan> hook) {
+        this.clanVisualRefreshHook = Objects.requireNonNull(hook);
     }
 
     public Siege declare(Player attacker, Location origin) {
@@ -244,6 +249,7 @@ public final class SiegeService {
         defender.withdraw(withdrawn);
         siege.recordCofferLoot(withdrawn);
         repository.saveSiege(siege);
+        clanVisualRefreshHook.accept(defender);
 
         ItemStack stack = new ItemStack(Material.DIAMOND, withdrawn);
         attacker.getInventory().addItem(stack).values()

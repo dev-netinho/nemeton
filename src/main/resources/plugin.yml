@@ -8,20 +8,20 @@ depend: [WorldGuard, Citizens]
 softdepend: [CoreProtect, DiscordSRV, floodgate, squaremap, AuthMe, LuckPerms]
 commands:
   clan:
-    description: Gerencia clãs, claims, alianças e o cofre.
-    usage: /clan ajuda
+    description: Painel e comandos de clãs, território, diplomacia e cofre.
+    usage: /clan [help]
   santuario:
-    description: Gerencia seu santuário pessoal.
-    usage: /santuario ajuda
+    description: Painel e comandos do seu santuário pessoal.
+    usage: /santuario [help]
   raid:
     description: Declara e acompanha invasões agendadas.
-    usage: /raid ajuda
+    usage: /raid [help]
   cerco:
-    description: Mostra cercos 24/7 ativos, escudos e instruções da Carga de Cerco.
-    usage: /cerco [status|ajuda]
+    description: Mostra cercos 24/7 ativos, escudos e guia da Carga de Cerco.
+    usage: /cerco [status|help]
   menu:
-    description: Abre o painel principal do Nemeton, com interface nativa no Bedrock.
-    usage: /menu
+    description: Abre o painel principal do Nemeton (Java/Horizon GUI e Bedrock Forms).
+    usage: /menu [help]
     aliases: [painel]
   nemeton:
     description: Retorna ao Nemeton.

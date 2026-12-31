@@ -80,6 +80,26 @@ public final class DiscordBridge {
                 });
     }
 
+    public CompletableFuture<Void> updateClanResources(Clan clan) {
+        if (!enabled() || clan == null) return CompletableFuture.completedFuture(null);
+        List<CompletableFuture<?>> tasks = new ArrayList<>();
+        if (clan.discordRoleId() != null && !clan.discordRoleId().isBlank()) {
+            tasks.add(request("PATCH", "/guilds/" + config.guildId() + "/roles/" + clan.discordRoleId(),
+                    Map.of("name", "🛡️ Clã • " + clan.tag())).exceptionally(ignored -> null));
+        }
+        if (clan.discordTextId() != null && !clan.discordTextId().isBlank()) {
+            tasks.add(request("PATCH", "/channels/" + clan.discordTextId(),
+                    Map.of("name", "🏰・clã-" + clan.tag().toLowerCase(Locale.ROOT),
+                            "topic", "Quartel privado de " + clan.name() + " [" + clan.tag() + "]. O chat daqui também chega ao Minecraft."))
+                    .exceptionally(ignored -> null));
+        }
+        if (clan.discordVoiceId() != null && !clan.discordVoiceId().isBlank()) {
+            tasks.add(request("PATCH", "/channels/" + clan.discordVoiceId(),
+                    Map.of("name", "🔊・" + clan.tag())).exceptionally(ignored -> null));
+        }
+        return CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new));
+    }
+
     public CompletableFuture<Void> syncMember(UUID minecraftId, String roleId, boolean add) {
         if (!enabled() || roleId == null) return CompletableFuture.completedFuture(null);
         return linkedDiscordId(minecraftId).map(discordId -> request(add ? "PUT" : "DELETE", "/guilds/" + config.guildId() + "/members/" + discordId + "/roles/" + roleId, null).thenApply(ignored -> (Void) null))

@@ -1,5 +1,6 @@
 package dev.nemeton.service;
 
+import dev.nemeton.command.ChatHelpFormatter;
 import dev.nemeton.config.Settings;
 import dev.nemeton.domain.CheckpointRules;
 import dev.nemeton.domain.Clan;
@@ -120,7 +121,7 @@ public final class CheckpointService implements Listener, TabExecutor {
         return switch (cmd) {
             case "ponto" -> {
                 if (args.length == 1) {
-                    List<String> options = new ArrayList<>(List.of("ajuda", "lista", "marcar", "ir", "remover"));
+                    List<String> options = new ArrayList<>(List.of("ajuda", "help", "lista", "marcar", "ir", "remover"));
                     state.checkpointsOf(player.getUniqueId()).forEach(cp -> options.add(cp.displayName()));
                     yield filterPrefix(options, prefix);
                 }
@@ -132,9 +133,12 @@ public final class CheckpointService implements Listener, TabExecutor {
             case "sethome", "delhome" -> args.length == 1
                     ? filterPrefix(state.checkpointsOf(player.getUniqueId()).stream().map(PlayerCheckpoint::displayName).toList(), prefix)
                     : List.of();
-            case "tpa", "tpahere" -> args.length == 1
-                    ? filterPrefix(onlineOthers(player).stream().map(Player::getName).toList(), prefix)
-                    : List.of();
+            case "tpa", "tpahere" -> {
+                if (args.length != 1) yield List.of();
+                List<String> options = new ArrayList<>(List.of("ajuda", "help"));
+                onlineOthers(player).stream().map(Player::getName).forEach(options::add);
+                yield filterPrefix(options, prefix);
+            }
             case "tpaccept", "tpadeny" -> args.length == 1
                     ? filterPrefix(activeIncomingRequests(player.getUniqueId()).stream().map(TpaRequest::requesterName).toList(), prefix)
                     : List.of();
@@ -190,6 +194,10 @@ public final class CheckpointService implements Listener, TabExecutor {
             } else {
                 openJavaTpaPicker(player, mode);
             }
+            return;
+        }
+        if (ChatHelpFormatter.isHelpArg(args[0])) {
+            sendTpaHelp(player);
             return;
         }
         sendTpaRequest(player, args[0], mode);
@@ -719,13 +727,37 @@ public final class CheckpointService implements Listener, TabExecutor {
 
     private void sendPontoHelp(Player player) {
         int max = settings.teleports().maxCheckpoints();
-        player.sendMessage("§6Checkpoints (/ponto) & Teleporte (/tpa):");
-        player.sendMessage("§7• §f/ponto §8(ou /home) §7— abre a interface visual (" + max + " pontos iguais para todos, 0% P2W).");
-        player.sendMessage("§7• §f/ponto marcar <nome> §8(ou /sethome [nome]) §7— salva posição atual.");
-        player.sendMessage("§7• §f/ponto ir <nome> §8(ou /home <nome>) §7— teleporta (warmup " + settings.teleports().warmup().toSeconds() + "s, cooldown " + settings.teleports().cooldown().toSeconds() + "s).");
-        player.sendMessage("§7• §f/ponto remover <nome> §8(ou /delhome <nome>) §7— apaga checkpoint.");
-        player.sendMessage("§7• §f/ponto lista §7— lista seus pontos salvos.");
-        player.sendMessage("§7• §f/tpa <jogador> §7| §f/tpahere <jogador> §7| §f/tpaccept §7| §f/tpadeny");
+        long warmup = settings.teleports().warmup().toSeconds();
+        long cooldown = settings.teleports().cooldown().toSeconds();
+        ChatHelpFormatter.send(player,
+                "Checkpoints (/ponto)",
+                max + " pontos iguais para todos (0% P2W) no Overworld, Nether e End.",
+                List.of(
+                        ChatHelpFormatter.Entry.of("/ponto", "Abre a interface visual dos seus pontos"),
+                        ChatHelpFormatter.Entry.of("/ponto marcar <nome>", "Salva sua posição atual (ou /sethome [nome])", "/ponto marcar "),
+                        ChatHelpFormatter.Entry.of("/ponto ir <nome>", "Teleporta para o ponto (warmup " + warmup + "s, cd " + cooldown + "s)", "/ponto ir "),
+                        ChatHelpFormatter.Entry.of("/ponto remover <nome>", "Remove um ponto salvo (ou /delhome <nome>)", "/ponto remover "),
+                        ChatHelpFormatter.Entry.of("/ponto lista", "Lista todos os seus checkpoints no chat"),
+                        ChatHelpFormatter.Entry.of("/tpa help", "Mostra os comandos de teleporte entre jogadores", "/tpa help")
+                ),
+                "Clique em qualquer comando acima para preenchê-lo no chat.");
+    }
+
+    private void sendTpaHelp(Player player) {
+        long expire = settings.teleports().tpaExpire().toSeconds();
+        long warmup = settings.teleports().warmup().toSeconds();
+        ChatHelpFormatter.send(player,
+                "Teleporte entre Jogadores (/tpa)",
+                "Pedidos expiram em " + expire + "s · warmup " + warmup + "s parado (bloqueado em combate/Cerco).",
+                List.of(
+                        ChatHelpFormatter.Entry.of("/tpa", "Abre a interface para escolher até quem ir"),
+                        ChatHelpFormatter.Entry.of("/tpa <jogador>", "Pede para teleportar até outro jogador", "/tpa "),
+                        ChatHelpFormatter.Entry.of("/tpahere", "Abre a interface para trazer alguém até você"),
+                        ChatHelpFormatter.Entry.of("/tpahere <jogador>", "Convida um jogador para teleportar até você", "/tpahere "),
+                        ChatHelpFormatter.Entry.of("/tpaccept [jogador]", "Aceita um pedido de teleporte pendente", "/tpaccept"),
+                        ChatHelpFormatter.Entry.of("/tpadeny [jogador]", "Recusa um pedido de teleporte pendente", "/tpadeny")
+                ),
+                "Clique em qualquer comando acima para preenchê-lo no chat.");
     }
 
     private void sendCheckpointList(Player player) {

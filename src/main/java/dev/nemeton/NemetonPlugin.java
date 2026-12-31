@@ -37,7 +37,7 @@ public final class NemetonPlugin extends JavaPlugin {
                 java.util.Set<java.util.UUID> access = new java.util.HashSet<>(clan.members().keySet()); access.addAll(state.clanTrustedPlayers(clan.id())); regions.createClanArea(area, access);
             });
             state.allSanctuaryAreas().forEach((area, owner) -> regions.createSanctuaryArea(area, owner, state.sanctuaryTrustedPlayers(owner)));
-            ClanService clans = new ClanService(state, repository, regions, discord, settings); ClaimService claims = new ClaimService(state, repository, regions, clans, settings);
+            ClanService clans = new ClanService(state, repository, regions, discord, settings); clans.setPlugin(this); ClaimService claims = new ClaimService(state, repository, regions, clans, settings);
             AllianceService alliances = new AllianceService(state, repository, clans, settings, regions, discord); clans.setMemberChangeHook(alliances::reconcileClan); claims.setAllianceService(alliances); alliances.reconcileAll(); RaidService raids = new RaidService(this, state, repository, regions, discord, settings); this.raidService = raids; raids.setAllianceService(alliances);
             CrownService crown = new CrownService(this, settings, state, repository, discord);
             SiegeService sieges = new SiegeService(state, repository, regions, claims, discord, settings); sieges.setAllianceService(alliances); sieges.setCrownService(crown);
@@ -54,7 +54,14 @@ public final class NemetonPlugin extends JavaPlugin {
             SupporterService supporters = new SupporterService(this, settings, state, repository, claims, teleports, crown, plus, discord);
             ClaimWandService claimWand = new ClaimWandService(this, state, claims, clans, teleports, supporters);
             this.claimWandService = claimWand;
+            NemetonGuiService gui = new NemetonGuiService(this, settings, state, clans, claims, alliances, supporters, claimWand, repository);
             commands.setClaimWandService(claimWand);
+            commands.setSupporterService(supporters);
+            commands.setGuiService(gui);
+            clans.setVisualRefreshHook(supporters::refreshMembersVisuals);
+            alliances.setVisualRefreshHook(supporters::refreshMembersVisuals);
+            claims.setClanVisualRefreshHook(supporters::refreshClanVisuals);
+            sieges.setClanVisualRefreshHook(supporters::refreshClanVisuals);
             TutorialService tutorial = new TutorialService(this, settings, state, claims, teleports, market, plus, crown, supporters);
             this.tutorialService = tutorial;
             tutorial.registerAdvancements();
@@ -90,6 +97,7 @@ public final class NemetonPlugin extends JavaPlugin {
             Bukkit.getPluginManager().registerEvents(supplyDrops, this);
             Bukkit.getPluginManager().registerEvents(supporters, this);
             Bukkit.getPluginManager().registerEvents(claimWand, this);
+            Bukkit.getPluginManager().registerEvents(gui, this);
             Bukkit.getPluginManager().registerEvents(tutorial, this);
             Bukkit.getPluginManager().registerEvents(checkpoints, this);
             Bukkit.getPluginManager().registerEvents(armorStands, this);

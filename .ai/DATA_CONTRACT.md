@@ -11,7 +11,15 @@
   - `V6__block_exact_territories.sql`: tabelas `sanctuary_areas` e `clan_claim_areas` (`id` PK, `world_name`, `min_x`, `min_z`, `max_x`, `max_z`) com migração automática sem perda das tabelas legadas `sanctuaries`/`clan_claims` + coluna `supporters.border_color` (`DEFAULT` ou cor cosmética da poeira de borda).
   - `V7__supporter_orders.sql`: tabelas `known_players` (`player_uuid` PK, `player_name`, `player_name_lower` UNIQUE) e `supporter_orders` (`order_id` PK, `player_uuid`, `tier`, `payment_method` `PIX|CHECKOUT_PRO`, `amount_brl`, `status` `PENDING|APPROVED|FULFILLED|REJECTED|EXPIRED`, `mp_payment_id` UNIQUE nullable, `mp_preference_id`, `pix_qr_code`, `pix_qr_base64`, `checkout_url`).
   - `V8__player_checkpoints.sql`: tabela `player_checkpoints` (`player_uuid`, `name_lower`, `display_name`, `world_name`, `x`, `y`, `z`, `yaw`, `pitch`, `created_at`, `updated_at`, PK `(player_uuid, name_lower)`).
+  - `V9__clan_enemies.sql`: tabela `clan_enemies` (`clan_a`, `clan_b` em ordem canônica, `declared_by_clan`, `created_at`, PK `(clan_a, clan_b)`, FKs `ON DELETE CASCADE` para `clans(id)`).
 - Acesso JDBC via variáveis de ambiente (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), recusando senha padrão `change-me`.
+
+## Contrato de UX Crossplay, Diplomacia e Ajuda Clicável (`NemetonGuiService` + `ChatHelpFormatter`)
+
+- **Paridade total (digitado ↔ interface):** toda ação de `/menu`, `/clan` e `/santuario` funciona tanto por comando digitado quanto por interface visual Java/Horizon (`<= 26` chars em todos os títulos) e `BedrockForms`.
+- **Tag do Clã no Chat & Tab (`SupporterService.refreshVisual`):** `[TAG]` colorido exibido antes do nick via `displayName()` / `playerListName()` para todos os membros de clã (composto com Apoiador e `[Campeão]`, sem renderer customizado no `AsyncChatEvent` para compatibilidade total com `DiscordSRV`), com `HoverEvent` detalhado e `ClickEvent.runCommand("/clan info <tag>")`.
+- **Ajuda clicável (`ChatHelpFormatter`):** `/clan`, `/santuario`, `/ponto`, `/tpa`/`/tpahere`, `/cerco`, `/raid`, `/mercado`, `/troca` e `/menu` aceitam `help` e `ajuda` (com tab-complete), exibindo 1 comando por linha com `HoverEvent` e `ClickEvent.suggestCommand`.
+- **Edição, Dissolução e Diplomacia de Clã:** `/clan renomear <nome>`, `/clan tag <tag>` (`PATCH` no cargo/canais Discord), `/clan cor [cor]` (cosmético de Apoiador líder/vice), `/clan transferir <jogador>`, `/clan dissolver confirmar` (bloqueado em Cerco/Raid ativo ou com Troféus colocados; devolve diamantes do cofre ao líder; limpa `raids` terminais na mesma transação; remove cargos Discord preservando histórico do canal), `/clan inimigo <tag>` e `/clan paz <tag>` (rivalidade simétrica bloqueando aliança ativa).
 
 ## Contrato de Checkpoints & TPA (`CheckpointService` + `TeleportService`)
 

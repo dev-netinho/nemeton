@@ -8,8 +8,11 @@ import dev.nemeton.persistence.NemetonRepository;
 import dev.nemeton.state.ServerState;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.*;
 import org.bukkit.command.*;
 import org.bukkit.enchantments.Enchantment;
@@ -116,6 +119,7 @@ public final class SupporterService implements Listener, TabExecutor {
             runOnMainThread(() -> {
                 if (!online.isOnline()) return;
                 refreshVisual(online);
+                state.clanOf(playerId).ifPresent(this::refreshClanVisuals);
                 online.playSound(online.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.15f);
                 online.sendMessage("§8§m                                                ");
                 online.sendMessage("§a§l✨ OBRIGADO POR APOIAR O NEMETON!");
@@ -145,10 +149,12 @@ public final class SupporterService implements Listener, TabExecutor {
                     disableSupporterFlight(online, "§eSeu passe de Apoiador foi revogado; voo desativado com segurança.", true);
                 }
                 refreshVisual(online);
+                state.clanOf(playerId).ifPresent(this::refreshClanVisuals);
                 online.sendMessage("§eSeu status de Apoiador foi removido pela administração.");
             });
         } else {
             flyEnabled.remove(playerId);
+            state.clanOf(playerId).ifPresent(this::refreshClanVisuals);
         }
         runOnMainThread(this::spawnMural);
         return true;
@@ -219,10 +225,12 @@ public final class SupporterService implements Listener, TabExecutor {
                         disableSupporterFlight(online, "§eSeu passe mensal de Apoiador expirou; voo desativado com segurança.", true);
                     }
                     refreshVisual(online);
+                    state.clanOf(updated.playerId()).ifPresent(this::refreshClanVisuals);
                     online.sendMessage("§eSeu passe mensal de Apoiador expirou. Obrigado por apoiar o Nemeton! Use §f/apoiador §epara saber mais.");
                 });
             } else {
                 flyEnabled.remove(updated.playerId());
+                state.clanOf(updated.playerId()).ifPresent(this::refreshClanVisuals);
             }
         }
         runOnMainThread(this::spawnMural);
@@ -300,46 +308,170 @@ public final class SupporterService implements Listener, TabExecutor {
                 .orElse("§b");
     }
 
+    public SupporterCosmetics.ClanTagColor resolveClanTagColor(Clan clan) {
+        if (clan == null || !settings.supporter().enabled()) return SupporterCosmetics.ClanTagColor.NONE;
+        return resolveClanColor(clan);
+    }
+
+    public void openClanColorSelector(Player player) {
+        Optional<Supporter> active = activeSupporter(player.getUniqueId());
+        if (active.isEmpty()) {
+            openNonSupporterInfo(player);
+            return;
+        }
+        if (BedrockForms.isBedrock(player)) {
+            openBedrockClanColor(player, active.get());
+            return;
+        }
+        openClanColorPicker(player, active.get());
+    }
+
+    public void applyClanTagColor(Player player, SupporterCosmetics.ClanTagColor color) {
+        Supporter supporter = requireActiveSupporter(player);
+        Supporter updated = supporter.withClanTagColor(color.name(), Instant.now());
+        repository.saveSupporter(updated);
+        state.putSupporter(updated);
+        state.clanOf(player.getUniqueId()).ifPresent(this::refreshClanVisuals);
+        player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.25f);
+        player.sendMessage("§aCor cosmética da tag do Clã atualizada para " + color.legacyCode() + color.displayName() + "§a.");
+    }
+
+    public void refreshClanVisuals(Clan clan) {
+        if (clan == null) return;
+        refreshMembersVisuals(clan.members().keySet());
+    }
+
+    public void refreshMembersVisuals(Collection<UUID> playerIds) {
+        if (playerIds == null || playerIds.isEmpty()) return;
+        List<UUID> snapshot = List.copyOf(playerIds);
+        runOnMainThread(() -> {
+            for (UUID id : snapshot) {
+                Player online = Bukkit.getPlayer(id);
+                if (online != null && online.isOnline()) {
+                    refreshVisual(online);
+                }
+            }
+        });
+    }
+
     public void refreshVisual(Player player) {
         if (player == null || !player.isOnline()) return;
         boolean champion = crown.isReigningChampion(player.getUniqueId());
-        Optional<Supporter> supporterOpt = activeSupporter(player.getUniqueId());
+        Supporter supporter = activeSupporter(player.getUniqueId()).orElse(null);
+        Clan clan = state.clanOf(player.getUniqueId()).orElse(null);
 
-        if (supporterOpt.isEmpty() && !champion) {
+        ClanVisual clanVisual = clan == null ? null : buildClanVisual(clan);
+        Component styled = buildDisplayComponent(player.getName(), supporter, champion, clanVisual);
+        if (styled == null) {
             player.playerListName(null);
             player.displayName(null);
             return;
         }
+        player.playerListName(styled);
+        player.displayName(styled);
+    }
 
+    public static Component buildDisplayComponent(String playerName, Supporter supporter, boolean champion, ClanVisual clanVisual) {
+        if (supporter == null && !champion && clanVisual == null) {
+            return null;
+        }
         TextComponent.Builder builder = Component.text();
+        if (clanVisual != null) {
+            Component tagComponent = Component.text("[", NamedTextColor.DARK_GRAY)
+                    .append(Component.text(clanVisual.tag(), TextColor.color(clanVisual.colorRgb())))
+                    .append(Component.text("]", NamedTextColor.DARK_GRAY))
+                    .hoverEvent(HoverEvent.showText(clanVisual.hoverText()))
+                    .clickEvent(ClickEvent.runCommand(clanVisual.clickCommand()));
+            builder.append(tagComponent).append(Component.text(" "));
+        }
         if (champion) {
             builder.append(Component.text("👑 ", NamedTextColor.GOLD));
-        } else {
+        } else if (supporter != null) {
             builder.append(Component.text("✨ ", TextColor.color(0xF5B349)));
         }
-
-        if (supporterOpt.isPresent()) {
-            Supporter supporter = supporterOpt.get();
+        if (supporter != null) {
             SupporterCosmetics.NickColor color = SupporterCosmetics.NickColor.resolve(supporter.nickColor());
             SupporterCosmetics.TitlePreset title = SupporterCosmetics.TitlePreset.resolve(supporter.titleText());
-            builder.append(color.format(player.getName()));
+            builder.append(color.format(playerName));
             if (title != SupporterCosmetics.TitlePreset.NONE) {
                 builder.append(Component.text(" [", NamedTextColor.DARK_GRAY))
                         .append(Component.text(title.badge(), TextColor.color(0xF5B349)))
                         .append(Component.text("]", NamedTextColor.DARK_GRAY));
             }
+        } else if (champion) {
+            builder.append(Component.text(playerName, NamedTextColor.YELLOW));
         } else {
-            builder.append(Component.text(player.getName(), NamedTextColor.YELLOW));
+            builder.append(Component.text(playerName, NamedTextColor.WHITE));
         }
-
         if (champion) {
             builder.append(Component.text(" [Campeão]", NamedTextColor.GOLD));
         }
-
-        Component styled = builder.build();
-        player.playerListName(styled);
-        player.displayName(styled);
+        return builder.build();
     }
+
+    public static Component buildClanHover(String name, String tag, int colorRgb, String leaderName,
+                                           int onlineMembers, int totalMembers,
+                                           long claimedBlocks, long maxBlocks,
+                                           List<String> allyTags, List<String> enemyTags,
+                                           int cofferDiamonds) {
+        TextComponent.Builder hover = Component.text()
+                .append(Component.text(name + " ", TextColor.color(colorRgb), TextDecoration.BOLD))
+                .append(Component.text("[" + tag + "]", NamedTextColor.GRAY))
+                .append(Component.newline())
+                .append(Component.text("Líder: ", NamedTextColor.GRAY))
+                .append(Component.text(leaderName, NamedTextColor.YELLOW))
+                .append(Component.newline())
+                .append(Component.text("Membros: ", NamedTextColor.GRAY))
+                .append(Component.text(onlineMembers + "/" + totalMembers + " online", NamedTextColor.WHITE))
+                .append(Component.newline())
+                .append(Component.text("Área: ", NamedTextColor.GRAY))
+                .append(Component.text(claimedBlocks + "/" + maxBlocks + " blocos²", NamedTextColor.AQUA))
+                .append(Component.newline())
+                .append(Component.text("Aliados: ", NamedTextColor.GRAY))
+                .append(Component.text(allyTags.isEmpty() ? "nenhum" : String.join(", ", allyTags),
+                        allyTags.isEmpty() ? NamedTextColor.DARK_GRAY : NamedTextColor.GREEN))
+                .append(Component.newline())
+                .append(Component.text("Inimigos: ", NamedTextColor.GRAY))
+                .append(Component.text(enemyTags.isEmpty() ? "nenhum" : String.join(", ", enemyTags),
+                        enemyTags.isEmpty() ? NamedTextColor.DARK_GRAY : NamedTextColor.RED))
+                .append(Component.newline())
+                .append(Component.text("Cofre: ", NamedTextColor.GRAY))
+                .append(Component.text(cofferDiamonds + "♦", NamedTextColor.AQUA))
+                .append(Component.newline())
+                .append(Component.text("Clique para ver /clan info " + tag, NamedTextColor.DARK_GRAY));
+        return hover.build();
+    }
+
+    private ClanVisual buildClanVisual(Clan clan) {
+        SupporterCosmetics.ClanTagColor tagColor = resolveClanTagColor(clan);
+        String leaderName = Optional.ofNullable(Bukkit.getOfflinePlayer(clan.owner()).getName())
+                .filter(n -> !n.isBlank())
+                .orElse(clan.owner().toString().substring(0, 8));
+        int onlineCount = (int) clan.members().keySet().stream()
+                .map(Bukkit::getPlayer)
+                .filter(p -> p != null && p.isOnline())
+                .count();
+        List<String> allyTags = state.activeAllyIds(clan.id()).stream()
+                .map(state::clan)
+                .flatMap(Optional::stream)
+                .map(Clan::tag)
+                .sorted()
+                .toList();
+        List<String> enemyTags = state.enemyIds(clan.id()).stream()
+                .map(state::clan)
+                .flatMap(Optional::stream)
+                .map(Clan::tag)
+                .sorted()
+                .toList();
+        Component hover = buildClanHover(
+                clan.name(), clan.tag(), tagColor.rgb(), leaderName,
+                onlineCount, clan.members().size(),
+                clan.claimedBlocks(), claims.clanMaxBlocks(clan),
+                allyTags, enemyTags, clan.cofferDiamonds());
+        return new ClanVisual(clan.tag(), tagColor.rgb(), hover, "/clan info " + clan.tag());
+    }
+
+    public record ClanVisual(String tag, int colorRgb, Component hoverText, String clickCommand) {}
 
     public void spawnMural() {
         World world = Bukkit.getWorld(settings.hub().world());
@@ -645,6 +777,7 @@ public final class SupporterService implements Listener, TabExecutor {
                 disableSupporterFlight(player, null, true);
             }
             refreshVisual(player);
+            state.clanOf(player.getUniqueId()).ifPresent(this::refreshClanVisuals);
             activeSupporter(player.getUniqueId()).ifPresent(supporter -> {
                 discord.syncSupporterRole(player.getUniqueId(), supporter.discordId(), true, false);
                 playJoinEffect(player, SupporterCosmetics.JoinEffect.resolve(supporter.joinEffect()));
@@ -660,6 +793,8 @@ public final class SupporterService implements Listener, TabExecutor {
             player.setFlying(false);
             player.setAllowFlight(false);
         }
+        state.clanOf(player.getUniqueId()).ifPresent(clan ->
+                Bukkit.getScheduler().runTaskLater(plugin, () -> refreshClanVisuals(clan), 2L));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -1136,6 +1271,7 @@ public final class SupporterService implements Listener, TabExecutor {
         Supporter updated = opt.get().withClanTagColor(values[index].name(), Instant.now());
         repository.saveSupporter(updated);
         state.putSupporter(updated);
+        state.clanOf(player.getUniqueId()).ifPresent(this::refreshClanVisuals);
         player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.25f);
         player.sendMessage("§aCor cosmética da tag do Clã atualizada para " + values[index].legacyCode() + values[index].displayName() + "§a.");
         openJavaSupporterMenu(player, updated);
@@ -1252,6 +1388,7 @@ public final class SupporterService implements Listener, TabExecutor {
             Supporter updated = supporter.withClanTagColor(values[index].name(), Instant.now());
             repository.saveSupporter(updated);
             state.putSupporter(updated);
+            state.clanOf(player.getUniqueId()).ifPresent(this::refreshClanVisuals);
             player.sendMessage("§aCor da tag do Clã atualizada para " + values[index].legacyCode() + values[index].displayName() + "§a.");
         }, buttons);
     }

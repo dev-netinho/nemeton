@@ -23,6 +23,7 @@ public final class ServerState {
     private final Map<UUID, Siege> sieges = new ConcurrentHashMap<>();
     private final Map<UUID, Instant> siegeShields = new ConcurrentHashMap<>();
     private final Map<String, Alliance> alliances = new ConcurrentHashMap<>();
+    private final Map<String, ClanEnemy> clanEnemies = new ConcurrentHashMap<>();
     private final Map<UUID, ClanTrophy> trophies = new ConcurrentHashMap<>();
     private final Map<String, UUID> trophyByPosition = new ConcurrentHashMap<>();
     private final Map<UUID, Supporter> supporters = new ConcurrentHashMap<>();
@@ -32,6 +33,7 @@ public final class ServerState {
     public Collection<Raid> raids() { return Collections.unmodifiableCollection(raids.values()); }
     public Collection<Siege> sieges() { return Collections.unmodifiableCollection(sieges.values()); }
     public Collection<Alliance> alliances() { return Collections.unmodifiableCollection(alliances.values()); }
+    public Collection<ClanEnemy> clanEnemies() { return Collections.unmodifiableCollection(clanEnemies.values()); }
     public Collection<ClanTrophy> trophies() { return Collections.unmodifiableCollection(trophies.values()); }
     public Collection<Supporter> supporters() { return Collections.unmodifiableCollection(supporters.values()); }
     public Optional<Supporter> supporter(UUID playerId) { return Optional.ofNullable(supporters.get(playerId)); }
@@ -191,7 +193,31 @@ public final class ServerState {
     public Set<UUID> clanTrustedPlayers(UUID clan) { return Set.copyOf(clanTrust.getOrDefault(clan, Set.of())); }
     public boolean clanTrusted(UUID clan, UUID player) { return clanTrust.getOrDefault(clan, Set.of()).contains(player); }
     public Optional<Raid> raid(UUID id) { return Optional.ofNullable(raids.get(id)); }
-    public Optional<Alliance> alliance(UUID first, UUID second) { return Optional.ofNullable(alliances.get(allianceKey(first, second))); }
+    public Optional<Alliance> alliance(UUID first, UUID second) { return Optional.ofNullable(alliances.get(pairKey(first, second))); }
+    public List<Alliance> alliancesOf(UUID clanId) {
+        return alliances.values().stream().filter(a -> a.includes(clanId)).toList();
+    }
+    public List<UUID> activeAllyIds(UUID clanId) {
+        return alliances.values().stream()
+                .filter(a -> a.includes(clanId) && a.status() == Alliance.Status.ACTIVE)
+                .map(a -> a.other(clanId))
+                .toList();
+    }
+    public Optional<ClanEnemy> clanEnemy(UUID first, UUID second) {
+        return Optional.ofNullable(clanEnemies.get(pairKey(first, second)));
+    }
+    public boolean areEnemies(UUID first, UUID second) {
+        return clanEnemies.containsKey(pairKey(first, second));
+    }
+    public List<ClanEnemy> enemiesOf(UUID clanId) {
+        return clanEnemies.values().stream().filter(e -> e.includes(clanId)).toList();
+    }
+    public List<UUID> enemyIds(UUID clanId) {
+        return clanEnemies.values().stream()
+                .filter(e -> e.includes(clanId))
+                .map(e -> e.other(clanId))
+                .toList();
+    }
     public Optional<Raid> activeRaidForClan(UUID clanId) {
         return raids.values().stream().filter(r -> !r.state().terminal() && (r.attackerId().equals(clanId) || r.defenderId().equals(clanId))).findFirst();
     }
@@ -244,6 +270,10 @@ public final class ServerState {
             new ArrayList<>(clan.claimAreas()).forEach(area -> unindexClaimArea(area.id()));
             trophiesOfClan(clanId).forEach(t -> removeTrophy(t.id()));
         }
+        clanTrust.remove(clanId);
+        siegeShields.remove(clanId);
+        alliances.values().removeIf(a -> a.includes(clanId));
+        clanEnemies.values().removeIf(e -> e.includes(clanId));
     }
     public void indexMember(UUID player, UUID clan) { clanByPlayer.put(player, clan); }
     public void unindexMember(UUID player) { clanByPlayer.remove(player); }
@@ -307,8 +337,10 @@ public final class ServerState {
         if (until == null) siegeShields.remove(clanId);
         else siegeShields.put(clanId, until);
     }
-    public void putAlliance(Alliance alliance) { alliances.put(allianceKey(alliance.clanA(), alliance.clanB()), alliance); }
-    public void removeAlliance(UUID first, UUID second) { alliances.remove(allianceKey(first, second)); }
+    public void putAlliance(Alliance alliance) { alliances.put(pairKey(alliance.clanA(), alliance.clanB()), alliance); }
+    public void removeAlliance(UUID first, UUID second) { alliances.remove(pairKey(first, second)); }
+    public void putClanEnemy(ClanEnemy enemy) { clanEnemies.put(pairKey(enemy.clanA(), enemy.clanB()), enemy); }
+    public void removeClanEnemy(UUID first, UUID second) { clanEnemies.remove(pairKey(first, second)); }
     public void addTrophy(ClanTrophy trophy) {
         trophies.put(trophy.id(), trophy);
         trophyByPosition.put(trophy.positionKey(), trophy.id());
@@ -318,5 +350,5 @@ public final class ServerState {
         if (removed != null) trophyByPosition.remove(removed.positionKey());
         return Optional.ofNullable(removed);
     }
-    private String allianceKey(UUID first, UUID second) { return first.compareTo(second) < 0 ? first + ":" + second : second + ":" + first; }
+    private String pairKey(UUID first, UUID second) { return first.compareTo(second) < 0 ? first + ":" + second : second + ":" + first; }
 }

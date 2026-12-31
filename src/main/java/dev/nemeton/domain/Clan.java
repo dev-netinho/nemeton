@@ -6,7 +6,7 @@ import java.util.*;
 public final class Clan {
     private final UUID id;
     private String name;
-    private final String tag;
+    private String tag;
     private UUID owner;
     private WarState warState;
     private Instant warChangedAt;
@@ -64,6 +64,18 @@ public final class Clan {
     public void addMember(UUID player, ClanRole role) { members.put(player, role); }
     public void removeMember(UUID player) { members.remove(player); }
     public void setRole(UUID player, ClanRole role) { members.put(player, role); }
+    public void rename(String newName) { this.name = Objects.requireNonNull(newName); }
+    public void retag(String newTag) { this.tag = Objects.requireNonNull(newTag).toUpperCase(Locale.ROOT); }
+    public void transferOwner(UUID newOwner) {
+        Objects.requireNonNull(newOwner);
+        if (!members.containsKey(newOwner)) {
+            throw new IllegalArgumentException("O novo líder precisa ser membro do clã.");
+        }
+        UUID previousOwner = this.owner;
+        this.owner = newOwner;
+        members.put(previousOwner, ClanRole.OFFICER);
+        members.put(newOwner, ClanRole.LEADER);
+    }
     public void addClaimArea(TerritoryBox area) { claimAreas.put(area.id(), area); }
     public void removeClaimArea(UUID areaId) { claimAreas.remove(areaId); }
     public void addClaim(ChunkPos claim) { addClaimArea(TerritoryBox.fromChunk(UUID.randomUUID(), claim)); }

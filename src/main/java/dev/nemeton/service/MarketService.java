@@ -1,5 +1,6 @@
 package dev.nemeton.service;
 
+import dev.nemeton.command.ChatHelpFormatter;
 import dev.nemeton.config.Settings;
 import dev.nemeton.domain.*;
 import dev.nemeton.integration.BedrockForms;
@@ -67,7 +68,7 @@ public final class MarketService implements Listener, TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            return List.of("abrir", "vender", "meus", "coletar", "ajuda").stream()
+            return List.of("abrir", "vender", "meus", "coletar", "ajuda", "help").stream()
                     .filter(opt -> opt.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("vender")) {
@@ -721,12 +722,17 @@ public final class MarketService implements Listener, TabExecutor {
     }
 
     private void sendHelp(Player player) {
-        player.sendMessage("§6§lMercado Offline da Mara §7(100% Esmeraldas & Diamantes)");
-        player.sendMessage("§f/mercado §7— abre a loja da comunidade (Java GUI / Bedrock Forms).");
-        player.sendMessage("§f/mercado vender <preço> <esmeraldas|diamantes> [qtd] §7— anuncia o item da mão.");
-        player.sendMessage("§f/mercado meus §7— gerencia seus anúncios e pagamentos offline.");
-        player.sendMessage("§f/mercado coletar §7— resgata Esmeraldas, Diamantes e itens devolvidos.");
-        player.sendMessage("§7Para troca presencial direta, use §f/troca <jogador>§7.");
+        ChatHelpFormatter.send(player,
+                "Mercado Offline da Mara (/mercado)",
+                "Economia 100% física em Esmeraldas e Diamantes (zero moeda virtual).",
+                List.of(
+                        ChatHelpFormatter.Entry.of("/mercado", "Abre a loja comunitária (Java GUI / Bedrock Forms)"),
+                        ChatHelpFormatter.Entry.of("/mercado vender <preço> <moeda> [qtd]", "Anuncia o item da mão (esmeraldas ou diamantes)", "/mercado vender "),
+                        ChatHelpFormatter.Entry.of("/mercado meus", "Gerencia seus anúncios ativos e pagamentos offline"),
+                        ChatHelpFormatter.Entry.of("/mercado coletar", "Resgata Esmeraldas, Diamantes e itens devolvidos"),
+                        ChatHelpFormatter.Entry.of("/troca <jogador>", "Inicia uma troca presencial segura entre jogadores", "/troca ")
+                ),
+                "Clique em qualquer comando acima para preenchê-lo no chat.");
     }
 
     private ItemStack renderListingItem(MarketListing listing, UUID viewer) {

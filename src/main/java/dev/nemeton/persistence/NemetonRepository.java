@@ -68,6 +68,7 @@ public final class NemetonRepository {
             try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM alliances"); ResultSet rs = statement.executeQuery()) {
                 while (rs.next()) state.putAlliance(new Alliance(UUID.fromString(rs.getString("clan_a")), UUID.fromString(rs.getString("clan_b")), Alliance.Status.valueOf(rs.getString("status")), rs.getBoolean("access_granted"), instant(rs, "truce_until")));
             }
+            loadClanEnemies(connection, state);
             loadRaids(connection, state);
             loadSieges(connection, state);
             loadTrophies(connection, state);
@@ -75,6 +76,18 @@ public final class NemetonRepository {
             loadCheckpoints(connection, state);
             return state;
         });
+    }
+
+    private void loadClanEnemies(Connection connection, ServerState state) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT * FROM clan_enemies"); ResultSet rs = statement.executeQuery()) {
+            while (rs.next()) {
+                state.putClanEnemy(ClanEnemy.of(
+                        UUID.fromString(rs.getString("clan_a")),
+                        UUID.fromString(rs.getString("clan_b")),
+                        UUID.fromString(rs.getString("declared_by_clan")),
+                        rs.getTimestamp("created_at").toInstant()));
+            }
+        }
     }
 
     private void loadCheckpoints(Connection connection, ServerState state) throws SQLException {
@@ -176,7 +189,44 @@ public final class NemetonRepository {
             ps.setString(1, clan.id().toString()); ps.setString(2, clan.owner().toString()); ps.setString(3, ClanRole.LEADER.name()); ps.executeUpdate();
         } return null; });
     }
-    public void deleteClan(UUID id) { update("DELETE FROM clans WHERE id=?", id.toString()); }
+    public void updateClanIdentity(UUID clanId, String name, String tag) {
+        update("UPDATE clans SET name=?, tag=? WHERE id=?", name, tag, clanId.toString());
+    }
+    public void transferClanOwner(UUID clanId, UUID oldOwner, UUID newOwner) {
+        database.transaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement("UPDATE clans SET owner_uuid=? WHERE id=?")) {
+                ps.setString(1, newOwner.toString());
+                ps.setString(2, clanId.toString());
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = c.prepareStatement("UPDATE clan_members SET role=? WHERE player_uuid=? AND clan_id=?")) {
+                ps.setString(1, ClanRole.OFFICER.name());
+                ps.setString(2, oldOwner.toString());
+                ps.setString(3, clanId.toString());
+                ps.executeUpdate();
+                ps.setString(1, ClanRole.LEADER.name());
+                ps.setString(2, newOwner.toString());
+                ps.setString(3, clanId.toString());
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+    public void deleteClan(UUID id) {
+        database.transaction(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "DELETE FROM raids WHERE (attacker_id=? OR defender_id=?) AND state IN ('COMPLETED','CANCELLED')")) {
+                ps.setString(1, id.toString());
+                ps.setString(2, id.toString());
+                ps.executeUpdate();
+            }
+            try (PreparedStatement ps = c.prepareStatement("DELETE FROM clans WHERE id=?")) {
+                ps.setString(1, id.toString());
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
     public void addMember(UUID clan, UUID player, ClanRole role) { update("INSERT INTO clan_members(clan_id,player_uuid,role) VALUES(?,?,?)", clan.toString(), player.toString(), role.name()); }
     public void removeMember(UUID player) { update("DELETE FROM clan_members WHERE player_uuid=?", player.toString()); }
     public void setRole(UUID player, ClanRole role) { update("UPDATE clan_members SET role=? WHERE player_uuid=?", role.name(), player.toString()); }
@@ -250,6 +300,18 @@ public final class NemetonRepository {
     public void saveAlliance(Alliance alliance) {
         update("INSERT INTO alliances(clan_a,clan_b,status,access_granted,truce_until) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE status=VALUES(status),access_granted=VALUES(access_granted),truce_until=VALUES(truce_until)",
                 alliance.clanA().toString(), alliance.clanB().toString(), alliance.status().name(), alliance.accessGranted(), timestamp(alliance.truceUntil()));
+    }
+    public void deleteAlliance(UUID first, UUID second) {
+        update("DELETE FROM alliances WHERE (clan_a=? AND clan_b=?) OR (clan_a=? AND clan_b=?)",
+                first.toString(), second.toString(), second.toString(), first.toString());
+    }
+    public void insertClanEnemy(ClanEnemy enemy) {
+        update("INSERT IGNORE INTO clan_enemies(clan_a,clan_b,declared_by_clan,created_at) VALUES(?,?,?,?)",
+                enemy.clanA().toString(), enemy.clanB().toString(), enemy.declaredByClan().toString(), timestamp(enemy.createdAt()));
+    }
+    public void deleteClanEnemy(UUID first, UUID second) {
+        update("DELETE FROM clan_enemies WHERE (clan_a=? AND clan_b=?) OR (clan_a=? AND clan_b=?)",
+                first.toString(), second.toString(), second.toString(), first.toString());
     }
     public void insertSiege(Siege siege) {
         update("INSERT INTO clan_sieges(id,defender_clan_id,attacker_uuid,attacker_name,attacker_clan_id,state,origin_world,origin_x,origin_y,origin_z,declared_at,active_at,ends_at,shield_until,breaches,coffer_looted) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",

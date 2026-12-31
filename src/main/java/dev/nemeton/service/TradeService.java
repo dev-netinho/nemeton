@@ -1,5 +1,6 @@
 package dev.nemeton.service;
 
+import dev.nemeton.command.ChatHelpFormatter;
 import dev.nemeton.integration.BedrockForms;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -53,7 +54,7 @@ public final class TradeService implements Listener, TabExecutor {
                 case "limpar", "clear" -> clearOffer(player);
                 case "ver", "status" -> showStatus(player);
                 case "cancelar" -> cancel(player);
-                case "ajuda" -> usage(player);
+                case "ajuda", "help" -> usage(player);
                 default -> invite(player, args[0]);
             }
         } catch (IllegalArgumentException exception) {
@@ -65,9 +66,10 @@ public final class TradeService implements Listener, TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length != 1) return List.of();
-        List<String> result = new ArrayList<>(List.of("aceitar", "abrir", "oferecer", "limpar", "ver", "cancelar", "ajuda"));
+        String prefix = args[0].toLowerCase(Locale.ROOT);
+        List<String> result = new ArrayList<>(List.of("aceitar", "abrir", "oferecer", "limpar", "ver", "cancelar", "ajuda", "help"));
         Bukkit.getOnlinePlayers().stream().map(Player::getName).forEach(result::add);
-        return result;
+        return result.stream().filter(s -> s.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -390,27 +392,20 @@ public final class TradeService implements Listener, TabExecutor {
     }
 
     private void usage(Player player) {
-        if (BedrockForms.isBedrock(player) && BedrockForms.sendSimple(plugin, player, "Troca",
-                "A troca no Bedrock usa uma tela nativa.\n\n"
-                        + "1. Escolha um jogador.\n"
-                        + "2. Segure o item que quer oferecer.\n"
-                        + "3. Toque em \"Oferecer item da mão\".\n"
-                        + "4. Revise as duas ofertas e aceite quando estiver certo.\n\n"
-                        + "Você pode fechar a tela para pegar outro item e abrir de novo com /troca.",
-                index -> {
-                    if (index == 0) openExisting(player);
-                    else if (index == 1) showStatus(player);
-                },
-                "Iniciar/abrir troca", "Ver troca atual", "Fechar")) {
-            return;
-        }
-        player.sendMessage("§6/troca <jogador> §7— chama alguém para trocar.");
-        player.sendMessage("§6/troca aceitar [jogador] §7— aceita convite.");
-        player.sendMessage("§6/troca abrir §7— reabre a troca pausada.");
-        player.sendMessage("§6/troca oferecer [qtd] §7— modo Bedrock: oferece o item da mão.");
-        player.sendMessage("§6/troca ver §7— modo Bedrock: mostra ofertas.");
-        player.sendMessage("§6/troca limpar §7— modo Bedrock: recolhe sua oferta.");
-        player.sendMessage("§6/troca cancelar §7— devolve os itens e encerra.");
+        ChatHelpFormatter.send(player,
+                "Troca Segura (/troca)",
+                "Negociação presencial segura entre jogadores Java, Horizon e Bedrock.",
+                List.of(
+                        ChatHelpFormatter.Entry.of("/troca", "Abre o seletor visual de jogador online ou retoma troca"),
+                        ChatHelpFormatter.Entry.of("/troca <jogador>", "Envia convite de troca para um jogador online", "/troca "),
+                        ChatHelpFormatter.Entry.of("/troca aceitar [jogador]", "Aceita o convite ou confirma oferta (modo Bedrock)", "/troca aceitar"),
+                        ChatHelpFormatter.Entry.of("/troca abrir", "Reabre uma sessão de troca pausada"),
+                        ChatHelpFormatter.Entry.of("/troca oferecer [qtd]", "Modo Bedrock: adiciona o item da mão à oferta", "/troca oferecer "),
+                        ChatHelpFormatter.Entry.of("/troca ver", "Mostra o resumo das ofertas atuais"),
+                        ChatHelpFormatter.Entry.of("/troca limpar", "Modo Bedrock: recolhe os itens da sua oferta"),
+                        ChatHelpFormatter.Entry.of("/troca cancelar", "Devolve todos os itens e encerra a troca")
+                ),
+                "Clique em qualquer comando acima para preenchê-lo no chat.");
     }
 
     private void accept(Player player, String[] args) {
