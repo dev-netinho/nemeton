@@ -2,7 +2,7 @@ Voice enabled: true
 Tick speed: 5
 Voice category: REPLACE_WITH_PROXIMITY_CATEGORY_ID
 Lobby channel: REPLACE_WITH_PROXIMITY_LOBBY_ID
-Mute users who bypass speak permissions in the lobby: true
+Mute users who bypass speak permissions in the lobby: false
 Network:
   Vertical Strength: 24
   Horizontal Strength: 48

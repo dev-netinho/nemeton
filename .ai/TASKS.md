@@ -8,9 +8,14 @@ Checklist sequencial de execução em tarefas atômicas. Conclua, valide e marqu
 
 ## Próximas Tarefas
 
-- [ ] **T-10**: Se clientes Bedrock `26.60–26.71` precisarem de sinalização NetherNet direta no Playit, migrar o túnel Bedrock no painel do `playit.gg` para o tipo `Minecraft Bedrock (NetherNet)` apontando para `127.0.0.1:19132`.
+- [ ] **T-10 (causa raiz comprovada em `2026-12-30`)**: Túnel Playit atual (`documents-voicing.gl.at.ply.gg:59460`) é UDP-only e descarta a sinalização TCP HTTP do `Geyser 2.13.0` (`transport: nethernet`, Bedrock `26.60–26.71`). Migrar o túnel Bedrock no painel do `playit.gg` para `Minecraft Bedrock (NetherNet)` (TCP+UDP → `127.0.0.1:19132`) ou expor `19132/tcp+udp` direto na VPS conforme decisão do usuário, atualizar `advertise-addresses`/DNS e validar TCP+UDP+NXS ao vivo.
 
 ## Concluídas
+
+- [x] **T-12E (Correção Voz por Proximidade `DiscordSRV` + Permissões de Lobby/Categoria + Cargo `🔗 Vinculado`):**
+  1. Desativado `Mute users who bypass speak permissions in the lobby: false` (`ops/DiscordSRV/voice.yml`, `scripts/provision-discord.py` e produção) para eliminar o bug do `DiscordSRV 1.30.6` (`VoiceModule.java:363-406`, `mutedUsers` em RAM + `onGuildVoiceLeave` com canal `null`) que travava o dono do servidor Discord em server-mute vermelho.
+  2. Separadas as permissões da categoria `🔊 VOZ • PROXIMIDADE` (salas dinâmicas privadas) e do canal `🌳 Lobby do Nemeton` (`🌿 Aprovado`/`🔗 Vinculado`/`@everyone` com `VIEW_CHANNEL + CONNECT` e `SPEAK=DENY`), aplicadas ao vivo na API do Discord e refletidas em `scripts/provision-discord.py`.
+  3. Corrigido `MinecraftDiscordAccountLinkedRoleNameToAddUserTo: "🔗 Vinculado"` em produção (preservando `linking.yml` e `accounts.aof`) e atribuído `🔗 Vinculado` a `Mauriizinho`, seguido de restart limpo e validação de boot.
 
 - [x] **T-12D-MP (Fase 4B — Checkout Automatizado Mercado Pago Pix + Cartão para Apoiador 0% P2W):**
   1. **Schema (`Flyway V7__supporter_orders.sql`) & Poller no `NemetonCore` (`NemetonRepository`, `SupporterService`, `NemetonPlugin`):** Tabelas `known_players` (populada no boot + `PlayerJoinEvent`) e `supporter_orders` (`PENDING → APPROVED → FULFILLED`, `UNIQUE(mp_payment_id)`). Poller assíncrono a cada `10s` entrega automaticamente pedidos aprovados via `SupporterService.grant(...)` (`LuckPerms`, cargo Discord `✨ Apoiador`, Mural na Clareira e celebração ao vivo) sem expor RCON na web (`33/33` JUnit verdes).

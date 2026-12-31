@@ -216,6 +216,8 @@ def apply_server_config(root: pathlib.Path, result: dict, invite_url: str) -> No
     replace(voice, r"^Voice enabled:.*$", "Voice enabled: true")
     replace(voice, r"^Voice category:.*$", f"Voice category: {result['voice_category_id']}")
     replace(voice, r"^Lobby channel:.*$", f"Lobby channel: {result['voice_lobby_id']}")
+    replace(voice, r"^Mute users who bypass speak permissions in the lobby:.*$",
+            "Mute users who bypass speak permissions in the lobby: false")
     replace(voice, r"^  Vertical Strength:.*$", "  Vertical Strength: 24")
     replace(voice, r"^  Horizontal Strength:.*$", "  Horizontal Strength: 48")
     replace(voice, r"^  Falloff:.*$", "  Falloff: 8")
@@ -367,10 +369,14 @@ def main() -> None:
         overwrite(guild_info["owner_id"], VIEW_CHANNEL | SEND_MESSAGES | READ_MESSAGE_HISTORY | ADD_REACTIONS | USE_APPLICATION_COMMANDS, target_type=1),
         bot_access(bot["id"]),
     ]
-    voice_only = [
+    voice_category_perms = [
         overwrite(guild_id, deny=VIEW_CHANNEL | CONNECT),
-        overwrite(approved["id"], VIEW_CHANNEL | CONNECT | SPEAK),
-        overwrite(linked["id"], VIEW_CHANNEL | CONNECT | SPEAK),
+        bot_access(bot["id"], voice=True),
+    ]
+    voice_lobby_perms = [
+        overwrite(guild_id, VIEW_CHANNEL | CONNECT, SPEAK),
+        overwrite(approved["id"], VIEW_CHANNEL | CONNECT, SPEAK),
+        overwrite(linked["id"], VIEW_CHANNEL | CONNECT, SPEAK),
         bot_access(bot["id"], voice=True),
     ]
 
@@ -378,7 +384,7 @@ def main() -> None:
     # Categories created by the first provisioner locked the bot out. Without
     # Administrator we create clean replacements instead of touching them.
     clans = find_or_create_channel(token, guild_id, "⚔️ CLÃS • POLÍTICA E GUERRA", 4, ("CLÃS",) if administrator else (), permissions=clans_private, position=1)
-    voice = find_or_create_channel(token, guild_id, "🔊 VOZ • PROXIMIDADE", 4, ("VOZ POR PROXIMIDADE",) if administrator else (), permissions=voice_only, position=2)
+    voice = find_or_create_channel(token, guild_id, "🔊 VOZ • PROXIMIDADE", 4, ("VOZ POR PROXIMIDADE",) if administrator else (), permissions=voice_category_perms, position=2)
     admin = find_or_create_channel(token, guild_id, "🔐 ADMINISTRAÇÃO", 4, ("ADMINISTRAÇÃO", "ADMINISTRACAO"), permissions=admin_only, position=3)
 
     welcome = find_or_create_channel(token, guild_id, "🌿・boas-vindas", 0, ("boas-vindas",), general["id"], public_read_only,
@@ -397,7 +403,7 @@ def main() -> None:
                                          "Envie uma ideia por mensagem. O bot adiciona ✅ e ❌ para a comunidade votar.", 6)
     council = find_or_create_channel(token, guild_id, "👑・conselho-dos-líderes", 0, (), clans["id"], council_only,
                                      "Diplomacia, alianças, agendas e acordos entre líderes e vice-líderes.", 0)
-    voice_lobby = find_or_create_channel(token, guild_id, "🌳 Lobby do Nemeton", 2, ("Lobby de Proximidade",), voice["id"], voice_only, position=0)
+    voice_lobby = find_or_create_channel(token, guild_id, "🌳 Lobby do Nemeton", 2, ("Lobby de Proximidade",), voice["id"], voice_lobby_perms, position=0)
     dm_log = find_or_create_channel(token, guild_id, "🔐・dm-do-bot", 0, ("dm-do-bot", "dm-bot"), admin["id"], admin_only,
                                     "Log privado das mensagens diretas enviadas ao bot. Contém códigos de vínculo e dados pessoais; não compartilhe prints.", 0)
 
