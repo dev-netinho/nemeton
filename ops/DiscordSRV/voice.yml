@@ -6,6 +6,6 @@ Mute users who bypass speak permissions in the lobby: false
 Network:
   Vertical Strength: 250
   Horizontal Strength: 250
-  Falloff: 16
+  Falloff: 8
   Allow voice activation detection: true
 
